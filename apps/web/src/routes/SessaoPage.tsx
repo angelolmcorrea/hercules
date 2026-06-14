@@ -6,11 +6,15 @@ import { buscarSessao, registrarSerie, concluirSessao, descartarSessao } from ".
 import { useFilaSalvamento } from "../features/sessao/useFilaSalvamento.ts";
 import type { SeriePatch } from "../features/sessao/fila-salvamento.ts";
 import { telaSimples, btnPrimario } from "../lib/ui.ts";
+import { novoId } from "../lib/id.ts";
+import { destravarAudio } from "../lib/audio.ts";
+import { agendarDescanso, cancelarDescanso } from "../features/descanso/descanso.api.ts";
+import { TimerDescanso } from "../components/TimerDescanso.tsx";
 
 const inputSerie =
   "w-full rounded-lg border border-neutral-700 bg-neutral-800 px-2 py-2 text-center text-neutral-100 outline-none placeholder-neutral-500 focus:border-emerald-500";
 
-function SerieLinha({ s, enfileirar }: { s: SerieRegistrada; enfileirar: (serieId: string, patch: SeriePatch) => void }) {
+function SerieLinha({ s, enfileirar, onConcluir }: { s: SerieRegistrada; enfileirar: (serieId: string, patch: SeriePatch) => void; onConcluir: () => void }) {
   const [peso, setPeso] = useState(s.peso?.toString() ?? "");
   const [reps, setReps] = useState(s.reps?.toString() ?? "");
   const [rpe, setRpe] = useState(s.rpe?.toString() ?? "");
@@ -42,6 +46,7 @@ function SerieLinha({ s, enfileirar }: { s: SerieRegistrada; enfileirar: (serieI
             const nv = !feita;
             setFeita(nv);
             enfileirar(s.id, { peso: num(peso), reps: num(reps), rpe: num(rpe), aquecimento: aq, concluida: nv });
+            if (nv) onConcluir();
           }}
           className={`flex h-10 w-10 items-center justify-center rounded-full text-xl ${feita ? "bg-emerald-600 text-white" : "bg-neutral-700 text-neutral-300"}`}
           aria-label={feita ? "Desmarcar série" : "Marcar série concluída"}
@@ -69,6 +74,30 @@ export function SessaoPage() {
     onConcluido: () => nav("/", { replace: true }),
     onErroFatal: (msg) => setErro(msg),
   });
+
+  const [descanso, setDescanso] = useState<{ id: string; segundos: number } | null>(null);
+
+  function iniciarDescanso(descansoSeg: number, nomeExercicio: string) {
+    if (!descansoSeg || descansoSeg <= 0) return;
+    destravarAudio();
+    const idD = novoId();
+    setDescanso({ id: idD, segundos: descansoSeg });
+    void agendarDescanso(idD, descansoSeg, "Descanso acabou", `Próxima série — ${nomeExercicio}`).catch(() => {});
+  }
+  function fimDescanso() {
+    setDescanso((d) => { if (d) void cancelarDescanso(d.id).catch(() => {}); return null; });
+  }
+  function pularDescanso() {
+    setDescanso((d) => { if (d) void cancelarDescanso(d.id).catch(() => {}); return null; });
+  }
+  function ajustarDescanso(delta: number) {
+    setDescanso((d) => {
+      if (!d) return d;
+      const novos = Math.max(5, d.segundos + delta);
+      void agendarDescanso(d.id, novos, "Descanso acabou", "Próxima série").catch(() => {});
+      return { ...d, segundos: novos };
+    });
+  }
 
   if (isLoading) return <main className={`${telaSimples} p-5`}>Carregando...</main>;
   if (!sessao) return <main className={`${telaSimples} p-5`}>Sessão não encontrada.</main>;
@@ -101,11 +130,17 @@ export function SessaoPage() {
               </div>
             </div>
             <ul className="flex flex-col gap-2">
-              {ex.series.map((s) => <SerieLinha key={s.id} s={s} enfileirar={fila.enfileirarSerie} />)}
+              {ex.series.map((s) => (
+                <SerieLinha key={s.id} s={s} enfileirar={fila.enfileirarSerie} onConcluir={() => iniciarDescanso(ex.descansoSeg, ex.exercicio.nome)} />
+              ))}
             </ul>
           </section>
         ))}
       </div>
+
+      {descanso && (
+        <TimerDescanso segundos={descanso.segundos} onFim={fimDescanso} onPular={pularDescanso} onAjustar={ajustarDescanso} />
+      )}
 
       <div className="fixed inset-x-4 bottom-4 z-20 mx-auto flex max-w-md gap-2">
         <button
