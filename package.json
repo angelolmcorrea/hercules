@@ -1,0 +1,22 @@
+{
+  "name": "hercules",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Hércules — app pessoal de treino (academia + corrida GPS + descanso na tela bloqueada). Cliente: Projetos Particulares.",
+  "license": "UNLICENSED",
+  "engines": { "node": ">=24" },
+  "packageManager": "pnpm@10.18.2",
+  "scripts": {
+    "dev": "pnpm -r --parallel dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "dev:api": "pnpm --filter @hercules/api dev",
+    "dev:web": "pnpm --filter @hercules/web dev",
+    "migrate": "pnpm --filter @hercules/api migrate",
+    "migrate:up": "pnpm --filter @hercules/api migrate:up",
+    "migrate:create": "pnpm --filter @hercules/api migrate:create"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": ["esbuild", "@tailwindcss/oxide"]
+  }
+}
