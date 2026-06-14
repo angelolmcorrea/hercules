@@ -15,3 +15,18 @@ export interface PushSubscriptionDTO {
   endpoint: string;
   keys: { p256dh: string; auth: string };
 }
+
+// --- Catálogo de exercícios (fatia 1) ---
+export type OrigemExercicio = "catalogo" | "proprio";
+
+export interface Exercicio {
+  id: string;
+  nome: string;
+  grupoMuscular: string | null;
+  descricao: string;
+  demoImagens: string[];
+  thumbUrl: string | null;
+  descansoPadraoSeg: number;
+  origem: OrigemExercicio;
+  criadoEm: string;
+}
