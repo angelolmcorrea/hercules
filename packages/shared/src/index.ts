@@ -77,3 +77,53 @@ export interface ExercicioInput {
   grupoMuscular?: string | null;
   descansoPadraoSeg?: number;
 }
+
+// --- Sessão de treino (fatia 3) ---
+export type StatusSessao = "em_andamento" | "concluida";
+
+export interface SerieRegistrada {
+  id: string;
+  numSerie: number;
+  repsAlvo: string;
+  reps: number | null;
+  peso: number | null;
+  rpe: number | null;
+  aquecimento: boolean;
+  concluida: boolean;
+}
+
+export interface ExercicioSessao {
+  rotinaExercicioId: string | null;
+  exercicioId: string;
+  descansoSeg: number;
+  exercicio: Exercicio;
+  series: SerieRegistrada[];
+  ultimaVez: number[];
+}
+
+export interface SessaoExecucao {
+  id: string;
+  rotinaId: string | null;
+  rotinaNome: string;
+  status: StatusSessao;
+  iniciadaEm: string;
+  exercicios: ExercicioSessao[];
+}
+
+export interface IniciarSessaoInput {
+  id: string;
+  rotinaId: string;
+}
+
+export interface HistoricoSessao {
+  sessaoId: string;
+  data: string;
+  pesos: number[];
+}
+
+export interface SessaoConcluida {
+  id: string;
+  rotinaId: string | null;
+  rotinaNome: string;
+  concluidaEm: string;
+}
