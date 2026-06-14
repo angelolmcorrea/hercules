@@ -4,6 +4,7 @@ const ITENS = [
   { para: "/", rotulo: "Início", fim: true, icone: IconeCasa },
   { para: "/exercicios", rotulo: "Exercícios", fim: false, icone: IconeHalter },
   { para: "/rotinas", rotulo: "Rotinas", fim: false, icone: IconeLista },
+  { para: "/perfil", rotulo: "Perfil", fim: false, icone: IconePessoa },
 ];
 
 export function BottomNav() {
@@ -48,6 +49,13 @@ function IconeLista() {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d="M8 6h13" /><path d="M8 12h13" /><path d="M8 18h13" /><path d="M3 6h.01" /><path d="M3 12h.01" /><path d="M3 18h.01" />
+    </svg>
+  );
+}
+function IconePessoa() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5" />
     </svg>
   );
 }

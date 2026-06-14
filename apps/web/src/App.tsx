@@ -1,33 +1,15 @@
-import { useState } from "react";
 import { Routes, Route, Link } from "react-router-dom";
-import { ativarNotificacoes, testarNotificacao } from "./features/push/push.ts";
 import { ExerciciosPage } from "./routes/ExerciciosPage.tsx";
 import { ExercicioDetalhePage } from "./routes/ExercicioDetalhePage.tsx";
 import { RotinasPage } from "./routes/RotinasPage.tsx";
 import { RotinaEditorPage } from "./routes/RotinaEditorPage.tsx";
 import { ExercicioNovoPage } from "./routes/ExercicioNovoPage.tsx";
 import { SessaoPage } from "./routes/SessaoPage.tsx";
+import { PerfilPage } from "./routes/PerfilPage.tsx";
 import { BottomNav } from "./components/BottomNav.tsx";
-import { tela, cardClicavel, btnSecundario, tituloPagina } from "./lib/ui.ts";
+import { tela, cardClicavel, tituloPagina } from "./lib/ui.ts";
 
 function HomePage() {
-  const [msg, setMsg] = useState("");
-  async function onAtivar() {
-    try {
-      await ativarNotificacoes();
-      setMsg("Notificações ativadas neste aparelho.");
-    } catch (e) {
-      setMsg(`Falhou: ${(e as Error).message}`);
-    }
-  }
-  async function onTestar() {
-    try {
-      const r = await testarNotificacao(5);
-      setMsg(`Teste agendado (${r.agendados} device(s)) — bloqueie a tela; chega em ~5s.`);
-    } catch (e) {
-      setMsg(`Falhou: ${(e as Error).message}`);
-    }
-  }
   return (
     <main className={tela}>
       <div className="px-5 pt-10">
@@ -56,13 +38,6 @@ function HomePage() {
         </Link>
       </section>
 
-      <section className="px-5 pt-6 flex flex-col gap-3">
-        <p className="text-sm text-neutral-400">Notificações</p>
-        <button onClick={onAtivar} className={btnSecundario}>Ativar notificações</button>
-        <button onClick={onTestar} className={btnSecundario}>Testar notificação (5s)</button>
-        {msg && <p className="text-sm text-amber-300">{msg}</p>}
-      </section>
-
       <BottomNav />
     </main>
   );
@@ -78,6 +53,7 @@ export default function App() {
       <Route path="/rotinas" element={<RotinasPage />} />
       <Route path="/rotinas/:id" element={<RotinaEditorPage />} />
       <Route path="/sessao/:id" element={<SessaoPage />} />
+      <Route path="/perfil" element={<PerfilPage />} />
     </Routes>
   );
 }

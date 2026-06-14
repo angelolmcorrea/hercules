@@ -42,3 +42,19 @@ export async function ativarNotificacoes(): Promise<void> {
 export async function testarNotificacao(delaySeg: number): Promise<{ agendados: number }> {
   return apiFetch<{ agendados: number }>("/api/v1/push/test", { method: "POST", body: { delaySeg } });
 }
+
+export async function estaInscrito(): Promise<boolean> {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) return false;
+  const reg = await navigator.serviceWorker.ready;
+  return (await reg.pushManager.getSubscription()) !== null;
+}
+
+export async function desativarNotificacoes(): Promise<void> {
+  if (!("serviceWorker" in navigator)) return;
+  const reg = await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.getSubscription();
+  if (!sub) return;
+  const endpoint = sub.endpoint;
+  await sub.unsubscribe();
+  await apiFetch("/api/v1/push/unsubscribe", { method: "POST", body: { endpoint } });
+}
