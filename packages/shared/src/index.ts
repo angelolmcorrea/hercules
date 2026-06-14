@@ -127,3 +127,19 @@ export interface SessaoConcluida {
   rotinaNome: string;
   concluidaEm: string;
 }
+
+// --- Perfil (single-user) ---
+export type ObjetivoTreino = "emagrecer" | "ganhar_massa" | "manter" | "condicionamento";
+
+export interface Perfil {
+  pesoKg: number | null;
+  alturaCm: number | null;
+  objetivo: ObjetivoTreino | null;
+  atualizadoEm: string | null;
+}
+
+export interface PerfilInput {
+  pesoKg?: number | null;
+  alturaCm?: number | null;
+  objetivo?: ObjetivoTreino | null;
+}

@@ -22,6 +22,13 @@ export async function pushRoutes(app: FastifyInstance): Promise<void> {
     return reply.code(201).send({ ok: true });
   });
 
+  // Remove a inscrição do device (cancelar push).
+  app.post("/api/v1/push/unsubscribe", async (req, reply) => {
+    const b = req.body as { endpoint?: string };
+    if (b?.endpoint) await pushDb.remover(b.endpoint);
+    return reply.code(204).send();
+  });
+
   // Dispara uma notificação de teste pra TODAS as inscrições, após `delaySeg`
   // segundos (default 5) — tempo pra bloquear a tela e ver chegar no lock screen.
   // Subscriptions mortas (404/410) são removidas.
