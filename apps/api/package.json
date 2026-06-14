@@ -13,6 +13,7 @@
     "seed:exercicios": "tsx scripts/seed-exercicios.ts",
     "smoke:exercicios": "tsx scripts/smoke-exercicios.ts",
     "smoke:rotinas": "tsx scripts/smoke-rotinas.ts",
+    "smoke:sessao": "tsx scripts/smoke-sessao.ts",
     "migrate": "node-pg-migrate -m migrations -j sql --envPath .env",
     "migrate:up": "node-pg-migrate up -m migrations -j sql --envPath .env",
     "migrate:down": "node-pg-migrate down -m migrations -j sql --envPath .env",

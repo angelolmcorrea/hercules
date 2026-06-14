@@ -1,0 +1,234 @@
+import { randomUUID } from "node:crypto";
+import type {
+  ExercicioSessao,
+  HistoricoSessao,
+  SerieRegistrada,
+  SessaoConcluida,
+  SessaoExecucao,
+  StatusSessao,
+} from "@hercules/shared";
+import { pool } from "./pool.js";
+import { buscarComExercicios } from "./rotinas.js";
+
+export const DESCANSO_PADRAO_SEG = 90;
+
+function db() {
+  if (!pool) throw new Error("DATABASE_URL não configurada — não há pool de Postgres");
+  return pool;
+}
+
+interface SerieRow {
+  id: string;
+  rotina_exercicio_id: string | null;
+  exercicio_id: string;
+  num_serie: number;
+  reps_alvo: string;
+  reps: number | null;
+  peso: string | null;
+  rpe: string | null;
+  aquecimento: boolean;
+  concluida: boolean;
+}
+
+function toSerie(r: SerieRow): SerieRegistrada {
+  return {
+    id: r.id,
+    numSerie: r.num_serie,
+    repsAlvo: r.reps_alvo,
+    reps: r.reps,
+    peso: r.peso === null ? null : Number(r.peso),
+    rpe: r.rpe === null ? null : Number(r.rpe),
+    aquecimento: r.aquecimento,
+    concluida: r.concluida,
+  };
+}
+
+// Pesos da última sessão CONCLUÍDA de cada exercício (ignora aquecimento), em lote.
+async function ultimaVezVarios(exercicioIds: string[]): Promise<Map<string, number[]>> {
+  const mapa = new Map<string, number[]>();
+  if (exercicioIds.length === 0) return mapa;
+  const { rows } = await db().query<{ exercicio_id: string; peso: string | null }>(
+    `SELECT exercicio_id, peso FROM (
+       SELECT sr.exercicio_id, sr.peso, sr.num_serie,
+              DENSE_RANK() OVER (PARTITION BY sr.exercicio_id ORDER BY s.concluida_em DESC, s.id DESC) AS rk
+       FROM series_registradas sr
+       JOIN sessoes s ON s.id = sr.sessao_id
+       WHERE s.status = 'concluida' AND sr.aquecimento = false
+         AND sr.exercicio_id = ANY($1::text[])
+     ) ranked
+     WHERE rk = 1
+     ORDER BY exercicio_id, num_serie`,
+    [exercicioIds],
+  );
+  for (const r of rows) {
+    if (r.peso === null) continue;
+    const lista = mapa.get(r.exercicio_id) ?? [];
+    lista.push(Number(r.peso));
+    mapa.set(r.exercicio_id, lista);
+  }
+  return mapa;
+}
+
+interface SessaoRow {
+  id: string;
+  rotina_id: string | null;
+  rotina_nome: string;
+  status: StatusSessao;
+  iniciada_em: Date;
+}
+
+async function montarSessao(sessaoRow: SessaoRow): Promise<SessaoExecucao> {
+  const rotina = sessaoRow.rotina_id ? await buscarComExercicios(sessaoRow.rotina_id) : null;
+  const { rows: serieRows } = await db().query<SerieRow>(
+    `SELECT id, rotina_exercicio_id, exercicio_id, num_serie, reps_alvo, reps, peso, rpe, aquecimento, concluida
+     FROM series_registradas WHERE sessao_id = $1 ORDER BY posicao_ex, num_serie`,
+    [sessaoRow.id],
+  );
+  const ultima = await ultimaVezVarios([...new Set(serieRows.map((r) => r.exercicio_id))]);
+  const exercicios: ExercicioSessao[] = [];
+  if (rotina) {
+    for (const re of rotina.exercicios) {
+      exercicios.push({
+        rotinaExercicioId: re.id,
+        exercicioId: re.exercicioId,
+        descansoSeg: re.descansoSeg ?? re.exercicio.descansoPadraoSeg ?? DESCANSO_PADRAO_SEG,
+        exercicio: re.exercicio,
+        series: serieRows.filter((r) => r.rotina_exercicio_id === re.id).map(toSerie),
+        ultimaVez: ultima.get(re.exercicioId) ?? [],
+      });
+    }
+  }
+  return {
+    id: sessaoRow.id,
+    rotinaId: sessaoRow.rotina_id,
+    rotinaNome: sessaoRow.rotina_nome,
+    status: sessaoRow.status,
+    iniciadaEm: sessaoRow.iniciada_em.toISOString(),
+    exercicios,
+  };
+}
+
+async function buscarSessaoRow(id: string): Promise<SessaoRow | null> {
+  const { rows } = await db().query<SessaoRow>(
+    `SELECT id, rotina_id, rotina_nome, status, iniciada_em FROM sessoes WHERE id = $1`,
+    [id],
+  );
+  return rows[0] ?? null;
+}
+
+// Inicia (ou retoma) a sessão. Single-user: descarta qualquer outra em andamento.
+export async function iniciarOuRetomar(sessaoId: string, rotinaId: string): Promise<SessaoExecucao | null> {
+  const rotina = await buscarComExercicios(rotinaId);
+  if (!rotina) return null;
+
+  const emAndamento = await db().query<SessaoRow>(
+    `SELECT id, rotina_id, rotina_nome, status, iniciada_em FROM sessoes WHERE status = 'em_andamento'`,
+  );
+  const existenteDaRotina = emAndamento.rows.find((s) => s.rotina_id === rotinaId);
+  if (existenteDaRotina) return montarSessao(existenteDaRotina);
+
+  const client = await db().connect();
+  try {
+    await client.query("BEGIN");
+    await client.query(`DELETE FROM sessoes WHERE status = 'em_andamento'`);
+    await client.query(
+      `INSERT INTO sessoes (id, rotina_id, rotina_nome) VALUES ($1, $2, $3)`,
+      [sessaoId, rotinaId, rotina.nome],
+    );
+    for (const re of rotina.exercicios) {
+      const n = re.seriesAlvo && re.seriesAlvo > 0 ? re.seriesAlvo : 3;
+      for (let i = 0; i < n; i++) {
+        await client.query(
+          `INSERT INTO series_registradas
+             (id, sessao_id, rotina_exercicio_id, exercicio_id, exercicio_nome, posicao_ex, num_serie, reps_alvo)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+          [randomUUID(), sessaoId, re.id, re.exercicioId, re.exercicio.nome, re.posicao, i + 1, re.repsAlvo ?? ""],
+        );
+      }
+    }
+    await client.query("COMMIT");
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    client.release();
+  }
+  const row = await buscarSessaoRow(sessaoId);
+  return row ? montarSessao(row) : null;
+}
+
+export async function buscarAtiva(): Promise<SessaoExecucao | null> {
+  const { rows } = await db().query<SessaoRow>(
+    `SELECT id, rotina_id, rotina_nome, status, iniciada_em FROM sessoes WHERE status = 'em_andamento' ORDER BY iniciada_em DESC LIMIT 1`,
+  );
+  return rows[0] ? montarSessao(rows[0]) : null;
+}
+
+export async function buscar(id: string): Promise<SessaoExecucao | null> {
+  const row = await buscarSessaoRow(id);
+  return row ? montarSessao(row) : null;
+}
+
+export async function atualizarSerie(
+  serieId: string,
+  patch: { peso?: number | null; reps?: number | null; rpe?: number | null; aquecimento?: boolean; concluida?: boolean },
+): Promise<boolean> {
+  const sets: string[] = [];
+  const valores: unknown[] = [];
+  const campos: ReadonlyArray<["peso" | "reps" | "rpe" | "aquecimento" | "concluida", string]> = [
+    ["peso", "peso"], ["reps", "reps"], ["rpe", "rpe"], ["aquecimento", "aquecimento"], ["concluida", "concluida"],
+  ];
+  for (const [campo, coluna] of campos) {
+    if (patch[campo] !== undefined) {
+      valores.push(patch[campo]);
+      sets.push(`${coluna} = $${valores.length}`);
+    }
+  }
+  if (sets.length === 0) return true;
+  valores.push(serieId);
+  const { rowCount } = await db().query(
+    `UPDATE series_registradas SET ${sets.join(", ")} WHERE id = $${valores.length}`,
+    valores,
+  );
+  return (rowCount ?? 0) > 0;
+}
+
+export async function concluir(sessaoId: string): Promise<boolean> {
+  const { rowCount } = await db().query(
+    `UPDATE sessoes SET status = 'concluida', concluida_em = now() WHERE id = $1 AND status = 'em_andamento'`,
+    [sessaoId],
+  );
+  return (rowCount ?? 0) > 0;
+}
+
+export async function descartar(sessaoId: string): Promise<boolean> {
+  const { rowCount } = await db().query(
+    `DELETE FROM sessoes WHERE id = $1 AND status = 'em_andamento'`,
+    [sessaoId],
+  );
+  return (rowCount ?? 0) > 0;
+}
+
+export async function historicoExercicio(exercicioId: string): Promise<HistoricoSessao[]> {
+  const { rows } = await db().query<{ sessao_id: string; concluida_em: Date; peso: string | null; num_serie: number }>(
+    `SELECT s.id AS sessao_id, s.concluida_em, sr.peso, sr.num_serie
+     FROM sessoes s JOIN series_registradas sr ON sr.sessao_id = s.id
+     WHERE s.status = 'concluida' AND sr.exercicio_id = $1 AND sr.aquecimento = false
+     ORDER BY s.concluida_em DESC, sr.num_serie`,
+    [exercicioId],
+  );
+  const porSessao = new Map<string, HistoricoSessao>();
+  for (const r of rows) {
+    let h = porSessao.get(r.sessao_id);
+    if (!h) { h = { sessaoId: r.sessao_id, data: r.concluida_em.toISOString(), pesos: [] }; porSessao.set(r.sessao_id, h); }
+    if (r.peso !== null) h.pesos.push(Number(r.peso));
+  }
+  return [...porSessao.values()];
+}
+
+export async function listarConcluidas(): Promise<SessaoConcluida[]> {
+  const { rows } = await db().query<{ id: string; rotina_id: string | null; rotina_nome: string; concluida_em: Date }>(
+    `SELECT id, rotina_id, rotina_nome, concluida_em FROM sessoes WHERE status = 'concluida' ORDER BY concluida_em DESC`,
+  );
+  return rows.map((r) => ({ id: r.id, rotinaId: r.rotina_id, rotinaNome: r.rotina_nome, concluidaEm: r.concluida_em.toISOString() }));
+}

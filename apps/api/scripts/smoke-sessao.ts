@@ -1,0 +1,56 @@
+// Smoke do fluxo de sessão. EXIGE catálogo seedado. Cria rotina+exercício, inicia
+// sessão (gera séries), registra peso/reps/rpe, conclui, confere histórico e "última vez".
+import { buildApp } from "../src/app.js";
+import { pool } from "../src/db/pool.js";
+
+const app = buildApp();
+await app.ready();
+let falhas = 0;
+function check(n: string, ok: boolean, extra?: unknown): void { console.log(`${ok ? "OK   " : "FALHA"} ${n}`, extra ?? ""); if (!ok) falhas++; }
+
+const t = Date.now();
+const rid = `smk_rot_${t}`, reid = `smk_re_${t}`, sid = `smk_ses_${t}`;
+const cat = (await app.inject({ method: "GET", url: "/api/v1/exercicios" })).json() as Array<{ id: string }>;
+const exId = cat[0]!.id;
+
+await app.inject({ method: "POST", url: "/api/v1/rotinas", payload: { id: rid, nome: "Smoke Sessão" } });
+await app.inject({ method: "POST", url: `/api/v1/rotinas/${rid}/exercicios`, payload: { id: reid, exercicioId: exId, seriesAlvo: 3, repsAlvo: "10", posicao: 0 } });
+
+const ini = await app.inject({ method: "POST", url: "/api/v1/sessoes", payload: { id: sid, rotinaId: rid } });
+check("iniciar sessão => 201", ini.statusCode === 201, ini.statusCode);
+const sess = ini.json() as { id: string; exercicios: Array<{ series: Array<{ id: string; numSerie: number }> }> };
+check("gerou 1 exercício", sess.exercicios.length === 1, sess.exercicios.length);
+check("gerou 3 séries (series_alvo)", sess.exercicios[0]?.series.length === 3, sess.exercicios[0]?.series.length);
+
+const s1 = sess.exercicios[0]!.series[0]!;
+const pat = await app.inject({ method: "PATCH", url: `/api/v1/series/${s1.id}`, payload: { peso: 50, reps: 10, rpe: 8, concluida: true } });
+check("registrar série => 204", pat.statusCode === 204, pat.statusCode);
+
+const re = await app.inject({ method: "POST", url: "/api/v1/sessoes", payload: { id: `outro_${t}`, rotinaId: rid } });
+const reJson = re.json() as { id: string; exercicios: Array<{ series: Array<{ peso: number | null }> }> };
+check("retomar => mesma sessão", reJson.id === sid, reJson.id);
+check("peso persistido", reJson.exercicios[0]?.series[0]?.peso === 50);
+
+const conc = await app.inject({ method: "POST", url: `/api/v1/sessoes/${sid}/concluir` });
+check("concluir => 204", conc.statusCode === 204, conc.statusCode);
+
+const hist = await app.inject({ method: "GET", url: `/api/v1/exercicios/${exId}/historico` });
+const histJson = hist.json() as Array<{ pesos: number[] }>;
+check("histórico traz a sessão", histJson.some((h) => h.pesos.includes(50)));
+
+const sid2 = `smk_ses2_${t}`;
+const ini2 = await app.inject({ method: "POST", url: "/api/v1/sessoes", payload: { id: sid2, rotinaId: rid } });
+const sess2 = ini2.json() as { exercicios: Array<{ ultimaVez: number[] }> };
+check("nova sessão tem 'última vez' com 50", sess2.exercicios[0]?.ultimaVez.includes(50) === true);
+
+const lista = await app.inject({ method: "GET", url: "/api/v1/sessoes" });
+check("listar concluídas => 200 com 1+", lista.statusCode === 200 && (lista.json() as unknown[]).length >= 1);
+
+await app.inject({ method: "DELETE", url: `/api/v1/sessoes/${sid2}` });
+await pool!.query("DELETE FROM sessoes WHERE id IN ($1,$2)", [sid, sid2]);
+await pool!.query("DELETE FROM rotinas WHERE id = $1", [rid]);
+
+console.log(falhas === 0 ? "\nTODOS OS CHECKS PASSARAM" : `\n${falhas} FALHAS`);
+await app.close();
+await pool!.end();
+process.exit(falhas === 0 ? 0 : 1);
