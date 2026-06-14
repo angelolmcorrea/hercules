@@ -5,6 +5,7 @@ import fastifyStatic from "@fastify/static";
 import { config, isProd } from "./config.js";
 import { healthRoutes } from "./routes/health.js";
 import { pushRoutes } from "./routes/push.js";
+import { exerciciosRoutes } from "./routes/exercicios.js";
 
 export function buildApp(): FastifyInstance {
   const app = Fastify({
@@ -17,6 +18,7 @@ export function buildApp(): FastifyInstance {
 
   app.register(healthRoutes);
   app.register(pushRoutes);
+  app.register(exerciciosRoutes);
 
   // Fotos de demonstração dos exercícios (catálogo seedado; entra na fatia 1).
   if (config.mediaExerciciosDir) {
