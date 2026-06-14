@@ -12,7 +12,7 @@ import { agendarDescanso, cancelarDescanso } from "../features/descanso/descanso
 import { TimerDescanso } from "../components/TimerDescanso.tsx";
 
 const inputSerie =
-  "w-full rounded-lg border border-neutral-700 bg-neutral-800 px-2 py-2 text-center text-neutral-100 outline-none placeholder-neutral-500 focus:border-emerald-500";
+  "w-full rounded-lg border border-neutral-700 bg-neutral-800 px-2 py-2 text-center text-neutral-100 outline-none placeholder-neutral-500 focus:border-acento";
 
 function SerieLinha({ s, enfileirar, onConcluir }: { s: SerieRegistrada; enfileirar: (serieId: string, patch: SeriePatch) => void; onConcluir: () => void }) {
   const [peso, setPeso] = useState(s.peso?.toString() ?? "");
@@ -24,7 +24,7 @@ function SerieLinha({ s, enfileirar, onConcluir }: { s: SerieRegistrada; enfilei
   const num = (v: string): number | null => (v === "" ? null : Number(v));
 
   return (
-    <li className={`rounded-xl p-3 ${feita ? "bg-emerald-950 ring-1 ring-emerald-800" : "bg-neutral-800"}`}>
+    <li className={`rounded-xl p-3 ${feita ? "bg-acento/15 ring-1 ring-acento/40" : "bg-neutral-800"}`}>
       <div className="mb-2 flex items-center justify-between text-xs text-neutral-400">
         <span>Série {s.numSerie}{s.repsAlvo ? ` · alvo ${s.repsAlvo}` : ""}</span>
         <label className="flex items-center gap-1.5">
@@ -32,7 +32,7 @@ function SerieLinha({ s, enfileirar, onConcluir }: { s: SerieRegistrada; enfilei
             type="checkbox"
             checked={aq}
             onChange={(e) => { setAq(e.target.checked); enfileirar(s.id, { aquecimento: e.target.checked }); }}
-            className="accent-emerald-500"
+            className="accent-acento"
           /> aquecimento
         </label>
       </div>
@@ -48,7 +48,7 @@ function SerieLinha({ s, enfileirar, onConcluir }: { s: SerieRegistrada; enfilei
             enfileirar(s.id, { peso: num(peso), reps: num(reps), rpe: num(rpe), aquecimento: aq, concluida: nv });
             if (nv) onConcluir();
           }}
-          className={`flex h-10 w-10 items-center justify-center rounded-full text-xl ${feita ? "bg-emerald-600 text-white" : "bg-neutral-700 text-neutral-300"}`}
+          className={`flex h-10 w-10 items-center justify-center rounded-full text-xl ${feita ? "bg-acento text-black" : "bg-neutral-700 text-neutral-300"}`}
           aria-label={feita ? "Desmarcar série" : "Marcar série concluída"}
         >
           {feita ? "✓" : "○"}
@@ -110,7 +110,7 @@ export function SessaoPage() {
   return (
     <main className={`${telaSimples} pb-28`}>
       <header className="px-5 pt-8">
-        <p className="text-sm text-emerald-400">Treino em andamento</p>
+        <p className="text-sm text-acento">Treino em andamento</p>
         <h1 className="text-2xl font-bold">{sessao.rotinaNome}</h1>
       </header>
 
@@ -125,7 +125,7 @@ export function SessaoPage() {
               <div className="min-w-0">
                 <h2 className="font-semibold">{ex.exercicio.nome}</h2>
                 {ex.ultimaVez.length > 0 && (
-                  <p className="text-xs text-emerald-400">Última vez: {ex.ultimaVez.join(" · ")} kg</p>
+                  <p className="text-xs text-acento">Última vez: {ex.ultimaVez.join(" · ")} kg</p>
                 )}
               </div>
             </div>

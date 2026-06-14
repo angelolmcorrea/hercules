@@ -37,13 +37,13 @@ export function TimerDescanso({
   const ss = (restante % 60).toString().padStart(2, "0");
 
   return (
-    <div className="fixed inset-x-4 bottom-24 z-30 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-emerald-700 px-4 py-3 text-white shadow-lg shadow-black/50">
-      <button type="button" onClick={() => onAjustar(-15)} className="rounded-full bg-white/15 px-3 py-1.5 text-sm font-bold">−15s</button>
+    <div className="fixed inset-x-4 bottom-24 z-30 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-acento px-4 py-3 text-black shadow-lg shadow-black/50">
+      <button type="button" onClick={() => onAjustar(-15)} className="rounded-full bg-black/15 px-3 py-1.5 text-sm font-bold">−15s</button>
       <div className="text-center">
-        <p className="text-xs text-emerald-200">Descanso</p>
+        <p className="text-xs text-black/70">Descanso</p>
         <p className="text-2xl font-bold tabular-nums">{mm}:{ss}</p>
       </div>
-      <button type="button" onClick={() => onAjustar(15)} className="rounded-full bg-white/15 px-3 py-1.5 text-sm font-bold">+15s</button>
+      <button type="button" onClick={() => onAjustar(15)} className="rounded-full bg-black/15 px-3 py-1.5 text-sm font-bold">+15s</button>
       <button type="button" onClick={onPular} className="rounded-full bg-black/30 px-3 py-1.5 text-sm font-bold">Pular</button>
     </div>
   );

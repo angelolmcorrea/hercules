@@ -4,4 +4,6 @@
 /* Fonte display condensada dos títulos (caixa alta, bold). */
 @theme {
   --font-display: "Anton", "Arial Narrow", sans-serif;
+  --color-acento: #c2f53b;
+  --color-acento-escuro: #a9dd1f;
 }

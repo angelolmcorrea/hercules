@@ -32,16 +32,16 @@ function LinhaExercicio({ ve, aoMudar }: { ve: RotinaExercicio; aoMudar: () => v
       </div>
       <div className="grid grid-cols-3 gap-2">
         <label className={`${rotulo}`}>Séries
-          <input value={series} onChange={(e) => setSeries(e.target.value)} inputMode="numeric" className="mt-1 w-full rounded-lg border border-neutral-700 bg-neutral-800 px-2 py-1 text-neutral-100 outline-none focus:border-emerald-500" />
+          <input value={series} onChange={(e) => setSeries(e.target.value)} inputMode="numeric" className="mt-1 w-full rounded-lg border border-neutral-700 bg-neutral-800 px-2 py-1 text-neutral-100 outline-none focus:border-acento" />
         </label>
         <label className={`${rotulo}`}>Reps
-          <input value={reps} onChange={(e) => setReps(e.target.value)} placeholder="8-12" className="mt-1 w-full rounded-lg border border-neutral-700 bg-neutral-800 px-2 py-1 text-neutral-100 outline-none focus:border-emerald-500" />
+          <input value={reps} onChange={(e) => setReps(e.target.value)} placeholder="8-12" className="mt-1 w-full rounded-lg border border-neutral-700 bg-neutral-800 px-2 py-1 text-neutral-100 outline-none focus:border-acento" />
         </label>
         <label className={`${rotulo}`}>Descanso (s)
-          <input value={descanso} onChange={(e) => setDescanso(e.target.value)} inputMode="numeric" placeholder="90" className="mt-1 w-full rounded-lg border border-neutral-700 bg-neutral-800 px-2 py-1 text-neutral-100 outline-none focus:border-emerald-500" />
+          <input value={descanso} onChange={(e) => setDescanso(e.target.value)} inputMode="numeric" placeholder="90" className="mt-1 w-full rounded-lg border border-neutral-700 bg-neutral-800 px-2 py-1 text-neutral-100 outline-none focus:border-acento" />
         </label>
       </div>
-      <button onClick={() => salvar.mutate()} disabled={salvar.isPending} className="mt-2 rounded-full bg-emerald-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-50">
+      <button onClick={() => salvar.mutate()} disabled={salvar.isPending} className="mt-2 rounded-full bg-acento px-4 py-1.5 text-sm font-semibold text-black hover:bg-acento-escuro disabled:opacity-50">
         {salvar.isPending ? "Salvando..." : "Salvar"}
       </button>
     </li>
@@ -81,7 +81,7 @@ export function RotinaEditorPage() {
   return (
     <main className={`${telaSimples} pb-28`}>
       <div className="px-5 pt-6">
-        <Link to="/rotinas" className="text-sm text-emerald-400">&larr; Rotinas</Link>
+        <Link to="/rotinas" className="text-sm text-acento">&larr; Rotinas</Link>
       </div>
       {isLoading && <p className="px-5 pt-4 text-neutral-400">Carregando...</p>}
       {rotina && (
@@ -90,7 +90,7 @@ export function RotinaEditorPage() {
             <input
               defaultValue={rotina.nome}
               onBlur={(e) => { if (e.target.value.trim() && e.target.value !== rotina.nome) void renomearRotina(id, e.target.value.trim()).then(invalidar); }}
-              className="w-full rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2.5 text-xl font-bold text-neutral-100 outline-none focus:border-emerald-500"
+              className="w-full rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2.5 text-xl font-bold text-neutral-100 outline-none focus:border-acento"
             />
           </div>
 
@@ -127,7 +127,7 @@ export function RotinaEditorPage() {
                 </li>
               ))}
             </ul>
-            <Link to="/exercicios/novo" className="mt-2 inline-block text-sm text-emerald-400">+ Criar exercício próprio</Link>
+            <Link to="/exercicios/novo" className="mt-2 inline-block text-sm text-acento">+ Criar exercício próprio</Link>
           </div>
 
           <div className="px-5 pt-6">

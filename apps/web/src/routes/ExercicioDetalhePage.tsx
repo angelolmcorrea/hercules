@@ -14,7 +14,7 @@ export function ExercicioDetalhePage() {
   return (
     <main className={telaSimples}>
       <div className="px-5 pt-6">
-        <Link to="/exercicios" className="text-sm text-emerald-400">&larr; Voltar</Link>
+        <Link to="/exercicios" className="text-sm text-acento">&larr; Voltar</Link>
       </div>
       {isLoading && <p className="px-5 pt-4 text-neutral-400">Carregando...</p>}
       {isError && <p className="px-5 pt-4 text-red-300">Exercício não encontrado.</p>}

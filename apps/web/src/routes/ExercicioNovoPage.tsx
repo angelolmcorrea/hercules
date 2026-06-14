@@ -24,7 +24,7 @@ export function ExercicioNovoPage() {
   return (
     <main className={telaSimples}>
       <div className="px-5 pt-6">
-        <Link to="/exercicios" className="text-sm text-emerald-400">&larr; Exercícios</Link>
+        <Link to="/exercicios" className="text-sm text-acento">&larr; Exercícios</Link>
       </div>
       <div className="px-5 pt-4">
         <h1 className={`${tituloSecao} mb-4`}>Novo exercício próprio</h1>

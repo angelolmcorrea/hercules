@@ -41,7 +41,7 @@ export function RotinasPage() {
           <button
             type="submit"
             disabled={!nome.trim() || criar.isPending}
-            className="rounded-full bg-emerald-600 px-5 font-bold text-white hover:bg-emerald-500 disabled:opacity-50 shadow-lg shadow-black/50"
+            className="rounded-full bg-acento px-5 font-bold text-black hover:bg-acento-escuro disabled:opacity-50 shadow-lg shadow-black/50"
           >
             Criar
           </button>
