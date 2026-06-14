@@ -1,0 +1,40 @@
+import path from "node:path";
+import Fastify, { type FastifyInstance } from "fastify";
+import cors from "@fastify/cors";
+import fastifyStatic from "@fastify/static";
+import { config, isProd } from "./config.js";
+import { healthRoutes } from "./routes/health.js";
+
+export function buildApp(): FastifyInstance {
+  const app = Fastify({
+    logger: isProd
+      ? true
+      : { transport: { target: "pino-pretty", options: { translateTime: "HH:MM:ss", ignore: "pid,hostname" } } },
+  });
+
+  app.register(cors, { origin: config.corsOrigin, credentials: true });
+
+  app.register(healthRoutes);
+
+  // Fotos de demonstração dos exercícios (catálogo seedado; entra na fatia 1).
+  if (config.mediaExerciciosDir) {
+    app.register(fastifyStatic, {
+      root: path.resolve(config.mediaExerciciosDir),
+      prefix: "/exercicios-media/",
+      decorateReply: !config.webDistDir,
+    });
+  }
+
+  // Em produção (VM) serve o build do front na mesma origem.
+  if (config.webDistDir) {
+    app.register(fastifyStatic, { root: path.resolve(config.webDistDir) });
+    app.setNotFoundHandler((req, reply) => {
+      if (req.method === "GET" && !req.url.startsWith("/api")) {
+        return reply.sendFile("index.html");
+      }
+      return reply.code(404).send({ message: `Route ${req.method}:${req.url} not found`, error: "Not Found", statusCode: 404 });
+    });
+  }
+
+  return app;
+}
