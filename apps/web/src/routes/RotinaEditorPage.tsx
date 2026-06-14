@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import type { RotinaExercicio } from "@hercules/shared";
 import { buscarRotina, adicionarExercicio, atualizarVinculo, removerVinculo, renomearRotina } from "../features/rotinas/rotinas.api.ts";
 import { listarExercicios } from "../features/exercicios/exercicios.api.ts";
+import { iniciarSessao } from "../features/sessao/sessao.api.ts";
 import { novoId } from "../lib/id.ts";
-import { telaSimples, card, input, rotulo, tituloSecao } from "../lib/ui.ts";
+import { telaSimples, card, input, rotulo, tituloSecao, btnPrimario } from "../lib/ui.ts";
 
 function LinhaExercicio({ ve, aoMudar }: { ve: RotinaExercicio; aoMudar: () => void }) {
   const [series, setSeries] = useState(ve.seriesAlvo?.toString() ?? "");
@@ -51,8 +52,14 @@ export function RotinaEditorPage() {
   const { id = "" } = useParams();
   const qc = useQueryClient();
   const [buscaEx, setBuscaEx] = useState("");
+  const nav = useNavigate();
   const { data: rotina, isLoading } = useQuery({ queryKey: ["rotina", id], queryFn: () => buscarRotina(id) });
   const invalidar = () => void qc.invalidateQueries({ queryKey: ["rotina", id] });
+
+  const iniciar = useMutation({
+    mutationFn: () => iniciarSessao(novoId(), id),
+    onSuccess: (s) => nav(`/sessao/${s.id}`),
+  });
 
   const { data: candidatos } = useQuery({
     queryKey: ["exercicios", buscaEx],
@@ -81,6 +88,14 @@ export function RotinaEditorPage() {
               className="w-full rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2.5 text-xl font-bold text-neutral-100 outline-none focus:border-emerald-500"
             />
           </div>
+
+          {rotina.exercicios.length > 0 && (
+            <div className="px-5 pt-4">
+              <button type="button" onClick={() => iniciar.mutate()} disabled={iniciar.isPending} className={`${btnPrimario} mb-4`}>
+                {iniciar.isPending ? "Iniciando..." : "Iniciar treino"}
+              </button>
+            </div>
+          )}
 
           <ul className="px-5 pt-4 mb-6 flex flex-col gap-3">
             {rotina.exercicios.map((ve) => <LinhaExercicio key={ve.id} ve={ve} aoMudar={invalidar} />)}
