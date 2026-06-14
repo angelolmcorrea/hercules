@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import type { RotinaExercicio } from "@hercules/shared";
-import { buscarRotina, adicionarExercicio, atualizarVinculo, removerVinculo, renomearRotina } from "../features/rotinas/rotinas.api.ts";
+import { buscarRotina, adicionarExercicio, atualizarVinculo, removerVinculo, renomearRotina, excluirRotina } from "../features/rotinas/rotinas.api.ts";
 import { listarExercicios } from "../features/exercicios/exercicios.api.ts";
 import { iniciarSessao } from "../features/sessao/sessao.api.ts";
 import { novoId } from "../lib/id.ts";
@@ -73,6 +73,11 @@ export function RotinaEditorPage() {
     onSuccess: () => { setBuscaEx(""); invalidar(); },
   });
 
+  const excluir = useMutation({
+    mutationFn: () => excluirRotina(id),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["rotinas"] }); nav("/rotinas", { replace: true }); },
+  });
+
   return (
     <main className={`${telaSimples} pb-28`}>
       <div className="px-5 pt-6">
@@ -123,6 +128,17 @@ export function RotinaEditorPage() {
               ))}
             </ul>
             <Link to="/exercicios/novo" className="mt-2 inline-block text-sm text-emerald-400">+ Criar exercício próprio</Link>
+          </div>
+
+          <div className="px-5 pt-6">
+            <button
+              type="button"
+              onClick={() => { if (rotina && window.confirm(`Excluir a rotina "${rotina.nome}"?`)) excluir.mutate(); }}
+              disabled={excluir.isPending}
+              className="w-full rounded-full border border-red-900 bg-neutral-900 py-3 font-semibold text-red-300 hover:bg-red-950 disabled:opacity-50"
+            >
+              {excluir.isPending ? "Excluindo..." : "Excluir rotina"}
+            </button>
           </div>
         </>
       )}
