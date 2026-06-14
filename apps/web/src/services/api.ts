@@ -1,17 +1,13 @@
 // Cliente HTTP. Em dev o Vite faz proxy de /api -> :3001 (same-origin), então
 // usamos paths relativos; VITE_API_URL sobrescreve em prod se a API morar noutra origem.
+import { ApiError } from "./api-error.ts";
+export { ApiError } from "./api-error.ts";
+
 const BASE = import.meta.env.VITE_API_URL ?? "";
 
 interface RequestOptions {
   method?: string;
   body?: unknown;
-}
-
-export class ApiError extends Error {
-  constructor(public status: number, message: string) {
-    super(message);
-    this.name = "ApiError";
-  }
 }
 
 export async function apiFetch<T>(caminho: string, opts: RequestOptions = {}): Promise<T> {

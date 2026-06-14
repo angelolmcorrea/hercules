@@ -1,0 +1,163 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  backoffMs,
+  carregar,
+  ehRetentavel,
+  mesclar,
+  patchIgual,
+  salvar,
+  type SeriePatch,
+} from "./fila-salvamento.ts";
+import { ApiError } from "../../services/api-error.ts";
+
+export type StatusFila = "ok" | "salvando" | "pendente";
+
+interface Deps {
+  registrarSerie: (serieId: string, patch: SeriePatch) => Promise<void>;
+  concluirSessao: (sessaoId: string) => Promise<void>;
+  onConcluido: () => void;
+  onErroFatal: (msg: string) => void;
+}
+
+interface Fila {
+  enfileirarSerie: (serieId: string, patch: SeriePatch) => void;
+  enfileirarConcluir: (sessaoId: string) => void;
+  status: StatusFila;
+}
+
+export function useFilaSalvamento(deps: Deps): Fila {
+  const pendentes = useRef<Map<string, SeriePatch>>(new Map());
+  const concluirPend = useRef<string | null>(null);
+  const tentativa = useRef(0);
+  const enviando = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const depsRef = useRef(deps);
+  depsRef.current = deps;
+
+  const [status, setStatus] = useState<StatusFila>("ok");
+
+  const persistir = useCallback(() => salvar(pendentes.current, concluirPend.current), []);
+
+  const recomputarStatus = useCallback(() => {
+    if (enviando.current) return setStatus("salvando");
+    const temPendencia = pendentes.current.size > 0 || concluirPend.current !== null;
+    setStatus(temPendencia ? "pendente" : "ok");
+  }, []);
+
+  const flushRef = useRef<() => Promise<void>>(async () => {});
+
+  const agendarRetry = useCallback(() => {
+    if (timer.current) return;
+    const ms = backoffMs(tentativa.current);
+    tentativa.current += 1;
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      void flushRef.current();
+    }, ms);
+  }, []);
+
+  const flush = useCallback(async (): Promise<void> => {
+    if (enviando.current) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      recomputarStatus();
+      return;
+    }
+    enviando.current = true;
+    setStatus("salvando");
+    const { registrarSerie, concluirSessao, onConcluido, onErroFatal } = depsRef.current;
+
+    try {
+      for (const serieId of [...pendentes.current.keys()]) {
+        const body = pendentes.current.get(serieId)!;
+        try {
+          await registrarSerie(serieId, body);
+          if (patchIgual(pendentes.current.get(serieId), body)) {
+            pendentes.current.delete(serieId);
+            persistir();
+          }
+          tentativa.current = 0;
+        } catch (err) {
+          if (ehRetentavel(err)) {
+            enviando.current = false;
+            recomputarStatus();
+            agendarRetry();
+            return;
+          }
+          pendentes.current.delete(serieId);
+          persistir();
+          onErroFatal(`Não foi possível salvar (erro ${err instanceof ApiError ? err.status : "de rede"})`);
+        }
+      }
+
+      if (pendentes.current.size === 0 && concluirPend.current !== null) {
+        const sessaoId = concluirPend.current;
+        try {
+          await concluirSessao(sessaoId);
+          concluirPend.current = null;
+          persistir();
+          tentativa.current = 0;
+          enviando.current = false;
+          recomputarStatus();
+          onConcluido();
+          return;
+        } catch (err) {
+          if (ehRetentavel(err)) {
+            enviando.current = false;
+            recomputarStatus();
+            agendarRetry();
+            return;
+          }
+          concluirPend.current = null;
+          persistir();
+          onErroFatal(`Não foi possível concluir (erro ${err instanceof ApiError ? err.status : "de rede"})`);
+        }
+      }
+    } finally {
+      enviando.current = false;
+    }
+    recomputarStatus();
+    if (!timer.current && (pendentes.current.size > 0 || concluirPend.current !== null)) {
+      void flush();
+    }
+  }, [agendarRetry, persistir, recomputarStatus]);
+
+  flushRef.current = flush;
+
+  const enfileirarSerie = useCallback((serieId: string, patch: SeriePatch) => {
+    pendentes.current = mesclar(pendentes.current, serieId, patch);
+    persistir();
+    recomputarStatus();
+    void flush();
+  }, [flush, persistir, recomputarStatus]);
+
+  const enfileirarConcluir = useCallback((sessaoId: string) => {
+    concluirPend.current = sessaoId;
+    persistir();
+    recomputarStatus();
+    void flush();
+  }, [flush, persistir, recomputarStatus]);
+
+  useEffect(() => {
+    const p = carregar();
+    pendentes.current = new Map(Object.entries(p.series));
+    concluirPend.current = p.concluir;
+    recomputarStatus();
+    void flush();
+
+    const aoVoltar = () => {
+      tentativa.current = 0;
+      if (timer.current) {
+        clearTimeout(timer.current);
+        timer.current = null;
+      }
+      void flush();
+    };
+    window.addEventListener("online", aoVoltar);
+    return () => {
+      window.removeEventListener("online", aoVoltar);
+      if (timer.current) clearTimeout(timer.current);
+    };
+  }, [flush, recomputarStatus]);
+
+  return { enfileirarSerie, enfileirarConcluir, status };
+}
