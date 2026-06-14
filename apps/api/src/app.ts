@@ -4,6 +4,7 @@ import cors from "@fastify/cors";
 import fastifyStatic from "@fastify/static";
 import { config, isProd } from "./config.js";
 import { healthRoutes } from "./routes/health.js";
+import { pushRoutes } from "./routes/push.js";
 
 export function buildApp(): FastifyInstance {
   const app = Fastify({
@@ -15,6 +16,7 @@ export function buildApp(): FastifyInstance {
   app.register(cors, { origin: config.corsOrigin, credentials: true });
 
   app.register(healthRoutes);
+  app.register(pushRoutes);
 
   // Fotos de demonstração dos exercícios (catálogo seedado; entra na fatia 1).
   if (config.mediaExerciciosDir) {
