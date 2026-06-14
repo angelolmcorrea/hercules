@@ -30,3 +30,50 @@ export interface Exercicio {
   origem: OrigemExercicio;
   criadoEm: string;
 }
+
+// --- Rotinas de treino (fatia 2) ---
+export interface Rotina {
+  id: string;
+  nome: string;
+  posicao: number;
+  criadoEm: string;
+  atualizadoEm: string;
+}
+
+export interface RotinaExercicio {
+  id: string;
+  rotinaId: string;
+  exercicioId: string;
+  posicao: number;
+  seriesAlvo: number | null;
+  repsAlvo: string | null;
+  descansoSeg: number | null;
+  exercicio: Exercicio;
+}
+
+export interface RotinaDetalhe extends Rotina {
+  exercicios: RotinaExercicio[];
+}
+
+export interface RotinaInput {
+  id: string; // ULID gerado no cliente
+  nome: string;
+  posicao?: number;
+}
+
+export interface RotinaExercicioInput {
+  id: string; // ULID gerado no cliente
+  exercicioId: string;
+  seriesAlvo?: number | null;
+  repsAlvo?: string | null;
+  descansoSeg?: number | null;
+  posicao?: number;
+}
+
+// Criar exercício próprio (origem 'proprio').
+export interface ExercicioInput {
+  id: string; // ULID gerado no cliente
+  nome: string;
+  grupoMuscular?: string | null;
+  descansoPadraoSeg?: number;
+}
