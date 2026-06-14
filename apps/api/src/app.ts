@@ -8,6 +8,7 @@ import { pushRoutes } from "./routes/push.js";
 import { exerciciosRoutes } from "./routes/exercicios.js";
 import { rotinasRoutes } from "./routes/rotinas.js";
 import { sessoesRoutes } from "./routes/sessoes.js";
+import { descansoRoutes } from "./routes/rest.js";
 
 export function buildApp(): FastifyInstance {
   const app = Fastify({
@@ -23,6 +24,7 @@ export function buildApp(): FastifyInstance {
   app.register(exerciciosRoutes);
   app.register(rotinasRoutes);
   app.register(sessoesRoutes);
+  app.register(descansoRoutes);
 
   // Fotos de demonstração dos exercícios (catálogo seedado; entra na fatia 1).
   if (config.mediaExerciciosDir) {
