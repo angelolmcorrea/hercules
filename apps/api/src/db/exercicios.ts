@@ -1,4 +1,4 @@
-import type { Exercicio } from "@hercules/shared";
+import type { Exercicio, ExercicioInput } from "@hercules/shared";
 import { pool } from "./pool.js";
 
 function db() {
@@ -54,4 +54,14 @@ export async function buscarPorId(id: string): Promise<Exercicio | null> {
     [id],
   );
   return rows[0] ? toExercicio(rows[0]) : null;
+}
+
+export async function criarProprio(input: ExercicioInput): Promise<Exercicio> {
+  const { rows } = await db().query<ExercicioRow>(
+    `INSERT INTO exercicios (id, nome, grupo_muscular, descanso_padrao_seg, origem)
+     VALUES ($1, $2, $3, $4, 'proprio')
+     RETURNING ${COLS}`,
+    [input.id, input.nome, input.grupoMuscular ?? null, input.descansoPadraoSeg ?? 90],
+  );
+  return toExercicio(rows[0]!);
 }

@@ -13,4 +13,16 @@ export async function exerciciosRoutes(app: FastifyInstance): Promise<void> {
     if (!ex) return reply.code(404).send({ error: "exercício não encontrado" });
     return ex;
   });
+
+  app.post("/api/v1/exercicios", async (req, reply) => {
+    const body = req.body as Partial<import("@hercules/shared").ExercicioInput>;
+    if (!body?.id || !body.nome?.trim()) return reply.code(400).send({ error: "id e nome são obrigatórios" });
+    const ex = await exerciciosDb.criarProprio({
+      id: body.id,
+      nome: body.nome.trim(),
+      grupoMuscular: body.grupoMuscular ?? null,
+      descansoPadraoSeg: body.descansoPadraoSeg,
+    });
+    return reply.code(201).send(ex);
+  });
 }
