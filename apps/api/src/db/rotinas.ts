@@ -11,6 +11,7 @@ interface RotinaRow {
   id: string;
   nome: string;
   posicao: number;
+  dia_semana: string | null;
   criado_em: Date;
   atualizado_em: Date;
 }
@@ -20,12 +21,13 @@ function toRotina(r: RotinaRow): Rotina {
     id: r.id,
     nome: r.nome,
     posicao: r.posicao,
+    diaSemana: r.dia_semana,
     criadoEm: r.criado_em.toISOString(),
     atualizadoEm: r.atualizado_em.toISOString(),
   };
 }
 
-const COLS = "id, nome, posicao, criado_em, atualizado_em";
+const COLS = "id, nome, posicao, dia_semana, criado_em, atualizado_em";
 
 export async function listar(): Promise<Rotina[]> {
   const { rows } = await db().query<RotinaRow>(
@@ -36,21 +38,22 @@ export async function listar(): Promise<Rotina[]> {
 
 export async function criar(input: RotinaInput): Promise<Rotina> {
   const { rows } = await db().query<RotinaRow>(
-    `INSERT INTO rotinas (id, nome, posicao) VALUES ($1, $2, $3) RETURNING ${COLS}`,
-    [input.id, input.nome, input.posicao ?? 0],
+    `INSERT INTO rotinas (id, nome, posicao, dia_semana) VALUES ($1, $2, $3, $4) RETURNING ${COLS}`,
+    [input.id, input.nome, input.posicao ?? 0, input.diaSemana ?? null],
   );
   return toRotina(rows[0]!);
 }
 
-export async function atualizar(id: string, patch: { nome?: string; posicao?: number }): Promise<Rotina | null> {
+export async function atualizar(id: string, patch: { nome?: string; posicao?: number; diaSemana?: string | null }): Promise<Rotina | null> {
   const { rows } = await db().query<RotinaRow>(
     `UPDATE rotinas
         SET nome = COALESCE($2, nome),
             posicao = COALESCE($3, posicao),
+            dia_semana = COALESCE($4, dia_semana),
             atualizado_em = now()
       WHERE id = $1 AND deleted_at IS NULL
       RETURNING ${COLS}`,
-    [id, patch.nome ?? null, patch.posicao ?? null],
+    [id, patch.nome ?? null, patch.posicao ?? null, patch.diaSemana ?? null],
   );
   return rows[0] ? toRotina(rows[0]) : null;
 }
@@ -71,11 +74,12 @@ interface RotinaExercicioRow {
   series_alvo: number | null;
   reps_alvo: string | null;
   descanso_seg: number | null;
+  peso_alvo: string | null;
 }
 
 export async function listarExercicios(rotinaId: string): Promise<RotinaExercicio[]> {
   const { rows } = await db().query<RotinaExercicioRow>(
-    `SELECT id, rotina_id, exercicio_id, posicao, series_alvo, reps_alvo, descanso_seg
+    `SELECT id, rotina_id, exercicio_id, posicao, series_alvo, reps_alvo, descanso_seg, peso_alvo
        FROM rotina_exercicios WHERE rotina_id = $1 ORDER BY posicao, criado_em`,
     [rotinaId],
   );
@@ -91,6 +95,7 @@ export async function listarExercicios(rotinaId: string): Promise<RotinaExercici
       seriesAlvo: r.series_alvo,
       repsAlvo: r.reps_alvo,
       descansoSeg: r.descanso_seg,
+      pesoAlvo: r.peso_alvo === null ? null : Number(r.peso_alvo),
       exercicio: ex,
     });
   }
@@ -108,24 +113,25 @@ export async function buscarComExercicios(id: string): Promise<RotinaDetalhe | n
 
 export async function adicionarExercicio(rotinaId: string, input: RotinaExercicioInput): Promise<void> {
   await db().query(
-    `INSERT INTO rotina_exercicios (id, rotina_id, exercicio_id, posicao, series_alvo, reps_alvo, descanso_seg)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-    [input.id, rotinaId, input.exercicioId, input.posicao ?? 0, input.seriesAlvo ?? null, input.repsAlvo ?? null, input.descansoSeg ?? null],
+    `INSERT INTO rotina_exercicios (id, rotina_id, exercicio_id, posicao, series_alvo, reps_alvo, descanso_seg, peso_alvo)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+    [input.id, rotinaId, input.exercicioId, input.posicao ?? 0, input.seriesAlvo ?? null, input.repsAlvo ?? null, input.descansoSeg ?? null, input.pesoAlvo ?? null],
   );
 }
 
 export async function atualizarExercicio(
   id: string,
-  patch: { posicao?: number; seriesAlvo?: number | null; repsAlvo?: string | null; descansoSeg?: number | null },
+  patch: { posicao?: number; seriesAlvo?: number | null; repsAlvo?: string | null; descansoSeg?: number | null; pesoAlvo?: number | null },
 ): Promise<boolean> {
   const { rowCount } = await db().query(
     `UPDATE rotina_exercicios
         SET posicao = COALESCE($2, posicao),
             series_alvo = $3,
             reps_alvo = $4,
-            descanso_seg = $5
+            descanso_seg = $5,
+            peso_alvo = $6
       WHERE id = $1`,
-    [id, patch.posicao ?? null, patch.seriesAlvo ?? null, patch.repsAlvo ?? null, patch.descansoSeg ?? null],
+    [id, patch.posicao ?? null, patch.seriesAlvo ?? null, patch.repsAlvo ?? null, patch.descansoSeg ?? null, patch.pesoAlvo ?? null],
   );
   return (rowCount ?? 0) > 0;
 }

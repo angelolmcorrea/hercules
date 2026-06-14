@@ -36,6 +36,7 @@ export interface Rotina {
   id: string;
   nome: string;
   posicao: number;
+  diaSemana: string | null;
   criadoEm: string;
   atualizadoEm: string;
 }
@@ -48,6 +49,7 @@ export interface RotinaExercicio {
   seriesAlvo: number | null;
   repsAlvo: string | null;
   descansoSeg: number | null;
+  pesoAlvo: number | null;
   exercicio: Exercicio;
 }
 
@@ -59,6 +61,7 @@ export interface RotinaInput {
   id: string; // ULID gerado no cliente
   nome: string;
   posicao?: number;
+  diaSemana?: string | null;
 }
 
 export interface RotinaExercicioInput {
@@ -67,6 +70,7 @@ export interface RotinaExercicioInput {
   seriesAlvo?: number | null;
   repsAlvo?: string | null;
   descansoSeg?: number | null;
+  pesoAlvo?: number | null;
   posicao?: number;
 }
 
