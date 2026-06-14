@@ -5,7 +5,9 @@ import { RotinasPage } from "./routes/RotinasPage.tsx";
 import { RotinaEditorPage } from "./routes/RotinaEditorPage.tsx";
 import { ExercicioNovoPage } from "./routes/ExercicioNovoPage.tsx";
 import { SessaoPage } from "./routes/SessaoPage.tsx";
-import { PerfilPage } from "./routes/PerfilPage.tsx";
+import { HistoricoPage } from "./routes/HistoricoPage.tsx";
+import { MedidasPage } from "./routes/MedidasPage.tsx";
+import { MaisPage } from "./routes/MaisPage.tsx";
 import { BottomNav } from "./components/BottomNav.tsx";
 import { tela, cardClicavel, tituloPagina } from "./lib/ui.ts";
 
@@ -53,7 +55,9 @@ export default function App() {
       <Route path="/rotinas" element={<RotinasPage />} />
       <Route path="/rotinas/:id" element={<RotinaEditorPage />} />
       <Route path="/sessao/:id" element={<SessaoPage />} />
-      <Route path="/perfil" element={<PerfilPage />} />
+      <Route path="/historico" element={<HistoricoPage />} />
+      <Route path="/medidas" element={<MedidasPage />} />
+      <Route path="/mais" element={<MaisPage />} />
     </Routes>
   );
 }
