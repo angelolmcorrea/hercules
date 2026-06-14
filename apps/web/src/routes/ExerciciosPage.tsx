@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { listarExercicios } from "../features/exercicios/exercicios.api.ts";
+import { BottomNav } from "../components/BottomNav.tsx";
+import { tela, cardClicavel, input, tituloPagina } from "../lib/ui.ts";
 
 export function ExerciciosPage() {
   const [busca, setBusca] = useState("");
@@ -11,34 +13,46 @@ export function ExerciciosPage() {
   });
 
   return (
-    <main className="min-h-screen bg-slate-900 text-slate-100 p-4">
-      <h1 className="mb-4 text-2xl font-bold">Exercícios</h1>
-      <input
-        value={busca}
-        onChange={(e) => setBusca(e.target.value)}
-        placeholder="Buscar exercício..."
-        className="mb-4 w-full rounded-lg bg-slate-800 px-4 py-3 text-slate-100 placeholder-slate-500"
-      />
-      {isLoading && <p className="text-slate-400">Carregando...</p>}
-      {isError && <p className="text-red-400">Erro ao carregar exercícios.</p>}
-      <ul className="flex flex-col gap-2">
+    <main className={tela}>
+      <div className="px-5 pt-10">
+        <h1 className={tituloPagina}>Exercícios</h1>
+      </div>
+
+      <div className="px-5 pt-4">
+        <input
+          value={busca}
+          onChange={(e) => setBusca(e.target.value)}
+          placeholder="Buscar exercício..."
+          className={input}
+        />
+      </div>
+
+      {isLoading && <p className="px-5 pt-4 text-neutral-400">Carregando...</p>}
+      {isError && <p className="px-5 pt-4 text-red-300">Erro ao carregar exercícios.</p>}
+
+      <ul className="px-5 pt-4 flex flex-col gap-2">
         {data?.map((ex) => (
           <li key={ex.id}>
             <Link
               to={`/exercicios/${encodeURIComponent(ex.id)}`}
-              className="flex items-center gap-3 rounded-lg bg-slate-800 p-2 active:bg-slate-700"
+              className={`${cardClicavel} flex items-center gap-3 p-3`}
             >
               {ex.thumbUrl ? (
-                <img src={ex.thumbUrl} alt="" className="h-14 w-14 rounded bg-white object-contain" />
+                <img src={ex.thumbUrl} alt="" className="h-14 w-14 rounded-xl bg-white object-contain" />
               ) : (
-                <div className="h-14 w-14 rounded bg-slate-700" />
+                <div className="h-14 w-14 rounded-xl bg-neutral-800" />
               )}
               <span className="text-sm">{ex.nome}</span>
             </Link>
           </li>
         ))}
       </ul>
-      {data && data.length === 0 && <p className="text-slate-400">Nenhum exercício encontrado.</p>}
+
+      {data && data.length === 0 && (
+        <p className="px-5 pt-4 text-neutral-400">Nenhum exercício encontrado.</p>
+      )}
+
+      <BottomNav />
     </main>
   );
 }

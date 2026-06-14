@@ -8,7 +8,7 @@ export function DemoImagens({ imagens, alt }: { imagens: string[]; alt: string }
     return () => clearInterval(t);
   }, [imagens.length]);
   if (imagens.length === 0) {
-    return <div className="aspect-video w-full bg-slate-800" />;
+    return <div className="aspect-video w-full bg-neutral-800" />;
   }
   return (
     <div className="relative">

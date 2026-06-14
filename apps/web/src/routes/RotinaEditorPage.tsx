@@ -5,6 +5,7 @@ import type { RotinaExercicio } from "@hercules/shared";
 import { buscarRotina, adicionarExercicio, atualizarVinculo, removerVinculo, renomearRotina } from "../features/rotinas/rotinas.api.ts";
 import { listarExercicios } from "../features/exercicios/exercicios.api.ts";
 import { novoId } from "../lib/id.ts";
+import { telaSimples, card, input, rotulo, tituloSecao } from "../lib/ui.ts";
 
 function LinhaExercicio({ ve, aoMudar }: { ve: RotinaExercicio; aoMudar: () => void }) {
   const [series, setSeries] = useState(ve.seriesAlvo?.toString() ?? "");
@@ -23,23 +24,23 @@ function LinhaExercicio({ ve, aoMudar }: { ve: RotinaExercicio; aoMudar: () => v
   const remover = useMutation({ mutationFn: () => removerVinculo(ve.id), onSuccess: aoMudar });
 
   return (
-    <li className="rounded-lg bg-slate-800 p-3">
+    <li className={`${card} p-3`}>
       <div className="mb-2 flex items-center justify-between">
         <span className="font-semibold">{ve.exercicio.nome}</span>
         <button onClick={() => remover.mutate()} className="text-sm text-red-400">Remover</button>
       </div>
       <div className="grid grid-cols-3 gap-2">
-        <label className="text-xs text-slate-400">Séries
-          <input value={series} onChange={(e) => setSeries(e.target.value)} inputMode="numeric" className="mt-1 w-full rounded bg-slate-700 px-2 py-1 text-slate-100" />
+        <label className={`${rotulo}`}>Séries
+          <input value={series} onChange={(e) => setSeries(e.target.value)} inputMode="numeric" className="mt-1 w-full rounded-lg border border-neutral-700 bg-neutral-800 px-2 py-1 text-neutral-100 outline-none focus:border-emerald-500" />
         </label>
-        <label className="text-xs text-slate-400">Reps
-          <input value={reps} onChange={(e) => setReps(e.target.value)} placeholder="8-12" className="mt-1 w-full rounded bg-slate-700 px-2 py-1 text-slate-100" />
+        <label className={`${rotulo}`}>Reps
+          <input value={reps} onChange={(e) => setReps(e.target.value)} placeholder="8-12" className="mt-1 w-full rounded-lg border border-neutral-700 bg-neutral-800 px-2 py-1 text-neutral-100 outline-none focus:border-emerald-500" />
         </label>
-        <label className="text-xs text-slate-400">Descanso (s)
-          <input value={descanso} onChange={(e) => setDescanso(e.target.value)} inputMode="numeric" placeholder="90" className="mt-1 w-full rounded bg-slate-700 px-2 py-1 text-slate-100" />
+        <label className={`${rotulo}`}>Descanso (s)
+          <input value={descanso} onChange={(e) => setDescanso(e.target.value)} inputMode="numeric" placeholder="90" className="mt-1 w-full rounded-lg border border-neutral-700 bg-neutral-800 px-2 py-1 text-neutral-100 outline-none focus:border-emerald-500" />
         </label>
       </div>
-      <button onClick={() => salvar.mutate()} disabled={salvar.isPending} className="mt-2 rounded bg-emerald-700 px-3 py-1 text-sm font-semibold">
+      <button onClick={() => salvar.mutate()} disabled={salvar.isPending} className="mt-2 rounded-full bg-emerald-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-50">
         {salvar.isPending ? "Salvando..." : "Salvar"}
       </button>
     </li>
@@ -66,28 +67,41 @@ export function RotinaEditorPage() {
   });
 
   return (
-    <main className="min-h-screen bg-slate-900 text-slate-100 p-4">
-      <Link to="/rotinas" className="text-sm text-emerald-400">&larr; Rotinas</Link>
-      {isLoading && <p className="mt-4 text-slate-400">Carregando...</p>}
+    <main className={`${telaSimples} pb-28`}>
+      <div className="px-5 pt-6">
+        <Link to="/rotinas" className="text-sm text-emerald-400">&larr; Rotinas</Link>
+      </div>
+      {isLoading && <p className="px-5 pt-4 text-neutral-400">Carregando...</p>}
       {rotina && (
         <>
-          <input
-            defaultValue={rotina.nome}
-            onBlur={(e) => { if (e.target.value.trim() && e.target.value !== rotina.nome) void renomearRotina(id, e.target.value.trim()).then(invalidar); }}
-            className="my-4 w-full rounded-lg bg-slate-800 px-4 py-3 text-xl font-bold"
-          />
-          <ul className="mb-6 flex flex-col gap-3">
+          <div className="px-5 pt-4">
+            <input
+              defaultValue={rotina.nome}
+              onBlur={(e) => { if (e.target.value.trim() && e.target.value !== rotina.nome) void renomearRotina(id, e.target.value.trim()).then(invalidar); }}
+              className="w-full rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2.5 text-xl font-bold text-neutral-100 outline-none focus:border-emerald-500"
+            />
+          </div>
+
+          <ul className="px-5 pt-4 mb-6 flex flex-col gap-3">
             {rotina.exercicios.map((ve) => <LinhaExercicio key={ve.id} ve={ve} aoMudar={invalidar} />)}
-            {rotina.exercicios.length === 0 && <li className="text-slate-400">Nenhum exercício — adicione abaixo.</li>}
+            {rotina.exercicios.length === 0 && (
+              <li className="text-neutral-400">Nenhum exercício — adicione abaixo.</li>
+            )}
           </ul>
-          <div className="rounded-lg bg-slate-800 p-3">
-            <h2 className="mb-2 font-bold">Adicionar exercício</h2>
-            <input value={buscaEx} onChange={(e) => setBuscaEx(e.target.value)} placeholder="Buscar no catálogo..." className="mb-2 w-full rounded bg-slate-700 px-3 py-2" />
+
+          <div className={`${card} mx-5 p-3`}>
+            <h2 className={`${tituloSecao} mb-2`}>Adicionar exercício</h2>
+            <input
+              value={buscaEx}
+              onChange={(e) => setBuscaEx(e.target.value)}
+              placeholder="Buscar no catálogo..."
+              className={`${input} mb-2`}
+            />
             <ul className="flex max-h-64 flex-col gap-1 overflow-y-auto">
               {candidatos?.slice(0, 30).map((ex) => (
                 <li key={ex.id}>
-                  <button onClick={() => adicionar.mutate(ex.id)} className="flex w-full items-center gap-2 rounded p-1 text-left text-sm active:bg-slate-700">
-                    {ex.thumbUrl && <img src={ex.thumbUrl} alt="" className="h-8 w-8 rounded bg-white object-contain" />}
+                  <button onClick={() => adicionar.mutate(ex.id)} className="flex w-full items-center gap-2 rounded-xl p-1 text-left text-sm hover:bg-neutral-800 active:bg-neutral-800">
+                    {ex.thumbUrl && <img src={ex.thumbUrl} alt="" className="h-8 w-8 rounded-lg bg-white object-contain" />}
                     {ex.nome}
                   </button>
                 </li>
