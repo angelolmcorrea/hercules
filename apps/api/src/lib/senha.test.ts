@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hashSenha, verificarSenha } from "./senha.ts";
+import { hashSenha, verificarSenha } from "./senha.js";
 
 test("hashSenha gera formato scrypt e verificarSenha confere", () => {
   const h = hashSenha("142536");
