@@ -9,6 +9,7 @@ import { HistoricoPage } from "./routes/HistoricoPage.tsx";
 import { SessaoDetalhePage } from "./routes/SessaoDetalhePage.tsx";
 import { MedidasPage } from "./routes/MedidasPage.tsx";
 import { MaisPage } from "./routes/MaisPage.tsx";
+import { ContaPage } from "./routes/ContaPage.tsx";
 import { CorridaPage } from "./routes/CorridaPage.tsx";
 import { CorridaAtivaPage } from "./routes/CorridaAtivaPage.tsx";
 import { CorridaDetalhePage } from "./routes/CorridaDetalhePage.tsx";
@@ -30,6 +31,7 @@ export default function App() {
       <Route path="/corrida/ativa" element={<CorridaAtivaPage />} />
       <Route path="/corrida/:id" element={<CorridaDetalhePage />} />
       <Route path="/mais" element={<MaisPage />} />
+      <Route path="/conta" element={<ContaPage />} />
     </Routes>
   );
 }
