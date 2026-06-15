@@ -6,6 +6,7 @@ import { RotinaEditorPage } from "./routes/RotinaEditorPage.tsx";
 import { ExercicioNovoPage } from "./routes/ExercicioNovoPage.tsx";
 import { SessaoPage } from "./routes/SessaoPage.tsx";
 import { HistoricoPage } from "./routes/HistoricoPage.tsx";
+import { SessaoDetalhePage } from "./routes/SessaoDetalhePage.tsx";
 import { MedidasPage } from "./routes/MedidasPage.tsx";
 import { MaisPage } from "./routes/MaisPage.tsx";
 
@@ -20,6 +21,7 @@ export default function App() {
       <Route path="/rotinas/:id" element={<RotinaEditorPage />} />
       <Route path="/sessao/:id" element={<SessaoPage />} />
       <Route path="/historico" element={<HistoricoPage />} />
+      <Route path="/historico/:id" element={<SessaoDetalhePage />} />
       <Route path="/medidas" element={<MedidasPage />} />
       <Route path="/mais" element={<MaisPage />} />
     </Routes>

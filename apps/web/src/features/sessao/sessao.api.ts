@@ -11,6 +11,10 @@ export const registrarSerie = (
 export const concluirSessao = (id: string): Promise<void> => apiFetch(`/api/v1/sessoes/${encodeURIComponent(id)}/concluir`, { method: "POST" });
 export const descartarSessao = (id: string): Promise<void> => apiFetch(`/api/v1/sessoes/${encodeURIComponent(id)}`, { method: "DELETE" });
 export const listarSessoesConcluidas = (): Promise<SessaoConcluida[]> => apiFetch("/api/v1/sessoes");
+export const criarTreinoHistorico = (id: string, rotinaId: string, data: string): Promise<SessaoExecucao> =>
+  apiFetch("/api/v1/sessoes/historico", { method: "POST", body: { id, rotinaId, data } });
+export const removerTreinoHistorico = (id: string): Promise<void> =>
+  apiFetch(`/api/v1/sessoes/${encodeURIComponent(id)}/historico`, { method: "DELETE" });
 export const buscarSessaoAtiva = async (): Promise<SessaoExecucao | null> => {
   const r = await apiFetch<SessaoExecucao | undefined>("/api/v1/sessao-ativa");
   return r ?? null;

@@ -1,25 +1,102 @@
-import { useQuery } from "@tanstack/react-query";
-import { listarSessoesConcluidas } from "../features/sessao/sessao.api.ts";
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
+import type { SessaoConcluida } from "@hercules/shared";
+import { listarSessoesConcluidas, criarTreinoHistorico } from "../features/sessao/sessao.api.ts";
+import { listarRotinas } from "../features/rotinas/rotinas.api.ts";
+import { novoId } from "../lib/id.ts";
 import { BottomNav } from "../components/BottomNav.tsx";
-import { tela, card, tituloPagina } from "../lib/ui.ts";
+import { CalendarioMes, chaveData } from "../components/CalendarioMes.tsx";
+import { tela, cardClicavel, tituloPagina, btnPrimario } from "../lib/ui.ts";
+
+function formatarDia(chave: string): string {
+  const [y, m, d] = chave.split("-").map(Number);
+  return new Date(y!, m! - 1, d!).toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" });
+}
 
 export function HistoricoPage() {
-  const { data, isLoading } = useQuery({ queryKey: ["sessoes"], queryFn: listarSessoesConcluidas });
+  const nav = useNavigate();
+  const qc = useQueryClient();
+  const { data: sessoes, isLoading } = useQuery({ queryKey: ["sessoes"], queryFn: listarSessoesConcluidas });
+  const { data: rotinas } = useQuery({ queryKey: ["rotinas"], queryFn: listarRotinas });
+  const [diaAberto, setDiaAberto] = useState<string | null>(null);
+  const [escolhendo, setEscolhendo] = useState(false);
+
+  const porDia = new Map<string, SessaoConcluida[]>();
+  for (const s of sessoes ?? []) {
+    const chave = chaveData(new Date(s.concluidaEm));
+    const lista = porDia.get(chave) ?? [];
+    lista.push(s);
+    porDia.set(chave, lista);
+  }
+  const diasComTreino = new Set(porDia.keys());
+  const treinosDoDia = diaAberto ? (porDia.get(diaAberto) ?? []) : [];
+
+  const criar = useMutation({
+    mutationFn: (rotinaId: string) =>
+      criarTreinoHistorico(novoId(), rotinaId, new Date(`${diaAberto}T12:00:00`).toISOString()),
+    onSuccess: (s) => {
+      void qc.invalidateQueries({ queryKey: ["sessoes"] });
+      setDiaAberto(null);
+      setEscolhendo(false);
+      nav(`/historico/${s.id}`);
+    },
+  });
+
+  function fechar(): void { setDiaAberto(null); setEscolhendo(false); }
+
   return (
     <main className={tela}>
       <header className="px-5 pt-10"><h1 className={tituloPagina}>Histórico</h1></header>
+
       <section className="px-5 pt-6">
-        {isLoading && <p className="text-neutral-400">Carregando...</p>}
-        <ul className="flex flex-col gap-2">
-          {data?.map((s) => (
-            <li key={s.id} className={`${card} flex items-center justify-between p-4`}>
-              <span className="font-semibold">{s.rotinaNome || "Treino"}</span>
-              <span className="text-sm text-neutral-400">{new Date(s.concluidaEm).toLocaleDateString("pt-BR")}</span>
-            </li>
-          ))}
-        </ul>
-        {data && data.length === 0 && <p className="text-neutral-400">Nenhum treino concluído ainda.</p>}
+        {isLoading ? (
+          <p className="text-neutral-400">Carregando...</p>
+        ) : (
+          <CalendarioMes diasComTreino={diasComTreino} onSelecionarDia={(chave) => { setDiaAberto(chave); setEscolhendo(false); }} />
+        )}
+        <p className="mt-3 text-center text-xs text-neutral-500">Toque num dia pra ver ou adicionar um treino.</p>
       </section>
+
+      {diaAberto && (
+        <>
+          <button type="button" aria-label="Fechar" onClick={fechar} className="fixed inset-0 z-30 bg-black/60" />
+          <div className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-md rounded-t-3xl bg-neutral-900 p-5 pb-8">
+            <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-neutral-700" />
+            <p className="font-display text-xl uppercase tracking-wide">{formatarDia(diaAberto)}</p>
+
+            {treinosDoDia.length > 0 && (
+              <ul className="mt-4 flex flex-col gap-2">
+                {treinosDoDia.map((s) => (
+                  <li key={s.id}>
+                    <button type="button" onClick={() => nav(`/historico/${s.id}`)} className={`${cardClicavel} flex w-full items-center justify-between p-4 text-left`}>
+                      <span className="font-semibold text-acento">{s.rotinaNome || "Treino"}</span>
+                      <span className="text-sm text-neutral-400">ver ›</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {escolhendo ? (
+              <div className="mt-4">
+                <p className="mb-2 text-sm text-neutral-400">Adicionar com qual ficha?</p>
+                <ul className="flex max-h-60 flex-col gap-2 overflow-y-auto">
+                  {rotinas?.map((r) => (
+                    <li key={r.id}>
+                      <button type="button" disabled={criar.isPending} onClick={() => criar.mutate(r.id)} className={`${cardClicavel} w-full p-4 text-left font-semibold disabled:opacity-50`}>{r.nome}</button>
+                    </li>
+                  ))}
+                  {rotinas && rotinas.length === 0 && <p className="text-neutral-500">Nenhuma ficha criada ainda.</p>}
+                </ul>
+              </div>
+            ) : (
+              <button type="button" onClick={() => setEscolhendo(true)} className={`${btnPrimario} mt-4`}>+ Adicionar treino</button>
+            )}
+          </div>
+        </>
+      )}
+
       <BottomNav />
     </main>
   );

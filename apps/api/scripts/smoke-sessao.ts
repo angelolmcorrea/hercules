@@ -51,6 +51,22 @@ check("Parte A: nova sessão pré-preenche a carga (peso=50)", sess2.exercicios[
 const lista = await app.inject({ method: "GET", url: "/api/v1/sessoes" });
 check("listar concluídas => 200 com 1+", lista.statusCode === 200 && (lista.json() as unknown[]).length >= 1);
 
+// Histórico: registrar treino passado, conferir detalhe por snapshot, remover.
+const hid = `smk_hist_${t}`;
+const dataPassada = "2026-01-15T12:00:00.000Z";
+const cri = await app.inject({ method: "POST", url: "/api/v1/sessoes/historico", payload: { id: hid, rotinaId: rid, data: dataPassada } });
+check("criar treino no histórico => 201", cri.statusCode === 201, cri.statusCode);
+const det = await app.inject({ method: "GET", url: `/api/v1/sessoes/${hid}` });
+const detJson = det.json() as { status: string; iniciadaEm: string; exercicios: Array<{ exercicio: { nome: string }; series: Array<{ concluida: boolean }> }> };
+check("detalhe traz status concluida + data passada", detJson.status === "concluida" && detJson.iniciadaEm === dataPassada, detJson.iniciadaEm);
+check("detalhe (snapshot) traz o exercício e séries", (detJson.exercicios[0]?.series.length ?? 0) === 3 && detJson.exercicios[0]?.series[0]?.concluida === true);
+const naLista = (await app.inject({ method: "GET", url: "/api/v1/sessoes" })).json() as Array<{ id: string }>;
+check("treino histórico aparece na lista", naLista.some((s) => s.id === hid));
+const rem = await app.inject({ method: "DELETE", url: `/api/v1/sessoes/${hid}/historico` });
+check("remover do histórico => 204", rem.statusCode === 204, rem.statusCode);
+const semHist = (await app.inject({ method: "GET", url: "/api/v1/sessoes" })).json() as Array<{ id: string }>;
+check("treino sumiu da lista após remover", !semHist.some((s) => s.id === hid));
+
 await app.inject({ method: "DELETE", url: `/api/v1/sessoes/${sid2}` });
 await pool!.query("DELETE FROM sessoes WHERE id IN ($1,$2)", [sid, sid2]);
 await pool!.query("DELETE FROM rotinas WHERE id = $1", [rid]);

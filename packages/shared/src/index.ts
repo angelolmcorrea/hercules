@@ -119,6 +119,14 @@ export interface IniciarSessaoInput {
   rotinaId: string;
 }
 
+// Registrar um treino passado direto no histórico (já concluído).
+// `data` (ISO) vira iniciada_em e concluida_em.
+export interface CriarSessaoHistoricoInput {
+  id: string;
+  rotinaId: string;
+  data: string;
+}
+
 export interface HistoricoSessao {
   sessaoId: string;
   data: string;

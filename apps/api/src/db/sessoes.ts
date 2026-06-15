@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type {
+  Exercicio,
   ExercicioSessao,
   HistoricoSessao,
   SerieRegistrada,
@@ -9,6 +10,7 @@ import type {
 } from "@hercules/shared";
 import { pool } from "./pool.js";
 import { buscarComExercicios } from "./rotinas.js";
+import { buscarPorId as buscarExercicio } from "./exercicios.js";
 
 export const DESCANSO_PADRAO_SEG = 90;
 
@@ -108,6 +110,60 @@ async function montarSessao(sessaoRow: SessaoRow): Promise<SessaoExecucao> {
   };
 }
 
+// Exercício mínimo quando o original foi removido do catálogo (usa o snapshot do nome).
+function exercicioSintetico(id: string, nome: string): Exercicio {
+  return {
+    id,
+    nome,
+    grupoMuscular: null,
+    descricao: "",
+    demoImagens: [],
+    thumbUrl: null,
+    descansoPadraoSeg: DESCANSO_PADRAO_SEG,
+    origem: "catalogo",
+    criadoEm: "",
+  };
+}
+
+// Detalhe de uma sessão CONCLUÍDA, montado a partir do snapshot das séries
+// (exercicio_nome/posicao_ex), não da rotina atual — fiel ao que foi feito mesmo
+// que a ficha tenha mudado ou sido apagada.
+async function montarConcluida(sessaoRow: SessaoRow): Promise<SessaoExecucao> {
+  const { rows } = await db().query<SerieRow & { exercicio_nome: string; posicao_ex: number }>(
+    `SELECT id, rotina_exercicio_id, exercicio_id, exercicio_nome, posicao_ex, num_serie, reps_alvo, reps, peso, rpe, aquecimento, concluida
+     FROM series_registradas WHERE sessao_id = $1 ORDER BY posicao_ex, num_serie`,
+    [sessaoRow.id],
+  );
+  const exercicios: ExercicioSessao[] = [];
+  const indicePorChave = new Map<string, number>();
+  for (const r of rows) {
+    const chave = `${r.posicao_ex}|${r.exercicio_id}`;
+    let i = indicePorChave.get(chave);
+    if (i === undefined) {
+      const ex = (await buscarExercicio(r.exercicio_id)) ?? exercicioSintetico(r.exercicio_id, r.exercicio_nome);
+      exercicios.push({
+        rotinaExercicioId: r.rotina_exercicio_id,
+        exercicioId: r.exercicio_id,
+        descansoSeg: ex.descansoPadraoSeg ?? DESCANSO_PADRAO_SEG,
+        exercicio: ex,
+        series: [],
+        ultimaVez: [],
+      });
+      i = exercicios.length - 1;
+      indicePorChave.set(chave, i);
+    }
+    exercicios[i]!.series.push(toSerie(r));
+  }
+  return {
+    id: sessaoRow.id,
+    rotinaId: sessaoRow.rotina_id,
+    rotinaNome: sessaoRow.rotina_nome,
+    status: sessaoRow.status,
+    iniciadaEm: sessaoRow.iniciada_em.toISOString(),
+    exercicios,
+  };
+}
+
 async function buscarSessaoRow(id: string): Promise<SessaoRow | null> {
   const { rows } = await db().query<SessaoRow>(
     `SELECT id, rotina_id, rotina_nome, status, iniciada_em FROM sessoes WHERE id = $1`,
@@ -163,6 +219,53 @@ export async function iniciarOuRetomar(sessaoId: string, rotinaId: string): Prom
   return row ? montarSessao(row) : null;
 }
 
+// Registra um treino passado já concluído na data informada (iniciada_em = concluida_em = data).
+// Séries vêm da ficha, com peso pré-preenchido (última vez → peso_alvo) e marcadas como feitas.
+// NÃO mexe na sessão em andamento (é só um registro histórico).
+export async function criarConcluida(id: string, rotinaId: string, dataISO: string): Promise<SessaoExecucao | null> {
+  const rotina = await buscarComExercicios(rotinaId);
+  if (!rotina) return null;
+  const ultima = await ultimaVezVarios([...new Set(rotina.exercicios.map((re) => re.exercicioId))]);
+
+  const client = await db().connect();
+  try {
+    await client.query("BEGIN");
+    await client.query(
+      `INSERT INTO sessoes (id, rotina_id, rotina_nome, status, iniciada_em, concluida_em)
+       VALUES ($1, $2, $3, 'concluida', $4, $4)`,
+      [id, rotinaId, rotina.nome, dataISO],
+    );
+    for (const re of rotina.exercicios) {
+      const n = re.seriesAlvo && re.seriesAlvo > 0 ? re.seriesAlvo : 3;
+      const pesos = ultima.get(re.exercicioId) ?? [];
+      for (let i = 0; i < n; i++) {
+        const peso = pesos[i] ?? re.pesoAlvo ?? null;
+        await client.query(
+          `INSERT INTO series_registradas
+             (id, sessao_id, rotina_exercicio_id, exercicio_id, exercicio_nome, posicao_ex, num_serie, reps_alvo, peso, concluida)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, true)`,
+          [randomUUID(), id, re.id, re.exercicioId, re.exercicio.nome, re.posicao, i + 1, re.repsAlvo ?? "", peso],
+        );
+      }
+    }
+    await client.query("COMMIT");
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    client.release();
+  }
+  return buscar(id);
+}
+
+export async function removerDoHistorico(id: string): Promise<boolean> {
+  const { rowCount } = await db().query(
+    `DELETE FROM sessoes WHERE id = $1 AND status = 'concluida'`,
+    [id],
+  );
+  return (rowCount ?? 0) > 0;
+}
+
 export async function buscarAtiva(): Promise<SessaoExecucao | null> {
   const { rows } = await db().query<SessaoRow>(
     `SELECT id, rotina_id, rotina_nome, status, iniciada_em FROM sessoes WHERE status = 'em_andamento' ORDER BY iniciada_em DESC LIMIT 1`,
@@ -172,7 +275,8 @@ export async function buscarAtiva(): Promise<SessaoExecucao | null> {
 
 export async function buscar(id: string): Promise<SessaoExecucao | null> {
   const row = await buscarSessaoRow(id);
-  return row ? montarSessao(row) : null;
+  if (!row) return null;
+  return row.status === "concluida" ? montarConcluida(row) : montarSessao(row);
 }
 
 export async function atualizarSerie(
@@ -201,8 +305,9 @@ export async function atualizarSerie(
 }
 
 // Reflete na ficha (rotina_exercicios.peso_alvo) o top set da sessão: o maior peso
-// de trabalho registrado (ignora aquecimento e séries sem peso). Séries avulsas
-// (sem rotina_exercicio_id) ou sessão só com peso null não alteram a ficha.
+// de trabalho registrado (ignora aquecimento e séries sem peso). Só vale pro treino
+// EM ANDAMENTO — editar um treino antigo no histórico não mexe no alvo atual da ficha.
+// Séries avulsas (sem rotina_exercicio_id) ou sessão só com peso null não alteram nada.
 async function sincronizarPesoAlvo(serieId: string): Promise<void> {
   await db().query(
     `UPDATE rotina_exercicios re
@@ -210,7 +315,9 @@ async function sincronizarPesoAlvo(serieId: string): Promise<void> {
        FROM (
          SELECT sr.rotina_exercicio_id, MAX(sr.peso) AS max_peso
            FROM series_registradas sr
+           JOIN sessoes s ON s.id = sr.sessao_id
           WHERE sr.sessao_id = (SELECT sessao_id FROM series_registradas WHERE id = $1)
+            AND s.status = 'em_andamento'
             AND sr.rotina_exercicio_id = (SELECT rotina_exercicio_id FROM series_registradas WHERE id = $1)
             AND sr.aquecimento = false AND sr.peso IS NOT NULL
           GROUP BY sr.rotina_exercicio_id
