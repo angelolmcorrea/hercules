@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test:fila": "tsx scripts/test-fila.ts"
+    "test:fila": "tsx scripts/test-fila.ts",
+    "test:timer": "tsx scripts/test-timer.ts"
   },
   "dependencies": {
     "@hercules/shared": "workspace:*",

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { bipe } from "../lib/audio.ts";
+import { restanteSeg } from "../lib/timer.ts";
 
 export function TimerDescanso({
   segundos,
@@ -15,22 +16,36 @@ export function TimerDescanso({
   const [restante, setRestante] = useState(segundos);
   const fimRef = useRef(onFim);
   fimRef.current = onFim;
+  const fimEmRef = useRef(0);
+  const dispararamRef = useRef(false);
 
   useEffect(() => {
+    // Instante de fim absoluto: derivar daqui (em vez de decrementar um contador)
+    // mantém a contagem correta mesmo se o app for pro segundo plano — no iOS o
+    // setInterval é suspenso e um contador congelaria. Ao voltar, recalcula do relógio.
+    fimEmRef.current = Date.now() + segundos * 1000;
+    dispararamRef.current = false;
     setRestante(segundos);
-    const iv = setInterval(() => {
-      setRestante((r) => {
-        if (r <= 1) {
-          clearInterval(iv);
-          bipe();
-          if (typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate(400);
-          setTimeout(() => fimRef.current(), 0);
-          return 0;
-        }
-        return r - 1;
-      });
-    }, 1000);
-    return () => clearInterval(iv);
+
+    function tick(): void {
+      const r = restanteSeg(fimEmRef.current, Date.now());
+      setRestante(r);
+      if (r <= 0 && !dispararamRef.current) {
+        dispararamRef.current = true;
+        bipe();
+        if (typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate(400);
+        fimRef.current();
+      }
+    }
+
+    const iv = setInterval(tick, 500);
+    // Ao voltar do segundo plano, recalcula na hora (não espera o próximo tick).
+    const aoVisivel = (): void => { if (!document.hidden) tick(); };
+    document.addEventListener("visibilitychange", aoVisivel);
+    return () => {
+      clearInterval(iv);
+      document.removeEventListener("visibilitychange", aoVisivel);
+    };
   }, [segundos]);
 
   const mm = Math.floor(restante / 60);
