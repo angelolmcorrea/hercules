@@ -30,39 +30,40 @@ function toRotina(r: RotinaRow): Rotina {
 
 const COLS = "id, nome, posicao, dia_semana, criado_em, atualizado_em";
 
-export async function listar(): Promise<Rotina[]> {
+export async function listar(usuarioId: string): Promise<Rotina[]> {
   const { rows } = await db().query<RotinaRow>(
-    `SELECT ${COLS} FROM rotinas WHERE deleted_at IS NULL ORDER BY posicao, criado_em`,
+    `SELECT ${COLS} FROM rotinas WHERE usuario_id = $1 AND deleted_at IS NULL ORDER BY posicao, criado_em`,
+    [usuarioId],
   );
   return rows.map(toRotina);
 }
 
-export async function criar(input: RotinaInput): Promise<Rotina> {
+export async function criar(usuarioId: string, input: RotinaInput): Promise<Rotina> {
   const { rows } = await db().query<RotinaRow>(
-    `INSERT INTO rotinas (id, nome, posicao, dia_semana) VALUES ($1, $2, $3, $4) RETURNING ${COLS}`,
-    [input.id, input.nome, input.posicao ?? 0, input.diaSemana ?? null],
+    `INSERT INTO rotinas (id, usuario_id, nome, posicao, dia_semana) VALUES ($1, $2, $3, $4, $5) RETURNING ${COLS}`,
+    [input.id, usuarioId, input.nome, input.posicao ?? 0, input.diaSemana ?? null],
   );
   return toRotina(rows[0]!);
 }
 
-export async function atualizar(id: string, patch: { nome?: string; posicao?: number; diaSemana?: string | null }): Promise<Rotina | null> {
+export async function atualizar(usuarioId: string, id: string, patch: { nome?: string; posicao?: number; diaSemana?: string | null }): Promise<Rotina | null> {
   const { rows } = await db().query<RotinaRow>(
     `UPDATE rotinas
-        SET nome = COALESCE($2, nome),
-            posicao = COALESCE($3, posicao),
-            dia_semana = COALESCE($4, dia_semana),
+        SET nome = COALESCE($3, nome),
+            posicao = COALESCE($4, posicao),
+            dia_semana = COALESCE($5, dia_semana),
             atualizado_em = now()
-      WHERE id = $1 AND deleted_at IS NULL
+      WHERE id = $1 AND usuario_id = $2 AND deleted_at IS NULL
       RETURNING ${COLS}`,
-    [id, patch.nome ?? null, patch.posicao ?? null, patch.diaSemana ?? null],
+    [id, usuarioId, patch.nome ?? null, patch.posicao ?? null, patch.diaSemana ?? null],
   );
   return rows[0] ? toRotina(rows[0]) : null;
 }
 
-export async function softDelete(id: string): Promise<boolean> {
+export async function softDelete(usuarioId: string, id: string): Promise<boolean> {
   const { rowCount } = await db().query(
-    `UPDATE rotinas SET deleted_at = now() WHERE id = $1 AND deleted_at IS NULL`,
-    [id],
+    `UPDATE rotinas SET deleted_at = now() WHERE id = $1 AND usuario_id = $2 AND deleted_at IS NULL`,
+    [id, usuarioId],
   );
   return (rowCount ?? 0) > 0;
 }
@@ -78,7 +79,7 @@ interface RotinaExercicioRow {
   peso_alvo: string | null;
 }
 
-export async function listarExercicios(rotinaId: string): Promise<RotinaExercicio[]> {
+export async function listarExercicios(usuarioId: string, rotinaId: string): Promise<RotinaExercicio[]> {
   const { rows } = await db().query<RotinaExercicioRow>(
     `SELECT id, rotina_id, exercicio_id, posicao, series_alvo, reps_alvo, descanso_seg, peso_alvo
        FROM rotina_exercicios WHERE rotina_id = $1 ORDER BY posicao, criado_em`,
@@ -86,7 +87,7 @@ export async function listarExercicios(rotinaId: string): Promise<RotinaExercici
   );
   const out: RotinaExercicio[] = [];
   for (const r of rows) {
-    const ex = await buscarExercicio(r.exercicio_id);
+    const ex = await buscarExercicio(usuarioId, r.exercicio_id);
     if (!ex) continue;
     out.push({
       id: r.id,
@@ -103,24 +104,29 @@ export async function listarExercicios(rotinaId: string): Promise<RotinaExercici
   return out;
 }
 
-export async function buscarComExercicios(id: string): Promise<RotinaDetalhe | null> {
+export async function buscarComExercicios(usuarioId: string, id: string): Promise<RotinaDetalhe | null> {
   const { rows } = await db().query<RotinaRow>(
-    `SELECT ${COLS} FROM rotinas WHERE id = $1 AND deleted_at IS NULL`,
-    [id],
+    `SELECT ${COLS} FROM rotinas WHERE id = $1 AND usuario_id = $2 AND deleted_at IS NULL`,
+    [id, usuarioId],
   );
   if (!rows[0]) return null;
-  return { ...toRotina(rows[0]), exercicios: await listarExercicios(id) };
+  return { ...toRotina(rows[0]), exercicios: await listarExercicios(usuarioId, id) };
 }
 
-export async function adicionarExercicio(rotinaId: string, input: RotinaExercicioInput): Promise<void> {
-  await db().query(
+export async function adicionarExercicio(usuarioId: string, rotinaId: string, input: RotinaExercicioInput): Promise<boolean> {
+  // Só insere o vínculo se a rotina for do usuário (rotina_exercicios não tem
+  // usuario_id próprio — a posse é herdada da rotina pai).
+  const { rowCount } = await db().query(
     `INSERT INTO rotina_exercicios (id, rotina_id, exercicio_id, posicao, series_alvo, reps_alvo, descanso_seg, peso_alvo)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-    [input.id, rotinaId, input.exercicioId, input.posicao ?? 0, input.seriesAlvo ?? null, normalizarReps(input.repsAlvo), input.descansoSeg ?? null, input.pesoAlvo ?? null],
+     SELECT $1, $2, $3, $4, $5, $6, $7, $8
+      WHERE EXISTS (SELECT 1 FROM rotinas r WHERE r.id = $2 AND r.usuario_id = $9 AND r.deleted_at IS NULL)`,
+    [input.id, rotinaId, input.exercicioId, input.posicao ?? 0, input.seriesAlvo ?? null, normalizarReps(input.repsAlvo), input.descansoSeg ?? null, input.pesoAlvo ?? null, usuarioId],
   );
+  return (rowCount ?? 0) > 0;
 }
 
 export async function atualizarExercicio(
+  usuarioId: string,
   id: string,
   patch: { posicao?: number; seriesAlvo?: number | null; repsAlvo?: string | null; descansoSeg?: number | null; pesoAlvo?: number | null },
 ): Promise<boolean> {
@@ -136,15 +142,26 @@ export async function atualizarExercicio(
   if (patch.descansoSeg !== undefined) add("descanso_seg", patch.descansoSeg);
   if (patch.pesoAlvo !== undefined) add("peso_alvo", patch.pesoAlvo);
   if (sets.length === 0) return true;
+  // Posse herdada da rotina pai: só atualiza se a rotina for do usuário.
   vals.push(id);
+  const idParam = vals.length;
+  vals.push(usuarioId);
+  const usuarioParam = vals.length;
   const { rowCount } = await db().query(
-    `UPDATE rotina_exercicios SET ${sets.join(", ")} WHERE id = $${vals.length}`,
+    `UPDATE rotina_exercicios re SET ${sets.join(", ")}
+      WHERE re.id = $${idParam}
+        AND EXISTS (SELECT 1 FROM rotinas r WHERE r.id = re.rotina_id AND r.usuario_id = $${usuarioParam})`,
     vals,
   );
   return (rowCount ?? 0) > 0;
 }
 
-export async function removerExercicio(id: string): Promise<boolean> {
-  const { rowCount } = await db().query(`DELETE FROM rotina_exercicios WHERE id = $1`, [id]);
+export async function removerExercicio(usuarioId: string, id: string): Promise<boolean> {
+  const { rowCount } = await db().query(
+    `DELETE FROM rotina_exercicios re
+      WHERE re.id = $1
+        AND EXISTS (SELECT 1 FROM rotinas r WHERE r.id = re.rotina_id AND r.usuario_id = $2)`,
+    [id, usuarioId],
+  );
   return (rowCount ?? 0) > 0;
 }

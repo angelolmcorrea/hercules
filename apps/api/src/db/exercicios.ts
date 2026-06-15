@@ -34,34 +34,39 @@ function toExercicio(r: ExercicioRow): Exercicio {
   };
 }
 
-export async function listar(busca?: string): Promise<Exercicio[]> {
+// Visíveis ao usuário: os próprios (usuario_id = $u) + o catálogo global (usuario_id IS NULL).
+export async function listar(usuarioId: string, busca?: string): Promise<Exercicio[]> {
   if (busca) {
     const { rows } = await db().query<ExercicioRow>(
-      `SELECT ${COLS} FROM exercicios WHERE deleted_at IS NULL AND nome ILIKE $1 ORDER BY nome`,
-      [`%${busca}%`],
+      `SELECT ${COLS} FROM exercicios
+        WHERE deleted_at IS NULL AND (usuario_id = $1 OR usuario_id IS NULL) AND nome ILIKE $2 ORDER BY nome`,
+      [usuarioId, `%${busca}%`],
     );
     return rows.map(toExercicio);
   }
   const { rows } = await db().query<ExercicioRow>(
-    `SELECT ${COLS} FROM exercicios WHERE deleted_at IS NULL ORDER BY nome`,
+    `SELECT ${COLS} FROM exercicios
+      WHERE deleted_at IS NULL AND (usuario_id = $1 OR usuario_id IS NULL) ORDER BY nome`,
+    [usuarioId],
   );
   return rows.map(toExercicio);
 }
 
-export async function buscarPorId(id: string): Promise<Exercicio | null> {
+export async function buscarPorId(usuarioId: string, id: string): Promise<Exercicio | null> {
   const { rows } = await db().query<ExercicioRow>(
-    `SELECT ${COLS} FROM exercicios WHERE id = $1 AND deleted_at IS NULL`,
-    [id],
+    `SELECT ${COLS} FROM exercicios
+      WHERE id = $1 AND deleted_at IS NULL AND (usuario_id = $2 OR usuario_id IS NULL)`,
+    [id, usuarioId],
   );
   return rows[0] ? toExercicio(rows[0]) : null;
 }
 
-export async function criarProprio(input: ExercicioInput): Promise<Exercicio> {
+export async function criarProprio(usuarioId: string, input: ExercicioInput): Promise<Exercicio> {
   const { rows } = await db().query<ExercicioRow>(
-    `INSERT INTO exercicios (id, nome, grupo_muscular, descanso_padrao_seg, origem)
-     VALUES ($1, $2, $3, $4, 'proprio')
+    `INSERT INTO exercicios (id, usuario_id, nome, grupo_muscular, descanso_padrao_seg, origem)
+     VALUES ($1, $2, $3, $4, $5, 'proprio')
      RETURNING ${COLS}`,
-    [input.id, input.nome, input.grupoMuscular ?? null, input.descansoPadraoSeg ?? 90],
+    [input.id, usuarioId, input.nome, input.grupoMuscular ?? null, input.descansoPadraoSeg ?? 90],
   );
   return toExercicio(rows[0]!);
 }

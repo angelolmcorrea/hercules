@@ -33,8 +33,8 @@ function toCorrida(r: CorridaRow): Corrida {
 
 const COLS = "id, status, iniciada_em, concluida_em, duracao_seg, distancia_m, pace_seg_km, notas";
 
-async function buscarRow(id: string): Promise<CorridaRow | null> {
-  const { rows } = await db().query<CorridaRow>(`SELECT ${COLS} FROM corridas WHERE id = $1`, [id]);
+async function buscarRow(usuarioId: string, id: string): Promise<CorridaRow | null> {
+  const { rows } = await db().query<CorridaRow>(`SELECT ${COLS} FROM corridas WHERE id = $1 AND usuario_id = $2`, [id, usuarioId]);
   return rows[0] ?? null;
 }
 
@@ -50,29 +50,29 @@ async function montarDetalhe(row: CorridaRow): Promise<CorridaDetalhe> {
   return { ...toCorrida(row), pontos: await pontosDe(row.id) };
 }
 
-// Inicia uma corrida nova; se já houver uma em andamento, retoma ela (single-user).
-export async function iniciar(id: string): Promise<CorridaDetalhe> {
-  const { rows: ativas } = await db().query<CorridaRow>(`SELECT ${COLS} FROM corridas WHERE status = 'em_andamento' LIMIT 1`);
+// Inicia uma corrida nova; se já houver uma em andamento do usuário, retoma ela.
+export async function iniciar(usuarioId: string, id: string): Promise<CorridaDetalhe> {
+  const { rows: ativas } = await db().query<CorridaRow>(`SELECT ${COLS} FROM corridas WHERE status = 'em_andamento' AND usuario_id = $1 LIMIT 1`, [usuarioId]);
   if (ativas[0]) return montarDetalhe(ativas[0]);
-  const { rows } = await db().query<CorridaRow>(`INSERT INTO corridas (id) VALUES ($1) RETURNING ${COLS}`, [id]);
+  const { rows } = await db().query<CorridaRow>(`INSERT INTO corridas (id, usuario_id) VALUES ($1, $2) RETURNING ${COLS}`, [id, usuarioId]);
   return montarDetalhe(rows[0]!);
 }
 
-export async function buscarAtiva(): Promise<CorridaDetalhe | null> {
-  const { rows } = await db().query<CorridaRow>(`SELECT ${COLS} FROM corridas WHERE status = 'em_andamento' ORDER BY iniciada_em DESC LIMIT 1`);
+export async function buscarAtiva(usuarioId: string): Promise<CorridaDetalhe | null> {
+  const { rows } = await db().query<CorridaRow>(`SELECT ${COLS} FROM corridas WHERE status = 'em_andamento' AND usuario_id = $1 ORDER BY iniciada_em DESC LIMIT 1`, [usuarioId]);
   return rows[0] ? montarDetalhe(rows[0]) : null;
 }
 
-export async function buscar(id: string): Promise<CorridaDetalhe | null> {
-  const row = await buscarRow(id);
+export async function buscar(usuarioId: string, id: string): Promise<CorridaDetalhe | null> {
+  const row = await buscarRow(usuarioId, id);
   return row ? montarDetalhe(row) : null;
 }
 
 // Conclui: grava o trajeto em lote, recalcula distância (haversine, ignorando gaps
 // entre segmentos) e pace a partir dos pontos — o backend é a fonte da verdade.
 // Idempotente: regrava os pontos (limpa antes), tolerando retry da fila offline.
-export async function concluir(id: string, input: ConcluirCorridaInput): Promise<Corrida | null> {
-  const row = await buscarRow(id);
+export async function concluir(usuarioId: string, id: string, input: ConcluirCorridaInput): Promise<Corrida | null> {
+  const row = await buscarRow(usuarioId, id);
   if (!row || row.status !== "em_andamento") return null;
 
   const pontos = [...input.pontos].sort((a, b) => a.seq - b.seq);
@@ -106,18 +106,18 @@ export async function concluir(id: string, input: ConcluirCorridaInput): Promise
   }
 }
 
-export async function listar(): Promise<Corrida[]> {
-  const { rows } = await db().query<CorridaRow>(`SELECT ${COLS} FROM corridas WHERE status = 'concluida' ORDER BY concluida_em DESC`);
+export async function listar(usuarioId: string): Promise<Corrida[]> {
+  const { rows } = await db().query<CorridaRow>(`SELECT ${COLS} FROM corridas WHERE status = 'concluida' AND usuario_id = $1 ORDER BY concluida_em DESC`, [usuarioId]);
   return rows.map(toCorrida);
 }
 
-export async function remover(id: string): Promise<boolean> {
-  const { rowCount } = await db().query(`DELETE FROM corridas WHERE id = $1 AND status = 'concluida'`, [id]);
+export async function remover(usuarioId: string, id: string): Promise<boolean> {
+  const { rowCount } = await db().query(`DELETE FROM corridas WHERE id = $1 AND usuario_id = $2 AND status = 'concluida'`, [id, usuarioId]);
   return (rowCount ?? 0) > 0;
 }
 
 // Descarta a corrida em andamento (cancelar sem salvar).
-export async function descartar(id: string): Promise<boolean> {
-  const { rowCount } = await db().query(`DELETE FROM corridas WHERE id = $1 AND status = 'em_andamento'`, [id]);
+export async function descartar(usuarioId: string, id: string): Promise<boolean> {
+  const { rowCount } = await db().query(`DELETE FROM corridas WHERE id = $1 AND usuario_id = $2 AND status = 'em_andamento'`, [id, usuarioId]);
   return (rowCount ?? 0) > 0;
 }

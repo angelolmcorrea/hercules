@@ -19,6 +19,7 @@
     "smoke:perfil": "tsx scripts/smoke-perfil.ts",
     "smoke:auth": "tsx scripts/smoke-auth.ts",
     "smoke:usuarios": "tsx scripts/smoke-usuarios.ts",
+    "smoke:isolamento": "tsx scripts/smoke-isolamento.ts",
     "migrate": "node-pg-migrate -m migrations -j sql --envPath .env",
     "migrate:up": "node-pg-migrate up -m migrations -j sql --envPath .env",
     "migrate:down": "node-pg-migrate down -m migrations -j sql --envPath .env",

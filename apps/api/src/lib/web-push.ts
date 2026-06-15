@@ -11,11 +11,11 @@ function garantirVapid(): boolean {
   return true;
 }
 
-// Dispara uma notificação pra todas as inscrições. Subscriptions mortas (404/410)
-// são removidas. Retorna quantas foram enviadas com sucesso.
-export async function enviarParaTodos(titulo: string, corpo: string): Promise<number> {
+// Dispara uma notificação pra todas as inscrições de UM usuário. Subscriptions
+// mortas (404/410) são removidas. Retorna quantas foram enviadas com sucesso.
+export async function enviarParaUsuario(usuarioId: string, titulo: string, corpo: string): Promise<number> {
   if (!garantirVapid()) return 0;
-  const subs = await pushDb.listarTodas();
+  const subs = await pushDb.listarDe(usuarioId);
   const payload = JSON.stringify({ title: titulo, body: corpo });
   let enviados = 0;
   await Promise.all(

@@ -18,7 +18,7 @@ export async function pushRoutes(app: FastifyInstance): Promise<void> {
     if (!sub?.endpoint || !sub.keys?.p256dh || !sub.keys?.auth) {
       return reply.code(400).send({ error: "subscription inválida" });
     }
-    await pushDb.salvar(sub.endpoint, sub.keys.p256dh, sub.keys.auth);
+    await pushDb.salvar(req.usuario!.id, sub.endpoint, sub.keys.p256dh, sub.keys.auth);
     return reply.code(201).send({ ok: true });
   });
 
@@ -35,7 +35,7 @@ export async function pushRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/v1/push/test", async (req, reply) => {
     const corpo = (req.body ?? {}) as { delaySeg?: number };
     const delayMs = Math.max(0, Math.min(60, corpo.delaySeg ?? 5)) * 1000;
-    const subs = await pushDb.listarTodas();
+    const subs = await pushDb.listarDe(req.usuario!.id);
     const payload = JSON.stringify({ title: "Hércules", body: "Notificação de teste — funcionou!" });
 
     setTimeout(() => {
