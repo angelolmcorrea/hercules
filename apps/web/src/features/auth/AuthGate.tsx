@@ -25,7 +25,9 @@ export function AuthGate({ children }: { children: ReactNode }) {
       await login(senha);
       await q.refetch();
     } catch (err) {
-      setErroMsg(err instanceof ApiError && err.status === 401 ? "Senha incorreta" : "Erro ao entrar");
+      if (err instanceof ApiError && err.status === 401) setErroMsg("Senha incorreta");
+      else if (err instanceof ApiError && err.status === 429) setErroMsg("Muitas tentativas. Aguarde alguns minutos e tente de novo.");
+      else setErroMsg("Erro ao entrar");
     } finally {
       setEnviando(false);
     }

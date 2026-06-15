@@ -32,3 +32,14 @@ export function autenticado(req: FastifyRequest): boolean {
   if (!config.appSenha) return true;
   return lerCookie(req.headers.cookie, COOKIE_NOME) === tokenEsperado();
 }
+
+// IP real do cliente atrás do Caddy: a última entrada do X-Forwarded-For é a que
+// o Caddy adiciona (não falsificável pelo cliente); fallback pro req.ip.
+export function clientIp(req: FastifyRequest): string {
+  const xff = req.headers["x-forwarded-for"];
+  if (typeof xff === "string" && xff.length > 0) {
+    const partes = xff.split(",").map((s) => s.trim()).filter(Boolean);
+    if (partes.length > 0) return partes[partes.length - 1]!;
+  }
+  return req.ip;
+}
