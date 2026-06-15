@@ -48,11 +48,10 @@ function limparDescanso(): void {
   try { localStorage.removeItem(CHAVE_DESCANSO); } catch { /* ignora */ }
 }
 
-function SerieRow({ s, enfileirar, onConcluir }: { s: SerieRegistrada; enfileirar: (id: string, p: SeriePatch) => void; onConcluir: () => void }) {
+function SerieRow({ s, feita, enfileirar, onToggleFeita, onConcluir }: { s: SerieRegistrada; feita: boolean; enfileirar: (id: string, p: SeriePatch) => void; onToggleFeita: (id: string, feita: boolean) => void; onConcluir: () => void }) {
   const [reps, setReps] = useState(s.reps?.toString() ?? "");
   const [peso, setPeso] = useState(s.peso?.toString() ?? "");
   const [rpe, setRpe] = useState(s.rpe?.toString() ?? "");
-  const [feita, setFeita] = useState(s.concluida);
   const [aq, setAq] = useState(s.aquecimento);
   const num = (v: string): number | null => (v === "" ? null : Number(v));
 
@@ -67,7 +66,7 @@ function SerieRow({ s, enfileirar, onConcluir }: { s: SerieRegistrada; enfileira
       <td className="px-1 py-1.5"><input value={peso} onChange={(e) => setPeso(e.target.value)} onBlur={() => enfileirar(s.id, { peso: num(peso) })} inputMode="decimal" placeholder="kg" className={cel} /></td>
       <td className="px-1 py-1.5"><input value={rpe} onChange={(e) => setRpe(e.target.value)} onBlur={() => enfileirar(s.id, { rpe: num(rpe) })} inputMode="decimal" placeholder="–" className={cel} /></td>
       <td className="py-1.5 text-center">
-        <button type="button" onClick={() => { const nv = !feita; setFeita(nv); enfileirar(s.id, { peso: num(peso), reps: num(reps), rpe: num(rpe), aquecimento: aq, concluida: nv }); if (nv) onConcluir(); }} className={`mx-auto flex h-9 w-9 items-center justify-center rounded-full text-lg ${feita ? "bg-acento text-black" : "bg-neutral-700 text-neutral-300"}`} aria-label="concluir série">
+        <button type="button" onClick={() => { const nv = !feita; enfileirar(s.id, { peso: num(peso), reps: num(reps), rpe: num(rpe), aquecimento: aq, concluida: nv }); onToggleFeita(s.id, nv); if (nv) onConcluir(); }} className={`mx-auto flex h-9 w-9 items-center justify-center rounded-full text-lg ${feita ? "bg-acento text-black" : "bg-neutral-700 text-neutral-300"}`} aria-label="concluir série">
           {feita ? "✓" : "○"}
         </button>
       </td>
@@ -86,6 +85,9 @@ export function SessaoPage() {
   const [agora, setAgora] = useState(() => Date.now());
   useEffect(() => { const t = setInterval(() => setAgora(Date.now()), 1000); return () => clearInterval(t); }, []);
   const [descansoEx, setDescansoEx] = useState<Record<string, number>>({});
+  // Quais séries estão marcadas como feitas nesta sessão (fallback: o que veio do servidor).
+  // Vive no pai pra o botão "Iniciar" poder marcar a próxima série pendente.
+  const [feitas, setFeitas] = useState<Record<string, boolean>>({});
 
   // Restaura um descanso em andamento após reload (página descartada em segundo plano).
   useEffect(() => {
@@ -173,7 +175,7 @@ export function SessaoPage() {
                 </tr>
               </thead>
               <tbody>
-                {ex.series.map((s) => <SerieRow key={s.id} s={s} enfileirar={fila.enfileirarSerie} onConcluir={() => iniciarDescanso(descansoAtual, ex.exercicio.nome)} />)}
+                {ex.series.map((s) => <SerieRow key={s.id} s={s} feita={feitas[s.id] ?? s.concluida} enfileirar={fila.enfileirarSerie} onToggleFeita={(sid, f) => setFeitas((m) => ({ ...m, [sid]: f }))} onConcluir={() => iniciarDescanso(descansoAtual, ex.exercicio.nome)} />)}
               </tbody>
             </table>
 
@@ -184,7 +186,12 @@ export function SessaoPage() {
                 <span className="font-display text-2xl tabular-nums">{mmss(descansoAtual)}</span>
                 <button type="button" onClick={() => mudarDescanso(15)} className="h-8 w-8 rounded-full bg-neutral-800 text-lg text-neutral-300" aria-label="mais 15 segundos">+</button>
               </div>
-              <button type="button" onClick={() => iniciarDescanso(descansoAtual, ex.exercicio.nome)} className="rounded-full bg-acento px-4 py-1.5 text-sm font-bold text-black hover:bg-acento-escuro">Iniciar</button>
+              <button type="button" onClick={() => {
+                // marca a próxima série ainda não feita (com os valores já salvos via onBlur) e descansa
+                const proxima = ex.series.find((s) => !(feitas[s.id] ?? s.concluida));
+                if (proxima) { setFeitas((m) => ({ ...m, [proxima.id]: true })); fila.enfileirarSerie(proxima.id, { concluida: true }); }
+                iniciarDescanso(descansoAtual, ex.exercicio.nome);
+              }} className="rounded-full bg-acento px-4 py-1.5 text-sm font-bold text-black hover:bg-acento-escuro">Iniciar</button>
             </div>
           </div>
         </>
