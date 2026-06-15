@@ -26,6 +26,10 @@ const s1 = sess.exercicios[0]!.series[0]!;
 const pat = await app.inject({ method: "PATCH", url: `/api/v1/series/${s1.id}`, payload: { peso: 50, reps: 10, rpe: 8, concluida: true } });
 check("registrar série => 204", pat.statusCode === 204, pat.statusCode);
 
+// Parte B: registrar o peso atualiza o peso_alvo (top set) da ficha.
+const rotDet = (await app.inject({ method: "GET", url: `/api/v1/rotinas/${rid}` })).json() as { exercicios: Array<{ pesoAlvo: number | null }> };
+check("peso_alvo da ficha virou 50 (top set)", rotDet.exercicios[0]?.pesoAlvo === 50, rotDet.exercicios[0]?.pesoAlvo);
+
 const re = await app.inject({ method: "POST", url: "/api/v1/sessoes", payload: { id: `outro_${t}`, rotinaId: rid } });
 const reJson = re.json() as { id: string; exercicios: Array<{ series: Array<{ peso: number | null }> }> };
 check("retomar => mesma sessão", reJson.id === sid, reJson.id);
@@ -40,8 +44,9 @@ check("histórico traz a sessão", histJson.some((h) => h.pesos.includes(50)));
 
 const sid2 = `smk_ses2_${t}`;
 const ini2 = await app.inject({ method: "POST", url: "/api/v1/sessoes", payload: { id: sid2, rotinaId: rid } });
-const sess2 = ini2.json() as { exercicios: Array<{ ultimaVez: number[] }> };
+const sess2 = ini2.json() as { exercicios: Array<{ ultimaVez: number[]; series: Array<{ peso: number | null }> }> };
 check("nova sessão tem 'última vez' com 50", sess2.exercicios[0]?.ultimaVez.includes(50) === true);
+check("Parte A: nova sessão pré-preenche a carga (peso=50)", sess2.exercicios[0]?.series[0]?.peso === 50, sess2.exercicios[0]?.series[0]?.peso);
 
 const lista = await app.inject({ method: "GET", url: "/api/v1/sessoes" });
 check("listar concluídas => 200 com 1+", lista.statusCode === 200 && (lista.json() as unknown[]).length >= 1);

@@ -127,6 +127,10 @@ export async function iniciarOuRetomar(sessaoId: string, rotinaId: string): Prom
   const existenteDaRotina = emAndamento.rows.find((s) => s.rotina_id === rotinaId);
   if (existenteDaRotina) return montarSessao(existenteDaRotina);
 
+  // Pré-preenche a carga das séries novas com a última usada (ignora aquecimento);
+  // sem histórico, cai no peso_alvo da ficha. Reps/RPE seguem vazios.
+  const ultima = await ultimaVezVarios([...new Set(rotina.exercicios.map((re) => re.exercicioId))]);
+
   const client = await db().connect();
   try {
     await client.query("BEGIN");
@@ -137,12 +141,14 @@ export async function iniciarOuRetomar(sessaoId: string, rotinaId: string): Prom
     );
     for (const re of rotina.exercicios) {
       const n = re.seriesAlvo && re.seriesAlvo > 0 ? re.seriesAlvo : 3;
+      const pesos = ultima.get(re.exercicioId) ?? [];
       for (let i = 0; i < n; i++) {
+        const peso = pesos[i] ?? re.pesoAlvo ?? null;
         await client.query(
           `INSERT INTO series_registradas
-             (id, sessao_id, rotina_exercicio_id, exercicio_id, exercicio_nome, posicao_ex, num_serie, reps_alvo)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-          [randomUUID(), sessaoId, re.id, re.exercicioId, re.exercicio.nome, re.posicao, i + 1, re.repsAlvo ?? ""],
+             (id, sessao_id, rotina_exercicio_id, exercicio_id, exercicio_nome, posicao_ex, num_serie, reps_alvo, peso)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+          [randomUUID(), sessaoId, re.id, re.exercicioId, re.exercicio.nome, re.posicao, i + 1, re.repsAlvo ?? "", peso],
         );
       }
     }
@@ -190,7 +196,28 @@ export async function atualizarSerie(
     `UPDATE series_registradas SET ${sets.join(", ")} WHERE id = $${valores.length}`,
     valores,
   );
+  if (patch.peso !== undefined) await sincronizarPesoAlvo(serieId);
   return (rowCount ?? 0) > 0;
+}
+
+// Reflete na ficha (rotina_exercicios.peso_alvo) o top set da sessão: o maior peso
+// de trabalho registrado (ignora aquecimento e séries sem peso). Séries avulsas
+// (sem rotina_exercicio_id) ou sessão só com peso null não alteram a ficha.
+async function sincronizarPesoAlvo(serieId: string): Promise<void> {
+  await db().query(
+    `UPDATE rotina_exercicios re
+        SET peso_alvo = sub.max_peso
+       FROM (
+         SELECT sr.rotina_exercicio_id, MAX(sr.peso) AS max_peso
+           FROM series_registradas sr
+          WHERE sr.sessao_id = (SELECT sessao_id FROM series_registradas WHERE id = $1)
+            AND sr.rotina_exercicio_id = (SELECT rotina_exercicio_id FROM series_registradas WHERE id = $1)
+            AND sr.aquecimento = false AND sr.peso IS NOT NULL
+          GROUP BY sr.rotina_exercicio_id
+       ) sub
+      WHERE re.id = sub.rotina_exercicio_id`,
+    [serieId],
+  );
 }
 
 export async function concluir(sessaoId: string): Promise<boolean> {
