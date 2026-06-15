@@ -140,6 +140,13 @@ export interface SessaoConcluida {
   concluidaEm: string;
 }
 
+// Resumo devolvido ao concluir um treino (alimenta a tela de parabéns).
+export interface ResumoTreino {
+  duracaoSeg: number;       // do início ao fim do treino
+  seriesConcluidas: number; // séries marcadas como feitas
+  volumeKg: number;         // Σ peso×reps das séries de trabalho concluídas
+}
+
 // --- Perfil (single-user) ---
 export type ObjetivoTreino = "emagrecer" | "ganhar_massa" | "manter" | "condicionamento";
 

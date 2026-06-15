@@ -3,6 +3,7 @@ import type {
   Exercicio,
   ExercicioSessao,
   HistoricoSessao,
+  ResumoTreino,
   SerieRegistrada,
   SessaoConcluida,
   SessaoExecucao,
@@ -327,12 +328,25 @@ async function sincronizarPesoAlvo(serieId: string): Promise<void> {
   );
 }
 
-export async function concluir(sessaoId: string): Promise<boolean> {
-  const { rowCount } = await db().query(
-    `UPDATE sessoes SET status = 'concluida', concluida_em = now() WHERE id = $1 AND status = 'em_andamento'`,
+export async function concluir(sessaoId: string): Promise<ResumoTreino | null> {
+  const { rows } = await db().query<{ duracao_seg: number }>(
+    `UPDATE sessoes SET status = 'concluida', concluida_em = now()
+      WHERE id = $1 AND status = 'em_andamento'
+      RETURNING EXTRACT(EPOCH FROM (concluida_em - iniciada_em))::int AS duracao_seg`,
     [sessaoId],
   );
-  return (rowCount ?? 0) > 0;
+  if (rows.length === 0) return null;
+  const { rows: agg } = await db().query<{ series: string; volume: string | null }>(
+    `SELECT COUNT(*) FILTER (WHERE concluida) AS series,
+            SUM(peso * reps) FILTER (WHERE concluida AND aquecimento = false AND peso IS NOT NULL AND reps IS NOT NULL) AS volume
+       FROM series_registradas WHERE sessao_id = $1`,
+    [sessaoId],
+  );
+  return {
+    duracaoSeg: rows[0]!.duracao_seg ?? 0,
+    seriesConcluidas: Number(agg[0]?.series ?? 0),
+    volumeKg: Number(agg[0]?.volume ?? 0),
+  };
 }
 
 export async function descartar(sessaoId: string): Promise<boolean> {

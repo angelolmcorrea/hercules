@@ -43,8 +43,9 @@ export async function sessoesRoutes(app: FastifyInstance): Promise<void> {
 
   app.post("/api/v1/sessoes/:id/concluir", async (req, reply) => {
     const { id } = req.params as { id: string };
-    if (!(await sessoesDb.concluir(id))) return reply.code(404).send({ error: "sessão não encontrada" });
-    return reply.code(204).send();
+    const resumo = await sessoesDb.concluir(id);
+    if (!resumo) return reply.code(404).send({ error: "sessão não encontrada" });
+    return resumo;
   });
 
   app.delete("/api/v1/sessoes/:id", async (req, reply) => {

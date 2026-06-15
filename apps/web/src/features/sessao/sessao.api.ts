@@ -1,4 +1,4 @@
-import type { SessaoExecucao, SessaoConcluida } from "@hercules/shared";
+import type { ResumoTreino, SessaoExecucao, SessaoConcluida } from "@hercules/shared";
 import { apiFetch } from "../../services/api.ts";
 
 export const iniciarSessao = (id: string, rotinaId: string): Promise<SessaoExecucao> =>
@@ -8,7 +8,7 @@ export const registrarSerie = (
   serieId: string,
   patch: { peso?: number | null; reps?: number | null; rpe?: number | null; aquecimento?: boolean; concluida?: boolean },
 ): Promise<void> => apiFetch(`/api/v1/series/${encodeURIComponent(serieId)}`, { method: "PATCH", body: patch });
-export const concluirSessao = (id: string): Promise<void> => apiFetch(`/api/v1/sessoes/${encodeURIComponent(id)}/concluir`, { method: "POST" });
+export const concluirSessao = (id: string): Promise<ResumoTreino> => apiFetch(`/api/v1/sessoes/${encodeURIComponent(id)}/concluir`, { method: "POST" });
 export const descartarSessao = (id: string): Promise<void> => apiFetch(`/api/v1/sessoes/${encodeURIComponent(id)}`, { method: "DELETE" });
 export const listarSessoesConcluidas = (): Promise<SessaoConcluida[]> => apiFetch("/api/v1/sessoes");
 export const criarTreinoHistorico = (id: string, rotinaId: string, data: string): Promise<SessaoExecucao> =>

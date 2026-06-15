@@ -9,13 +9,14 @@ import {
   type SeriePatch,
 } from "./fila-salvamento.ts";
 import { ApiError } from "../../services/api-error.ts";
+import type { ResumoTreino } from "@hercules/shared";
 
 export type StatusFila = "ok" | "salvando" | "pendente";
 
 interface Deps {
   registrarSerie: (serieId: string, patch: SeriePatch) => Promise<void>;
-  concluirSessao: (sessaoId: string) => Promise<void>;
-  onConcluido: () => void;
+  concluirSessao: (sessaoId: string) => Promise<ResumoTreino>;
+  onConcluido: (resumo: ResumoTreino) => void;
   onErroFatal: (msg: string) => void;
 }
 
@@ -92,13 +93,13 @@ export function useFilaSalvamento(deps: Deps): Fila {
       if (pendentes.current.size === 0 && concluirPend.current !== null) {
         const sessaoId = concluirPend.current;
         try {
-          await concluirSessao(sessaoId);
+          const resumo = await concluirSessao(sessaoId);
           concluirPend.current = null;
           persistir();
           tentativa.current = 0;
           enviando.current = false;
           recomputarStatus();
-          onConcluido();
+          onConcluido(resumo);
           return;
         } catch (err) {
           if (ehRetentavel(err)) {

@@ -36,7 +36,9 @@ check("retomar => mesma sessão", reJson.id === sid, reJson.id);
 check("peso persistido", reJson.exercicios[0]?.series[0]?.peso === 50);
 
 const conc = await app.inject({ method: "POST", url: `/api/v1/sessoes/${sid}/concluir` });
-check("concluir => 204", conc.statusCode === 204, conc.statusCode);
+check("concluir => 200", conc.statusCode === 200, conc.statusCode);
+const resumo = conc.json() as { duracaoSeg: number; seriesConcluidas: number; volumeKg: number };
+check("resumo traz 1 série concluída + volume 500 (50×10)", resumo.seriesConcluidas === 1 && resumo.volumeKg === 500, resumo);
 
 const hist = await app.inject({ method: "GET", url: `/api/v1/exercicios/${exId}/historico` });
 const histJson = hist.json() as Array<{ pesos: number[] }>;
