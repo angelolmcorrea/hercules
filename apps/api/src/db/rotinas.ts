@@ -1,6 +1,7 @@
 import type { Rotina, RotinaDetalhe, RotinaExercicio, RotinaExercicioInput, RotinaInput } from "@hercules/shared";
 import { pool } from "./pool.js";
 import { buscarPorId as buscarExercicio } from "./exercicios.js";
+import { normalizarReps } from "../lib/reps.js";
 
 function db() {
   if (!pool) throw new Error("DATABASE_URL não configurada — não há pool de Postgres");
@@ -115,7 +116,7 @@ export async function adicionarExercicio(rotinaId: string, input: RotinaExercici
   await db().query(
     `INSERT INTO rotina_exercicios (id, rotina_id, exercicio_id, posicao, series_alvo, reps_alvo, descanso_seg, peso_alvo)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-    [input.id, rotinaId, input.exercicioId, input.posicao ?? 0, input.seriesAlvo ?? null, input.repsAlvo ?? null, input.descansoSeg ?? null, input.pesoAlvo ?? null],
+    [input.id, rotinaId, input.exercicioId, input.posicao ?? 0, input.seriesAlvo ?? null, normalizarReps(input.repsAlvo), input.descansoSeg ?? null, input.pesoAlvo ?? null],
   );
 }
 
@@ -131,7 +132,7 @@ export async function atualizarExercicio(
             descanso_seg = $5,
             peso_alvo = $6
       WHERE id = $1`,
-    [id, patch.posicao ?? null, patch.seriesAlvo ?? null, patch.repsAlvo ?? null, patch.descansoSeg ?? null, patch.pesoAlvo ?? null],
+    [id, patch.posicao ?? null, patch.seriesAlvo ?? null, normalizarReps(patch.repsAlvo), patch.descansoSeg ?? null, patch.pesoAlvo ?? null],
   );
   return (rowCount ?? 0) > 0;
 }

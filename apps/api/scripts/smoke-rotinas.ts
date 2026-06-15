@@ -28,9 +28,10 @@ check("adicionar exercício => 201", add.statusCode === 201, add.statusCode);
 
 const det = await app.inject({ method: "GET", url: `/api/v1/rotinas/${rid}` });
 check("detalhe => 200", det.statusCode === 200, det.statusCode);
-const detJson = det.json() as { exercicios: Array<{ id: string; seriesAlvo: number; exercicio: { nome: string } }> };
+const detJson = det.json() as { exercicios: Array<{ id: string; seriesAlvo: number; repsAlvo: string; exercicio: { nome: string } }> };
 check("detalhe com 1 exercício", detJson.exercicios.length === 1, detJson.exercicios.length);
 check("vínculo tem seriesAlvo + exercicio embutido", detJson.exercicios[0]?.seriesAlvo === 4 && !!detJson.exercicios[0]?.exercicio?.nome);
+check("repsAlvo de faixa normaliza pro maior (8-12 => 12)", detJson.exercicios[0]?.repsAlvo === "12", detJson.exercicios[0]?.repsAlvo);
 
 const patch = await app.inject({ method: "PATCH", url: `/api/v1/rotina-exercicios/${reid}`, payload: { seriesAlvo: 3, repsAlvo: "10", descansoSeg: 60, posicao: 0 } });
 check("editar vínculo => 204", patch.statusCode === 204, patch.statusCode);

@@ -48,7 +48,7 @@ function LinhaExercicio({ ve, aoMudar }: { ve: RotinaExercicio; aoMudar: () => v
         <div className="pb-3">
           <div className="grid grid-cols-4 gap-2">
             <label className="text-xs text-neutral-400">Séries<input value={series} onChange={(e) => setSeries(e.target.value)} inputMode="numeric" className={inputMini} /></label>
-            <label className="text-xs text-neutral-400">Reps<input value={reps} onChange={(e) => setReps(e.target.value)} placeholder="8-12" className={inputMini} /></label>
+            <label className="text-xs text-neutral-400">Reps<input value={reps} onChange={(e) => setReps(e.target.value.replace(/\D/g, ""))} inputMode="numeric" placeholder="12" className={inputMini} /></label>
             <label className="text-xs text-neutral-400">Peso(kg)<input value={peso} onChange={(e) => setPeso(e.target.value)} inputMode="decimal" className={inputMini} /></label>
             <label className="text-xs text-neutral-400">Desc.(s)<input value={descanso} onChange={(e) => setDescanso(e.target.value)} inputMode="numeric" placeholder="90" className={inputMini} /></label>
           </div>
@@ -75,7 +75,7 @@ export function RotinaEditorPage() {
   const excluir = useMutation({ mutationFn: () => excluirRotina(id), onSuccess: () => { void qc.invalidateQueries({ queryKey: ["rotinas"] }); nav("/", { replace: true }); } });
   const { data: candidatos } = useQuery({ queryKey: ["exercicios", buscaEx], queryFn: () => listarExercicios(buscaEx), enabled: buscaEx.length > 0 });
   const adicionar = useMutation({
-    mutationFn: (exercicioId: string) => adicionarExercicio(id, { id: novoId(), exercicioId, posicao: rotina?.exercicios.length ?? 0, seriesAlvo: 4, repsAlvo: "8-12", descansoSeg: null }),
+    mutationFn: (exercicioId: string) => adicionarExercicio(id, { id: novoId(), exercicioId, posicao: rotina?.exercicios.length ?? 0, seriesAlvo: 4, repsAlvo: "12", descansoSeg: null }),
     onSuccess: () => { setBuscaEx(""); invalidar(); },
   });
 
