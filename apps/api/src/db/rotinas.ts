@@ -124,15 +124,22 @@ export async function atualizarExercicio(
   id: string,
   patch: { posicao?: number; seriesAlvo?: number | null; repsAlvo?: string | null; descansoSeg?: number | null; pesoAlvo?: number | null },
 ): Promise<boolean> {
+  // Atualização dinâmica: só toca nos campos enviados. O editor manda todos
+  // (full update, permitindo limpar com null); o treino iniciado manda só
+  // descansoSeg (item 2) sem zerar os alvos.
+  const sets: string[] = [];
+  const vals: unknown[] = [];
+  const add = (col: string, val: unknown): void => { vals.push(val); sets.push(`${col} = $${vals.length}`); };
+  if (patch.posicao !== undefined) add("posicao", patch.posicao);
+  if (patch.seriesAlvo !== undefined) add("series_alvo", patch.seriesAlvo);
+  if (patch.repsAlvo !== undefined) add("reps_alvo", normalizarReps(patch.repsAlvo));
+  if (patch.descansoSeg !== undefined) add("descanso_seg", patch.descansoSeg);
+  if (patch.pesoAlvo !== undefined) add("peso_alvo", patch.pesoAlvo);
+  if (sets.length === 0) return true;
+  vals.push(id);
   const { rowCount } = await db().query(
-    `UPDATE rotina_exercicios
-        SET posicao = COALESCE($2, posicao),
-            series_alvo = $3,
-            reps_alvo = $4,
-            descanso_seg = $5,
-            peso_alvo = $6
-      WHERE id = $1`,
-    [id, patch.posicao ?? null, patch.seriesAlvo ?? null, normalizarReps(patch.repsAlvo), patch.descansoSeg ?? null, patch.pesoAlvo ?? null],
+    `UPDATE rotina_exercicios SET ${sets.join(", ")} WHERE id = $${vals.length}`,
+    vals,
   );
   return (rowCount ?? 0) > 0;
 }

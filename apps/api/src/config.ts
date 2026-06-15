@@ -11,4 +11,5 @@ export const config = {
   vapidPublicKey: process.env.VAPID_PUBLIC_KEY ?? "",
   vapidPrivateKey: process.env.VAPID_PRIVATE_KEY ?? "",
   vapidSubject: process.env.VAPID_SUBJECT ?? "mailto:exemplo@exemplo.com",
+  appSenha: process.env.APP_SENHA ?? "",
 };

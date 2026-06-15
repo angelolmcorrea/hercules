@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import type { SerieRegistrada } from "@hercules/shared";
 import { buscarSessao, registrarSerie, concluirSessao, descartarSessao } from "../features/sessao/sessao.api.ts";
+import { atualizarVinculo } from "../features/rotinas/rotinas.api.ts";
 import { useFilaSalvamento } from "../features/sessao/useFilaSalvamento.ts";
 import type { SeriePatch } from "../features/sessao/fila-salvamento.ts";
 import { novoId } from "../lib/id.ts";
@@ -18,6 +19,13 @@ function mmss(seg: number): string {
   const m = Math.floor(seg / 60);
   const s = (seg % 60).toString().padStart(2, "0");
   return `${m}:${s}`;
+}
+
+function hms(seg: number): string {
+  const h = Math.floor(seg / 3600);
+  const m = Math.floor((seg % 3600) / 60).toString().padStart(2, "0");
+  const s = (seg % 60).toString().padStart(2, "0");
+  return h > 0 ? `${h}:${m}:${s}` : `${Math.floor(seg / 60)}:${s}`;
 }
 
 function SerieRow({ s, enfileirar, onConcluir }: { s: SerieRegistrada; enfileirar: (id: string, p: SeriePatch) => void; onConcluir: () => void }) {
@@ -54,6 +62,9 @@ export function SessaoPage() {
   const [erro, setErro] = useState<string | null>(null);
   const [descanso, setDescanso] = useState<{ id: string; segundos: number } | null>(null);
   const { data: sessao, isLoading } = useQuery({ queryKey: ["sessao", id], queryFn: () => buscarSessao(id), staleTime: Infinity });
+  const [agora, setAgora] = useState(() => Date.now());
+  useEffect(() => { const t = setInterval(() => setAgora(Date.now()), 1000); return () => clearInterval(t); }, []);
+  const [descansoEx, setDescansoEx] = useState<Record<string, number>>({});
 
   const fila = useFilaSalvamento({
     registrarSerie,
@@ -86,18 +97,29 @@ export function SessaoPage() {
 
   const total = sessao.exercicios.length;
   const ex = sessao.exercicios[Math.min(idx, Math.max(0, total - 1))];
-  const statusTxt = fila.status === "salvando" ? "Salvando…" : fila.status === "pendente" ? "Sem conexão — salva sozinho quando voltar" : "Tudo salvo";
+  const decorrido = Math.max(0, Math.floor((agora - new Date(sessao.iniciadaEm).getTime()) / 1000));
+  const descansoAtual = ex ? (ex.rotinaExercicioId != null && descansoEx[ex.rotinaExercicioId] != null ? descansoEx[ex.rotinaExercicioId]! : ex.descansoSeg) : 0;
+  function mudarDescanso(delta: number): void {
+    if (!ex || ex.rotinaExercicioId == null) return;
+    const reId = ex.rotinaExercicioId;
+    const novo = Math.max(0, descansoAtual + delta);
+    setDescansoEx((m) => ({ ...m, [reId]: novo }));
+    void atualizarVinculo(reId, { descansoSeg: novo }).catch(() => {});
+  }
+  const statusTxt =fila.status === "salvando" ? "Salvando…" : fila.status === "pendente" ? "Sem conexão — salva sozinho quando voltar" : "Tudo salvo";
 
   return (
     <main className={`${telaSimples} pb-40`}>
       <div className="flex items-center justify-between px-5 pt-6">
         <button type="button" onClick={() => nav("/")} className="text-xl text-neutral-400" aria-label="Sair">✕</button>
-        <span className="text-sm text-neutral-400">{Math.min(idx + 1, total)} de {total}</span>
+        <span className="font-display text-2xl tabular-nums" aria-label="tempo de treino">{hms(decorrido)}</span>
         <div className="flex gap-2">
           <button type="button" onClick={() => setIdx((i) => Math.max(0, i - 1))} disabled={idx === 0} className="rounded-full bg-neutral-800 px-3 py-1 text-neutral-300 disabled:opacity-30">↑</button>
           <button type="button" onClick={() => setIdx((i) => Math.min(total - 1, i + 1))} disabled={idx >= total - 1} className="rounded-full bg-neutral-800 px-3 py-1 text-acento disabled:opacity-30">↓</button>
         </div>
       </div>
+
+      <p className="px-5 pt-1 text-center text-xs text-neutral-500">{Math.min(idx + 1, total)} de {total}</p>
 
       {ex && (
         <>
@@ -115,14 +137,18 @@ export function SessaoPage() {
                 </tr>
               </thead>
               <tbody>
-                {ex.series.map((s) => <SerieRow key={s.id} s={s} enfileirar={fila.enfileirarSerie} onConcluir={() => iniciarDescanso(ex.descansoSeg, ex.exercicio.nome)} />)}
+                {ex.series.map((s) => <SerieRow key={s.id} s={s} enfileirar={fila.enfileirarSerie} onConcluir={() => iniciarDescanso(descansoAtual, ex.exercicio.nome)} />)}
               </tbody>
             </table>
 
             <div className="mt-4 flex items-center justify-between rounded-2xl bg-neutral-900 px-4 py-3">
               <span className="text-neutral-400">Intervalo</span>
-              <span className="font-display text-2xl">{mmss(ex.descansoSeg)}</span>
-              <button type="button" onClick={() => iniciarDescanso(ex.descansoSeg, ex.exercicio.nome)} className="rounded-full bg-acento px-4 py-1.5 text-sm font-bold text-black hover:bg-acento-escuro">Iniciar</button>
+              <div className="flex items-center gap-3">
+                <button type="button" onClick={() => mudarDescanso(-15)} className="h-8 w-8 rounded-full bg-neutral-800 text-lg text-neutral-300" aria-label="menos 15 segundos">−</button>
+                <span className="font-display text-2xl tabular-nums">{mmss(descansoAtual)}</span>
+                <button type="button" onClick={() => mudarDescanso(15)} className="h-8 w-8 rounded-full bg-neutral-800 text-lg text-neutral-300" aria-label="mais 15 segundos">+</button>
+              </div>
+              <button type="button" onClick={() => iniciarDescanso(descansoAtual, ex.exercicio.nome)} className="rounded-full bg-acento px-4 py-1.5 text-sm font-bold text-black hover:bg-acento-escuro">Iniciar</button>
             </div>
           </div>
         </>

@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router-dom";
 import { registerSW } from "virtual:pwa-register";
 import App from "./App.tsx";
+import { AuthGate } from "./features/auth/AuthGate.tsx";
 import "./index.css";
 
 registerSW({ immediate: true });
@@ -16,9 +17,11 @@ if (!rootEl) throw new Error("Elemento #root não encontrado");
 createRoot(rootEl).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <App />
-      </BrowserRouter>
+      <AuthGate>
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
+      </AuthGate>
     </QueryClientProvider>
   </StrictMode>,
 );

@@ -10,6 +10,8 @@ import { rotinasRoutes } from "./routes/rotinas.js";
 import { sessoesRoutes } from "./routes/sessoes.js";
 import { descansoRoutes } from "./routes/rest.js";
 import { perfilRoutes } from "./routes/perfil.js";
+import { authRoutes } from "./routes/auth.js";
+import { autenticado } from "./lib/auth.js";
 
 export function buildApp(): FastifyInstance {
   const app = Fastify({
@@ -20,6 +22,15 @@ export function buildApp(): FastifyInstance {
 
   app.register(cors, { origin: config.corsOrigin, credentials: true });
 
+  // Auth single-user por cookie (item 4): libera SPA/assets/mídia, login e health.
+  app.addHook("onRequest", async (req, reply) => {
+    if (req.method === "OPTIONS") return;
+    const url = req.url.split("?")[0]!;
+    if (!url.startsWith("/api/") || url === "/api/v1/login" || url === "/api/v1/auth/check") return;
+    if (!autenticado(req)) return reply.code(401).send({ error: "não autenticado" });
+  });
+
+  app.register(authRoutes);
   app.register(healthRoutes);
   app.register(pushRoutes);
   app.register(exerciciosRoutes);

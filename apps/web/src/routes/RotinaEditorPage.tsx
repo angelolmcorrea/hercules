@@ -11,7 +11,7 @@ import { telaSimples, card, input } from "../lib/ui.ts";
 const inputMini = "mt-1 w-full rounded-lg border border-neutral-700 bg-neutral-800 px-2 py-1.5 text-center text-neutral-100 outline-none focus:border-acento";
 
 function LinhaExercicio({ ve, aoMudar }: { ve: RotinaExercicio; aoMudar: () => void }) {
-  const [editando, setEditando] = useState(false);
+  const [aberto, setAberto] = useState(false);
   const [series, setSeries] = useState(ve.seriesAlvo?.toString() ?? "");
   const [reps, setReps] = useState(ve.repsAlvo ?? "");
   const [peso, setPeso] = useState(ve.pesoAlvo?.toString() ?? "");
@@ -25,7 +25,7 @@ function LinhaExercicio({ ve, aoMudar }: { ve: RotinaExercicio; aoMudar: () => v
       descansoSeg: descanso === "" ? null : Number(descanso),
       posicao: ve.posicao,
     }),
-    onSuccess: () => { setEditando(false); aoMudar(); },
+    onSuccess: () => { setAberto(false); aoMudar(); },
   });
   const remover = useMutation({ mutationFn: () => removerVinculo(ve.id), onSuccess: aoMudar });
 
@@ -35,24 +35,44 @@ function LinhaExercicio({ ve, aoMudar }: { ve: RotinaExercicio; aoMudar: () => v
     ve.pesoAlvo ? `${ve.pesoAlvo} kg` : null,
   ].filter(Boolean).join(", ");
 
+  const nSeries = Math.min(12, Math.max(0, Number(series) || 0));
+
   return (
     <li className="border-b border-neutral-800 last:border-0">
-      <button type="button" onClick={() => setEditando((e) => !e)} className="flex w-full items-center gap-3 py-3 text-left">
+      <button type="button" onClick={() => setAberto((e) => !e)} className="flex w-full items-center gap-3 py-3 text-left">
         {ve.exercicio.thumbUrl ? <img src={ve.exercicio.thumbUrl} alt="" className="h-14 w-14 shrink-0 rounded-xl bg-white object-contain" /> : <div className="h-14 w-14 shrink-0 rounded-xl bg-neutral-800" />}
         <div className="min-w-0 flex-1">
           <p className="font-semibold">{ve.exercicio.nome}</p>
           <p className="text-sm text-neutral-500">{resumo || "toque pra configurar"}</p>
         </div>
       </button>
-      {editando && (
+      {aberto && (
         <div className="pb-3">
           <div className="grid grid-cols-4 gap-2">
-            <label className="text-xs text-neutral-400">Séries<input value={series} onChange={(e) => setSeries(e.target.value)} inputMode="numeric" className={inputMini} /></label>
+            <label className="text-xs text-neutral-400">Séries<input value={series} onChange={(e) => setSeries(e.target.value.replace(/\D/g, ""))} inputMode="numeric" className={inputMini} /></label>
             <label className="text-xs text-neutral-400">Reps<input value={reps} onChange={(e) => setReps(e.target.value.replace(/\D/g, ""))} inputMode="numeric" placeholder="12" className={inputMini} /></label>
             <label className="text-xs text-neutral-400">Peso(kg)<input value={peso} onChange={(e) => setPeso(e.target.value)} inputMode="decimal" className={inputMini} /></label>
-            <label className="text-xs text-neutral-400">Desc.(s)<input value={descanso} onChange={(e) => setDescanso(e.target.value)} inputMode="numeric" placeholder="90" className={inputMini} /></label>
+            <label className="text-xs text-neutral-400">Desc.(s)<input value={descanso} onChange={(e) => setDescanso(e.target.value.replace(/\D/g, ""))} inputMode="numeric" placeholder="90" className={inputMini} /></label>
           </div>
-          <div className="mt-2 flex gap-2">
+
+          {nSeries > 0 && (
+            <table className="mt-3 w-full">
+              <thead>
+                <tr className="text-xs text-neutral-500"><th className="py-1 font-normal">Série</th><th className="py-1 font-normal">Reps</th><th className="py-1 font-normal">Peso</th></tr>
+              </thead>
+              <tbody>
+                {Array.from({ length: nSeries }, (_, i) => (
+                  <tr key={i} className="border-t border-neutral-800 text-sm">
+                    <td className="py-1.5 text-center text-neutral-400">{i + 1}</td>
+                    <td className="py-1.5 text-center">{reps || "–"}</td>
+                    <td className="py-1.5 text-center">{peso ? `${peso} kg` : "–"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+
+          <div className="mt-3 flex gap-2">
             <button type="button" onClick={() => salvar.mutate()} disabled={salvar.isPending} className="rounded-full bg-acento px-4 py-1.5 text-sm font-semibold text-black hover:bg-acento-escuro disabled:opacity-50">{salvar.isPending ? "..." : "Salvar"}</button>
             <button type="button" onClick={() => remover.mutate()} className="rounded-full px-3 py-1.5 text-sm text-red-400">Remover</button>
           </div>
@@ -101,7 +121,7 @@ export function RotinaEditorPage() {
           <div className="flex items-center justify-between px-5 pt-6">
             <h2 className="text-xl font-bold">Exercícios</h2>
             {rotina.exercicios.length > 0 && (
-              <button type="button" onClick={() => iniciar.mutate()} disabled={iniciar.isPending} className="rounded-full bg-acento px-5 py-2 font-bold text-black hover:bg-acento-escuro disabled:opacity-50">{iniciar.isPending ? "..." : "Iniciar"}</button>
+              <button type="button" onClick={() => iniciar.mutate()} disabled={iniciar.isPending} className="rounded-full bg-acento px-5 py-2 font-bold text-black hover:bg-acento-escuro disabled:opacity-50">{iniciar.isPending ? "..." : "Iniciar treino"}</button>
             )}
           </div>
 
