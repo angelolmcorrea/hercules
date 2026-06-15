@@ -11,6 +11,7 @@ import { sessoesRoutes } from "./routes/sessoes.js";
 import { corridasRoutes } from "./routes/corridas.js";
 import { descansoRoutes } from "./routes/rest.js";
 import { perfilRoutes } from "./routes/perfil.js";
+import { usuariosRoutes } from "./routes/usuarios.js";
 import { authRoutes } from "./routes/auth.js";
 import { resolverUsuario } from "./lib/auth.js";
 import "./types.js";
@@ -44,6 +45,7 @@ export function buildApp(): FastifyInstance {
   app.register(corridasRoutes);
   app.register(descansoRoutes);
   app.register(perfilRoutes);
+  app.register(usuariosRoutes);
 
   // Fotos de demonstração dos exercícios (catálogo seedado; entra na fatia 1).
   if (config.mediaExerciciosDir) {
