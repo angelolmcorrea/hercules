@@ -8,6 +8,7 @@ import { pushRoutes } from "./routes/push.js";
 import { exerciciosRoutes } from "./routes/exercicios.js";
 import { rotinasRoutes } from "./routes/rotinas.js";
 import { sessoesRoutes } from "./routes/sessoes.js";
+import { corridasRoutes } from "./routes/corridas.js";
 import { descansoRoutes } from "./routes/rest.js";
 import { perfilRoutes } from "./routes/perfil.js";
 import { authRoutes } from "./routes/auth.js";
@@ -36,6 +37,7 @@ export function buildApp(): FastifyInstance {
   app.register(exerciciosRoutes);
   app.register(rotinasRoutes);
   app.register(sessoesRoutes);
+  app.register(corridasRoutes);
   app.register(descansoRoutes);
   app.register(perfilRoutes);
 

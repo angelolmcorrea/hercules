@@ -14,6 +14,7 @@
     "smoke:exercicios": "tsx scripts/smoke-exercicios.ts",
     "smoke:rotinas": "tsx scripts/smoke-rotinas.ts",
     "smoke:sessao": "tsx scripts/smoke-sessao.ts",
+    "smoke:corrida": "tsx scripts/smoke-corrida.ts",
     "smoke:descanso": "tsx scripts/smoke-descanso.ts",
     "smoke:perfil": "tsx scripts/smoke-perfil.ts",
     "migrate": "node-pg-migrate -m migrations -j sql --envPath .env",

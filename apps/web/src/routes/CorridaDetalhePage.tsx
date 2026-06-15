@@ -1,0 +1,67 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate, useParams } from "react-router-dom";
+import { formatarPace } from "@hercules/shared";
+import { buscarCorrida, removerCorrida } from "../features/corrida/corrida.api.ts";
+import { fmtKm, fmtTempo } from "../lib/formato.ts";
+import { MapaTrajeto } from "../components/MapaTrajeto.tsx";
+import { telaSimples } from "../lib/ui.ts";
+
+export function CorridaDetalhePage() {
+  const { id = "" } = useParams();
+  const nav = useNavigate();
+  const qc = useQueryClient();
+  const { data: corrida, isLoading } = useQuery({ queryKey: ["corrida", id], queryFn: () => buscarCorrida(id) });
+
+  const remover = useMutation({
+    mutationFn: () => removerCorrida(id),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["corridas"] });
+      void qc.invalidateQueries({ queryKey: ["sessoes"] });
+      nav("/corrida", { replace: true });
+    },
+  });
+
+  if (isLoading) return <main className={`${telaSimples} p-5`}>Carregando...</main>;
+  if (!corrida) return <main className={`${telaSimples} p-5`}>Corrida não encontrada.</main>;
+
+  const data = corrida.concluidaEm
+    ? new Date(corrida.concluidaEm).toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long", year: "numeric" })
+    : "";
+
+  return (
+    <main className={`${telaSimples} pb-32`}>
+      <div className="px-5 pt-10">
+        <button type="button" onClick={() => nav(-1)} className="text-sm text-neutral-400" aria-label="Voltar">‹ Voltar</button>
+      </div>
+      <header className="px-5 pt-3">
+        <h1 className="font-display text-3xl uppercase tracking-wide">Corrida</h1>
+        {data && <p className="mt-1 text-sm text-acento">{data}</p>}
+      </header>
+
+      <div className="grid grid-cols-3 gap-2 px-5 pt-4">
+        <Stat valor={fmtKm(corrida.distanciaM)} rotulo="km" />
+        <Stat valor={fmtTempo(corrida.duracaoSeg)} rotulo="tempo" />
+        <Stat valor={formatarPace(corrida.paceSegKm)} rotulo="/km" />
+      </div>
+
+      <div className="mx-5 mt-4 h-72 overflow-hidden rounded-2xl">
+        {corrida.pontos.length > 0
+          ? <MapaTrajeto pontos={corrida.pontos} />
+          : <div className="flex h-full items-center justify-center bg-neutral-900 text-sm text-neutral-500">Sem trajeto registrado.</div>}
+      </div>
+
+      <div className="fixed inset-x-4 bottom-4 z-20 mx-auto max-w-md">
+        <button type="button" onClick={() => { if (window.confirm("Remover esta corrida do histórico?")) remover.mutate(); }} disabled={remover.isPending} className="w-full rounded-full border border-red-900 bg-neutral-900 py-4 font-semibold text-red-300 disabled:opacity-50">Remover corrida</button>
+      </div>
+    </main>
+  );
+}
+
+function Stat({ valor, rotulo }: { valor: string; rotulo: string }) {
+  return (
+    <div className="rounded-2xl bg-neutral-900 py-3 text-center">
+      <p className="font-display text-3xl tabular-nums leading-none">{valor}</p>
+      <p className="mt-1 text-xs text-neutral-500">{rotulo}</p>
+    </div>
+  );
+}

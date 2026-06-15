@@ -9,6 +9,9 @@ import { HistoricoPage } from "./routes/HistoricoPage.tsx";
 import { SessaoDetalhePage } from "./routes/SessaoDetalhePage.tsx";
 import { MedidasPage } from "./routes/MedidasPage.tsx";
 import { MaisPage } from "./routes/MaisPage.tsx";
+import { CorridaPage } from "./routes/CorridaPage.tsx";
+import { CorridaAtivaPage } from "./routes/CorridaAtivaPage.tsx";
+import { CorridaDetalhePage } from "./routes/CorridaDetalhePage.tsx";
 
 export default function App() {
   return (
@@ -23,6 +26,9 @@ export default function App() {
       <Route path="/historico" element={<HistoricoPage />} />
       <Route path="/historico/:id" element={<SessaoDetalhePage />} />
       <Route path="/medidas" element={<MedidasPage />} />
+      <Route path="/corrida" element={<CorridaPage />} />
+      <Route path="/corrida/ativa" element={<CorridaAtivaPage />} />
+      <Route path="/corrida/:id" element={<CorridaDetalhePage />} />
       <Route path="/mais" element={<MaisPage />} />
     </Routes>
   );

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 import type { ObjetivoTreino } from "@hercules/shared";
 import { buscarPerfil, salvarPerfil } from "../features/perfil/perfil.api.ts";
 import { BottomNav } from "../components/BottomNav.tsx";
@@ -45,7 +46,8 @@ export function MedidasPage() {
   return (
     <main className={tela}>
       <header className="px-5 pt-10">
-        <h1 className={tituloPagina}>Medidas</h1>
+        <Link to="/mais" className="text-sm text-neutral-400">‹ Mais</Link>
+        <h1 className={`${tituloPagina} mt-1`}>Medidas</h1>
       </header>
 
       <section className="px-5 pt-6">

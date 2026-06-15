@@ -1,10 +1,13 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import type { SessaoConcluida } from "@hercules/shared";
+import type { Corrida, SessaoConcluida } from "@hercules/shared";
+import { formatarPace } from "@hercules/shared";
 import { listarSessoesConcluidas, criarTreinoHistorico } from "../features/sessao/sessao.api.ts";
+import { listarCorridas } from "../features/corrida/corrida.api.ts";
 import { listarRotinas } from "../features/rotinas/rotinas.api.ts";
 import { novoId } from "../lib/id.ts";
+import { fmtKm, fmtTempo } from "../lib/formato.ts";
 import { BottomNav } from "../components/BottomNav.tsx";
 import { CalendarioMes, chaveData } from "../components/CalendarioMes.tsx";
 import { tela, cardClicavel, tituloPagina, btnPrimario } from "../lib/ui.ts";
@@ -18,6 +21,7 @@ export function HistoricoPage() {
   const nav = useNavigate();
   const qc = useQueryClient();
   const { data: sessoes, isLoading } = useQuery({ queryKey: ["sessoes"], queryFn: listarSessoesConcluidas });
+  const { data: corridas } = useQuery({ queryKey: ["corridas"], queryFn: listarCorridas });
   const { data: rotinas } = useQuery({ queryKey: ["rotinas"], queryFn: listarRotinas });
   const [diaAberto, setDiaAberto] = useState<string | null>(null);
   const [escolhendo, setEscolhendo] = useState(false);
@@ -29,8 +33,18 @@ export function HistoricoPage() {
     lista.push(s);
     porDia.set(chave, lista);
   }
+  const porDiaCorrida = new Map<string, Corrida[]>();
+  for (const c of corridas ?? []) {
+    if (!c.concluidaEm) continue;
+    const chave = chaveData(new Date(c.concluidaEm));
+    const lista = porDiaCorrida.get(chave) ?? [];
+    lista.push(c);
+    porDiaCorrida.set(chave, lista);
+  }
   const diasComTreino = new Set(porDia.keys());
+  const diasComCorrida = new Set(porDiaCorrida.keys());
   const treinosDoDia = diaAberto ? (porDia.get(diaAberto) ?? []) : [];
+  const corridasDoDia = diaAberto ? (porDiaCorrida.get(diaAberto) ?? []) : [];
 
   const criar = useMutation({
     mutationFn: (rotinaId: string) =>
@@ -53,9 +67,9 @@ export function HistoricoPage() {
         {isLoading ? (
           <p className="text-neutral-400">Carregando...</p>
         ) : (
-          <CalendarioMes diasComTreino={diasComTreino} onSelecionarDia={(chave) => { setDiaAberto(chave); setEscolhendo(false); }} />
+          <CalendarioMes diasComTreino={diasComTreino} diasComCorrida={diasComCorrida} onSelecionarDia={(chave) => { setDiaAberto(chave); setEscolhendo(false); }} />
         )}
-        <p className="mt-3 text-center text-xs text-neutral-500">Toque num dia pra ver ou adicionar um treino.</p>
+        <p className="mt-3 text-center text-xs text-neutral-500">Verde = treino · ponto âmbar = corrida. Toque num dia pra ver ou adicionar.</p>
       </section>
 
       {diaAberto && (
@@ -65,13 +79,21 @@ export function HistoricoPage() {
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-neutral-700" />
             <p className="font-display text-xl uppercase tracking-wide">{formatarDia(diaAberto)}</p>
 
-            {treinosDoDia.length > 0 && (
+            {(treinosDoDia.length > 0 || corridasDoDia.length > 0) && (
               <ul className="mt-4 flex flex-col gap-2">
                 {treinosDoDia.map((s) => (
                   <li key={s.id}>
                     <button type="button" onClick={() => nav(`/historico/${s.id}`)} className={`${cardClicavel} flex w-full items-center justify-between p-4 text-left`}>
                       <span className="font-semibold text-acento">{s.rotinaNome || "Treino"}</span>
                       <span className="text-sm text-neutral-400">ver ›</span>
+                    </button>
+                  </li>
+                ))}
+                {corridasDoDia.map((c) => (
+                  <li key={c.id}>
+                    <button type="button" onClick={() => nav(`/corrida/${c.id}`)} className={`${cardClicavel} flex w-full items-center justify-between p-4 text-left`}>
+                      <span className="font-semibold text-amber-400">Corrida — {fmtKm(c.distanciaM)} km</span>
+                      <span className="text-sm text-neutral-400">{fmtTempo(c.duracaoSeg)} · {formatarPace(c.paceSegKm)}/km ›</span>
                     </button>
                   </li>
                 ))}

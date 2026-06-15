@@ -17,9 +17,11 @@ export function chaveData(d: Date): string {
 
 export function CalendarioMes({
   diasComTreino,
+  diasComCorrida,
   onSelecionarDia,
 }: {
   diasComTreino: Set<string>;
+  diasComCorrida?: Set<string>;
   onSelecionarDia: (chave: string) => void;
 }) {
   const hoje = new Date();
@@ -57,18 +59,20 @@ export function CalendarioMes({
           if (dia === null) return <span key={i} />;
           const chave = chaveData(new Date(vista.ano, vista.mes, dia));
           const temTreino = diasComTreino.has(chave);
+          const temCorrida = diasComCorrida?.has(chave) ?? false;
           const ehHoje = chave === chaveHoje;
           return (
             <button
               key={i}
               type="button"
               onClick={() => onSelecionarDia(chave)}
-              aria-label={`${dia}${temTreino ? " — treino registrado" : ""}`}
-              className={`flex h-10 items-center justify-center rounded-lg text-sm ${
+              aria-label={`${dia}${temTreino ? " — treino" : ""}${temCorrida ? " — corrida" : ""}`}
+              className={`relative flex h-10 items-center justify-center rounded-lg text-sm ${
                 temTreino ? "bg-acento font-bold text-black" : "text-neutral-300 hover:bg-neutral-800"
               } ${ehHoje && !temTreino ? "ring-1 ring-acento/60" : ""}`}
             >
               {dia}
+              {temCorrida && <span className={`absolute bottom-1 h-1.5 w-1.5 rounded-full ${temTreino ? "bg-black/70" : "bg-amber-400"}`} aria-hidden />}
             </button>
           );
         })}

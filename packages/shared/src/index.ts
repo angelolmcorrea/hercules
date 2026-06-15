@@ -1,6 +1,9 @@
 // Tipos e DTOs compartilhados entre `api` e `web` — Hércules v1.
 // Fonte única dos contratos; evita duplicar interface entre back e front.
 
+// Corrida com GPS (fatia 5): tipos + lógica pura (haversine/pace).
+export * from "./corrida.js";
+
 // --- Healthcheck (fatia 0) ---
 export interface HealthResponse {
   status: "ok";

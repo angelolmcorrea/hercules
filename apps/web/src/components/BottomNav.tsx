@@ -4,7 +4,7 @@ const ITENS = [
   { para: "/", rotulo: "Fichas", fim: true, icone: IconeFichas },
   { para: "/exercicios", rotulo: "Explorar", fim: false, icone: IconeGrid },
   { para: "/historico", rotulo: "Histórico", fim: false, icone: IconeRelogio },
-  { para: "/medidas", rotulo: "Medidas", fim: false, icone: IconeRegua },
+  { para: "/corrida", rotulo: "Corrida", fim: false, icone: IconeTenis },
   { para: "/mais", rotulo: "Mais", fim: false, icone: IconeMais },
 ];
 
@@ -35,8 +35,8 @@ function IconeGrid() {
 function IconeRelogio() {
   return (<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>);
 }
-function IconeRegua() {
-  return (<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="2" y="8" width="20" height="8" rx="1.5" /><path d="M6 8v3M10 8v4M14 8v3M18 8v4" /></svg>);
+function IconeTenis() {
+  return (<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M2 18v-2.4c0-1 .5-1.8 1.4-2.3L8 10.7l2.4 1.9 3.3-1 6 2.4c1.3.5 2.3 1.3 2.3 2.7V18" /><path d="M2 18h20" /><path d="M8 10.7l1.2 2.1M11 9.6l1.2 2.1" /></svg>);
 }
 function IconeMais() {
   return (<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="5" cy="12" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="19" cy="12" r="1.5" /></svg>);
