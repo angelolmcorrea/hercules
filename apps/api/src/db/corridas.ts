@@ -93,8 +93,8 @@ export async function concluir(usuarioId: string, id: string, input: ConcluirCor
     const { rows } = await client.query<CorridaRow>(
       `UPDATE corridas SET status = 'concluida', concluida_em = now(),
               duracao_seg = $2, distancia_m = $3, pace_seg_km = $4, notas = COALESCE($5, notas)
-        WHERE id = $1 RETURNING ${COLS}`,
-      [id, input.duracaoSeg, distanciaM, paceSegKm, input.notas ?? null],
+        WHERE id = $1 AND usuario_id = $6 RETURNING ${COLS}`,
+      [id, input.duracaoSeg, distanciaM, paceSegKm, input.notas ?? null, usuarioId],
     );
     await client.query("COMMIT");
     return toCorrida(rows[0]!);
