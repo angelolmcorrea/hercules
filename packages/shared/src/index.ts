@@ -165,3 +165,29 @@ export interface PerfilInput {
   alturaCm?: number | null;
   objetivo?: ObjetivoTreino | null;
 }
+
+// --- Usuários / auth (multiusuário) ---
+export interface Usuario {
+  id: string;
+  usuario: string;
+  admin: boolean;
+  criadoEm: string;
+}
+export interface UsuarioAtual {
+  id: string;
+  usuario: string;
+  admin: boolean;
+}
+export interface LoginInput {
+  usuario: string;
+  senha: string;
+}
+export interface CriarUsuarioInput {
+  usuario: string;
+  senha: string;
+  admin?: boolean;
+}
+export interface TrocarSenhaInput {
+  senhaAtual: string;
+  senhaNova: string;
+}
