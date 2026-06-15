@@ -47,7 +47,8 @@ function toSerie(r: SerieRow): SerieRegistrada {
 }
 
 // Pesos da última sessão CONCLUÍDA de cada exercício (ignora aquecimento), em lote.
-async function ultimaVezVarios(exercicioIds: string[]): Promise<Map<string, number[]>> {
+// Considera só as sessões do próprio usuário.
+async function ultimaVezVarios(usuarioId: string, exercicioIds: string[]): Promise<Map<string, number[]>> {
   const mapa = new Map<string, number[]>();
   if (exercicioIds.length === 0) return mapa;
   const { rows } = await db().query<{ exercicio_id: string; peso: string | null }>(
@@ -56,12 +57,12 @@ async function ultimaVezVarios(exercicioIds: string[]): Promise<Map<string, numb
               DENSE_RANK() OVER (PARTITION BY sr.exercicio_id ORDER BY s.concluida_em DESC, s.id DESC) AS rk
        FROM series_registradas sr
        JOIN sessoes s ON s.id = sr.sessao_id
-       WHERE s.status = 'concluida' AND sr.aquecimento = false
+       WHERE s.status = 'concluida' AND s.usuario_id = $2 AND sr.aquecimento = false
          AND sr.exercicio_id = ANY($1::text[])
      ) ranked
      WHERE rk = 1
      ORDER BY exercicio_id, num_serie`,
-    [exercicioIds],
+    [exercicioIds, usuarioId],
   );
   for (const r of rows) {
     if (r.peso === null) continue;
@@ -80,14 +81,14 @@ interface SessaoRow {
   iniciada_em: Date;
 }
 
-async function montarSessao(sessaoRow: SessaoRow): Promise<SessaoExecucao> {
-  const rotina = sessaoRow.rotina_id ? await buscarComExercicios(sessaoRow.rotina_id) : null;
+async function montarSessao(usuarioId: string, sessaoRow: SessaoRow): Promise<SessaoExecucao> {
+  const rotina = sessaoRow.rotina_id ? await buscarComExercicios(usuarioId, sessaoRow.rotina_id) : null;
   const { rows: serieRows } = await db().query<SerieRow>(
     `SELECT id, rotina_exercicio_id, exercicio_id, num_serie, reps_alvo, reps, peso, rpe, aquecimento, concluida
      FROM series_registradas WHERE sessao_id = $1 ORDER BY posicao_ex, num_serie`,
     [sessaoRow.id],
   );
-  const ultima = await ultimaVezVarios([...new Set(serieRows.map((r) => r.exercicio_id))]);
+  const ultima = await ultimaVezVarios(usuarioId, [...new Set(serieRows.map((r) => r.exercicio_id))]);
   const exercicios: ExercicioSessao[] = [];
   if (rotina) {
     for (const re of rotina.exercicios) {
@@ -129,7 +130,7 @@ function exercicioSintetico(id: string, nome: string): Exercicio {
 // Detalhe de uma sessão CONCLUÍDA, montado a partir do snapshot das séries
 // (exercicio_nome/posicao_ex), não da rotina atual — fiel ao que foi feito mesmo
 // que a ficha tenha mudado ou sido apagada.
-async function montarConcluida(sessaoRow: SessaoRow): Promise<SessaoExecucao> {
+async function montarConcluida(usuarioId: string, sessaoRow: SessaoRow): Promise<SessaoExecucao> {
   const { rows } = await db().query<SerieRow & { exercicio_nome: string; posicao_ex: number }>(
     `SELECT id, rotina_exercicio_id, exercicio_id, exercicio_nome, posicao_ex, num_serie, reps_alvo, reps, peso, rpe, aquecimento, concluida
      FROM series_registradas WHERE sessao_id = $1 ORDER BY posicao_ex, num_serie`,
@@ -141,7 +142,7 @@ async function montarConcluida(sessaoRow: SessaoRow): Promise<SessaoExecucao> {
     const chave = `${r.posicao_ex}|${r.exercicio_id}`;
     let i = indicePorChave.get(chave);
     if (i === undefined) {
-      const ex = (await buscarExercicio(r.exercicio_id)) ?? exercicioSintetico(r.exercicio_id, r.exercicio_nome);
+      const ex = (await buscarExercicio(usuarioId, r.exercicio_id)) ?? exercicioSintetico(r.exercicio_id, r.exercicio_nome);
       exercicios.push({
         rotinaExercicioId: r.rotina_exercicio_id,
         exercicioId: r.exercicio_id,
@@ -165,36 +166,37 @@ async function montarConcluida(sessaoRow: SessaoRow): Promise<SessaoExecucao> {
   };
 }
 
-async function buscarSessaoRow(id: string): Promise<SessaoRow | null> {
+async function buscarSessaoRow(usuarioId: string, id: string): Promise<SessaoRow | null> {
   const { rows } = await db().query<SessaoRow>(
-    `SELECT id, rotina_id, rotina_nome, status, iniciada_em FROM sessoes WHERE id = $1`,
-    [id],
+    `SELECT id, rotina_id, rotina_nome, status, iniciada_em FROM sessoes WHERE id = $1 AND usuario_id = $2`,
+    [id, usuarioId],
   );
   return rows[0] ?? null;
 }
 
-// Inicia (ou retoma) a sessão. Single-user: descarta qualquer outra em andamento.
-export async function iniciarOuRetomar(sessaoId: string, rotinaId: string): Promise<SessaoExecucao | null> {
-  const rotina = await buscarComExercicios(rotinaId);
+// Inicia (ou retoma) a sessão. Por usuário: descarta qualquer outra em andamento dele.
+export async function iniciarOuRetomar(usuarioId: string, sessaoId: string, rotinaId: string): Promise<SessaoExecucao | null> {
+  const rotina = await buscarComExercicios(usuarioId, rotinaId);
   if (!rotina) return null;
 
   const emAndamento = await db().query<SessaoRow>(
-    `SELECT id, rotina_id, rotina_nome, status, iniciada_em FROM sessoes WHERE status = 'em_andamento'`,
+    `SELECT id, rotina_id, rotina_nome, status, iniciada_em FROM sessoes WHERE status = 'em_andamento' AND usuario_id = $1`,
+    [usuarioId],
   );
   const existenteDaRotina = emAndamento.rows.find((s) => s.rotina_id === rotinaId);
-  if (existenteDaRotina) return montarSessao(existenteDaRotina);
+  if (existenteDaRotina) return montarSessao(usuarioId, existenteDaRotina);
 
   // Pré-preenche a carga das séries novas com a última usada (ignora aquecimento);
   // sem histórico, cai no peso_alvo da ficha. Reps/RPE seguem vazios.
-  const ultima = await ultimaVezVarios([...new Set(rotina.exercicios.map((re) => re.exercicioId))]);
+  const ultima = await ultimaVezVarios(usuarioId, [...new Set(rotina.exercicios.map((re) => re.exercicioId))]);
 
   const client = await db().connect();
   try {
     await client.query("BEGIN");
-    await client.query(`DELETE FROM sessoes WHERE status = 'em_andamento'`);
+    await client.query(`DELETE FROM sessoes WHERE status = 'em_andamento' AND usuario_id = $1`, [usuarioId]);
     await client.query(
-      `INSERT INTO sessoes (id, rotina_id, rotina_nome) VALUES ($1, $2, $3)`,
-      [sessaoId, rotinaId, rotina.nome],
+      `INSERT INTO sessoes (id, usuario_id, rotina_id, rotina_nome) VALUES ($1, $2, $3, $4)`,
+      [sessaoId, usuarioId, rotinaId, rotina.nome],
     );
     for (const re of rotina.exercicios) {
       const n = re.seriesAlvo && re.seriesAlvo > 0 ? re.seriesAlvo : 3;
@@ -216,25 +218,25 @@ export async function iniciarOuRetomar(sessaoId: string, rotinaId: string): Prom
   } finally {
     client.release();
   }
-  const row = await buscarSessaoRow(sessaoId);
-  return row ? montarSessao(row) : null;
+  const row = await buscarSessaoRow(usuarioId, sessaoId);
+  return row ? montarSessao(usuarioId, row) : null;
 }
 
 // Registra um treino passado já concluído na data informada (iniciada_em = concluida_em = data).
 // Séries vêm da ficha, com peso pré-preenchido (última vez → peso_alvo) e marcadas como feitas.
 // NÃO mexe na sessão em andamento (é só um registro histórico).
-export async function criarConcluida(id: string, rotinaId: string, dataISO: string): Promise<SessaoExecucao | null> {
-  const rotina = await buscarComExercicios(rotinaId);
+export async function criarConcluida(usuarioId: string, id: string, rotinaId: string, dataISO: string): Promise<SessaoExecucao | null> {
+  const rotina = await buscarComExercicios(usuarioId, rotinaId);
   if (!rotina) return null;
-  const ultima = await ultimaVezVarios([...new Set(rotina.exercicios.map((re) => re.exercicioId))]);
+  const ultima = await ultimaVezVarios(usuarioId, [...new Set(rotina.exercicios.map((re) => re.exercicioId))]);
 
   const client = await db().connect();
   try {
     await client.query("BEGIN");
     await client.query(
-      `INSERT INTO sessoes (id, rotina_id, rotina_nome, status, iniciada_em, concluida_em)
-       VALUES ($1, $2, $3, 'concluida', $4, $4)`,
-      [id, rotinaId, rotina.nome, dataISO],
+      `INSERT INTO sessoes (id, usuario_id, rotina_id, rotina_nome, status, iniciada_em, concluida_em)
+       VALUES ($1, $2, $3, $4, 'concluida', $5, $5)`,
+      [id, usuarioId, rotinaId, rotina.nome, dataISO],
     );
     for (const re of rotina.exercicios) {
       const n = re.seriesAlvo && re.seriesAlvo > 0 ? re.seriesAlvo : 3;
@@ -256,31 +258,33 @@ export async function criarConcluida(id: string, rotinaId: string, dataISO: stri
   } finally {
     client.release();
   }
-  return buscar(id);
+  return buscar(usuarioId, id);
 }
 
-export async function removerDoHistorico(id: string): Promise<boolean> {
+export async function removerDoHistorico(usuarioId: string, id: string): Promise<boolean> {
   const { rowCount } = await db().query(
-    `DELETE FROM sessoes WHERE id = $1 AND status = 'concluida'`,
-    [id],
+    `DELETE FROM sessoes WHERE id = $1 AND usuario_id = $2 AND status = 'concluida'`,
+    [id, usuarioId],
   );
   return (rowCount ?? 0) > 0;
 }
 
-export async function buscarAtiva(): Promise<SessaoExecucao | null> {
+export async function buscarAtiva(usuarioId: string): Promise<SessaoExecucao | null> {
   const { rows } = await db().query<SessaoRow>(
-    `SELECT id, rotina_id, rotina_nome, status, iniciada_em FROM sessoes WHERE status = 'em_andamento' ORDER BY iniciada_em DESC LIMIT 1`,
+    `SELECT id, rotina_id, rotina_nome, status, iniciada_em FROM sessoes WHERE status = 'em_andamento' AND usuario_id = $1 ORDER BY iniciada_em DESC LIMIT 1`,
+    [usuarioId],
   );
-  return rows[0] ? montarSessao(rows[0]) : null;
+  return rows[0] ? montarSessao(usuarioId, rows[0]) : null;
 }
 
-export async function buscar(id: string): Promise<SessaoExecucao | null> {
-  const row = await buscarSessaoRow(id);
+export async function buscar(usuarioId: string, id: string): Promise<SessaoExecucao | null> {
+  const row = await buscarSessaoRow(usuarioId, id);
   if (!row) return null;
-  return row.status === "concluida" ? montarConcluida(row) : montarSessao(row);
+  return row.status === "concluida" ? montarConcluida(usuarioId, row) : montarSessao(usuarioId, row);
 }
 
 export async function atualizarSerie(
+  usuarioId: string,
   serieId: string,
   patch: { peso?: number | null; reps?: number | null; rpe?: number | null; aquecimento?: boolean; concluida?: boolean },
 ): Promise<boolean> {
@@ -296,12 +300,19 @@ export async function atualizarSerie(
     }
   }
   if (sets.length === 0) return true;
+  // Posse herdada da sessão pai (series_registradas não tem usuario_id próprio):
+  // só atualiza se a sessão for do usuário.
   valores.push(serieId);
+  const serieParam = valores.length;
+  valores.push(usuarioId);
+  const usuarioParam = valores.length;
   const { rowCount } = await db().query(
-    `UPDATE series_registradas SET ${sets.join(", ")} WHERE id = $${valores.length}`,
+    `UPDATE series_registradas sr SET ${sets.join(", ")}
+      WHERE sr.id = $${serieParam}
+        AND EXISTS (SELECT 1 FROM sessoes s WHERE s.id = sr.sessao_id AND s.usuario_id = $${usuarioParam})`,
     valores,
   );
-  if (patch.peso !== undefined) await sincronizarPesoAlvo(serieId);
+  if ((rowCount ?? 0) > 0 && patch.peso !== undefined) await sincronizarPesoAlvo(usuarioId, serieId);
   return (rowCount ?? 0) > 0;
 }
 
@@ -309,7 +320,7 @@ export async function atualizarSerie(
 // de trabalho registrado (ignora aquecimento e séries sem peso). Só vale pro treino
 // EM ANDAMENTO — editar um treino antigo no histórico não mexe no alvo atual da ficha.
 // Séries avulsas (sem rotina_exercicio_id) ou sessão só com peso null não alteram nada.
-async function sincronizarPesoAlvo(serieId: string): Promise<void> {
+async function sincronizarPesoAlvo(usuarioId: string, serieId: string): Promise<void> {
   await db().query(
     `UPDATE rotina_exercicios re
         SET peso_alvo = sub.max_peso
@@ -319,21 +330,22 @@ async function sincronizarPesoAlvo(serieId: string): Promise<void> {
            JOIN sessoes s ON s.id = sr.sessao_id
           WHERE sr.sessao_id = (SELECT sessao_id FROM series_registradas WHERE id = $1)
             AND s.status = 'em_andamento'
+            AND s.usuario_id = $2
             AND sr.rotina_exercicio_id = (SELECT rotina_exercicio_id FROM series_registradas WHERE id = $1)
             AND sr.aquecimento = false AND sr.peso IS NOT NULL
           GROUP BY sr.rotina_exercicio_id
        ) sub
       WHERE re.id = sub.rotina_exercicio_id`,
-    [serieId],
+    [serieId, usuarioId],
   );
 }
 
-export async function concluir(sessaoId: string): Promise<ResumoTreino | null> {
+export async function concluir(usuarioId: string, sessaoId: string): Promise<ResumoTreino | null> {
   const { rows } = await db().query<{ duracao_seg: number }>(
     `UPDATE sessoes SET status = 'concluida', concluida_em = now()
-      WHERE id = $1 AND status = 'em_andamento'
+      WHERE id = $1 AND usuario_id = $2 AND status = 'em_andamento'
       RETURNING EXTRACT(EPOCH FROM (concluida_em - iniciada_em))::int AS duracao_seg`,
-    [sessaoId],
+    [sessaoId, usuarioId],
   );
   if (rows.length === 0) return null;
   const { rows: agg } = await db().query<{ series: string; volume: string | null }>(
@@ -349,21 +361,21 @@ export async function concluir(sessaoId: string): Promise<ResumoTreino | null> {
   };
 }
 
-export async function descartar(sessaoId: string): Promise<boolean> {
+export async function descartar(usuarioId: string, sessaoId: string): Promise<boolean> {
   const { rowCount } = await db().query(
-    `DELETE FROM sessoes WHERE id = $1 AND status = 'em_andamento'`,
-    [sessaoId],
+    `DELETE FROM sessoes WHERE id = $1 AND usuario_id = $2 AND status = 'em_andamento'`,
+    [sessaoId, usuarioId],
   );
   return (rowCount ?? 0) > 0;
 }
 
-export async function historicoExercicio(exercicioId: string): Promise<HistoricoSessao[]> {
+export async function historicoExercicio(usuarioId: string, exercicioId: string): Promise<HistoricoSessao[]> {
   const { rows } = await db().query<{ sessao_id: string; concluida_em: Date; peso: string | null; num_serie: number }>(
     `SELECT s.id AS sessao_id, s.concluida_em, sr.peso, sr.num_serie
      FROM sessoes s JOIN series_registradas sr ON sr.sessao_id = s.id
-     WHERE s.status = 'concluida' AND sr.exercicio_id = $1 AND sr.aquecimento = false
+     WHERE s.status = 'concluida' AND s.usuario_id = $2 AND sr.exercicio_id = $1 AND sr.aquecimento = false
      ORDER BY s.concluida_em DESC, sr.num_serie`,
-    [exercicioId],
+    [exercicioId, usuarioId],
   );
   const porSessao = new Map<string, HistoricoSessao>();
   for (const r of rows) {
@@ -374,9 +386,10 @@ export async function historicoExercicio(exercicioId: string): Promise<Historico
   return [...porSessao.values()];
 }
 
-export async function listarConcluidas(): Promise<SessaoConcluida[]> {
+export async function listarConcluidas(usuarioId: string): Promise<SessaoConcluida[]> {
   const { rows } = await db().query<{ id: string; rotina_id: string | null; rotina_nome: string; concluida_em: Date }>(
-    `SELECT id, rotina_id, rotina_nome, concluida_em FROM sessoes WHERE status = 'concluida' ORDER BY concluida_em DESC`,
+    `SELECT id, rotina_id, rotina_nome, concluida_em FROM sessoes WHERE status = 'concluida' AND usuario_id = $1 ORDER BY concluida_em DESC`,
+    [usuarioId],
   );
   return rows.map((r) => ({ id: r.id, rotinaId: r.rotina_id, rotinaNome: r.rotina_nome, concluidaEm: r.concluida_em.toISOString() }));
 }

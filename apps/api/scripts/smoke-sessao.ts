@@ -8,68 +8,74 @@ await app.ready();
 let falhas = 0;
 function check(n: string, ok: boolean, extra?: unknown): void { console.log(`${ok ? "OK   " : "FALHA"} ${n}`, extra ?? ""); if (!ok) falhas++; }
 
+async function login(): Promise<string> {
+  const r = await app.inject({ method: "POST", url: "/api/v1/login", payload: { usuario: "angelo", senha: "142536" } });
+  return String(r.headers["set-cookie"]).split(";")[0]!;
+}
+const cookie = await login();
+
 const t = Date.now();
 const rid = `smk_rot_${t}`, reid = `smk_re_${t}`, sid = `smk_ses_${t}`;
-const cat = (await app.inject({ method: "GET", url: "/api/v1/exercicios" })).json() as Array<{ id: string }>;
+const cat = (await app.inject({ method: "GET", url: "/api/v1/exercicios", headers: { cookie } })).json() as Array<{ id: string }>;
 const exId = cat[0]!.id;
 
-await app.inject({ method: "POST", url: "/api/v1/rotinas", payload: { id: rid, nome: "Smoke Sessão" } });
-await app.inject({ method: "POST", url: `/api/v1/rotinas/${rid}/exercicios`, payload: { id: reid, exercicioId: exId, seriesAlvo: 3, repsAlvo: "10", posicao: 0 } });
+await app.inject({ method: "POST", url: "/api/v1/rotinas", headers: { cookie }, payload: { id: rid, nome: "Smoke Sessão" } });
+await app.inject({ method: "POST", url: `/api/v1/rotinas/${rid}/exercicios`, headers: { cookie }, payload: { id: reid, exercicioId: exId, seriesAlvo: 3, repsAlvo: "10", posicao: 0 } });
 
-const ini = await app.inject({ method: "POST", url: "/api/v1/sessoes", payload: { id: sid, rotinaId: rid } });
+const ini = await app.inject({ method: "POST", url: "/api/v1/sessoes", headers: { cookie }, payload: { id: sid, rotinaId: rid } });
 check("iniciar sessão => 201", ini.statusCode === 201, ini.statusCode);
 const sess = ini.json() as { id: string; exercicios: Array<{ series: Array<{ id: string; numSerie: number }> }> };
 check("gerou 1 exercício", sess.exercicios.length === 1, sess.exercicios.length);
 check("gerou 3 séries (series_alvo)", sess.exercicios[0]?.series.length === 3, sess.exercicios[0]?.series.length);
 
 const s1 = sess.exercicios[0]!.series[0]!;
-const pat = await app.inject({ method: "PATCH", url: `/api/v1/series/${s1.id}`, payload: { peso: 50, reps: 10, rpe: 8, concluida: true } });
+const pat = await app.inject({ method: "PATCH", url: `/api/v1/series/${s1.id}`, headers: { cookie }, payload: { peso: 50, reps: 10, rpe: 8, concluida: true } });
 check("registrar série => 204", pat.statusCode === 204, pat.statusCode);
 
 // Parte B: registrar o peso atualiza o peso_alvo (top set) da ficha.
-const rotDet = (await app.inject({ method: "GET", url: `/api/v1/rotinas/${rid}` })).json() as { exercicios: Array<{ pesoAlvo: number | null }> };
+const rotDet = (await app.inject({ method: "GET", url: `/api/v1/rotinas/${rid}`, headers: { cookie } })).json() as { exercicios: Array<{ pesoAlvo: number | null }> };
 check("peso_alvo da ficha virou 50 (top set)", rotDet.exercicios[0]?.pesoAlvo === 50, rotDet.exercicios[0]?.pesoAlvo);
 
-const re = await app.inject({ method: "POST", url: "/api/v1/sessoes", payload: { id: `outro_${t}`, rotinaId: rid } });
+const re = await app.inject({ method: "POST", url: "/api/v1/sessoes", headers: { cookie }, payload: { id: `outro_${t}`, rotinaId: rid } });
 const reJson = re.json() as { id: string; exercicios: Array<{ series: Array<{ peso: number | null }> }> };
 check("retomar => mesma sessão", reJson.id === sid, reJson.id);
 check("peso persistido", reJson.exercicios[0]?.series[0]?.peso === 50);
 
-const conc = await app.inject({ method: "POST", url: `/api/v1/sessoes/${sid}/concluir` });
+const conc = await app.inject({ method: "POST", url: `/api/v1/sessoes/${sid}/concluir`, headers: { cookie } });
 check("concluir => 200", conc.statusCode === 200, conc.statusCode);
 const resumo = conc.json() as { duracaoSeg: number; seriesConcluidas: number; volumeKg: number };
 check("resumo traz 1 série concluída + volume 500 (50×10)", resumo.seriesConcluidas === 1 && resumo.volumeKg === 500, resumo);
 
-const hist = await app.inject({ method: "GET", url: `/api/v1/exercicios/${exId}/historico` });
+const hist = await app.inject({ method: "GET", url: `/api/v1/exercicios/${exId}/historico`, headers: { cookie } });
 const histJson = hist.json() as Array<{ pesos: number[] }>;
 check("histórico traz a sessão", histJson.some((h) => h.pesos.includes(50)));
 
 const sid2 = `smk_ses2_${t}`;
-const ini2 = await app.inject({ method: "POST", url: "/api/v1/sessoes", payload: { id: sid2, rotinaId: rid } });
+const ini2 = await app.inject({ method: "POST", url: "/api/v1/sessoes", headers: { cookie }, payload: { id: sid2, rotinaId: rid } });
 const sess2 = ini2.json() as { exercicios: Array<{ ultimaVez: number[]; series: Array<{ peso: number | null }> }> };
 check("nova sessão tem 'última vez' com 50", sess2.exercicios[0]?.ultimaVez.includes(50) === true);
 check("Parte A: nova sessão pré-preenche a carga (peso=50)", sess2.exercicios[0]?.series[0]?.peso === 50, sess2.exercicios[0]?.series[0]?.peso);
 
-const lista = await app.inject({ method: "GET", url: "/api/v1/sessoes" });
+const lista = await app.inject({ method: "GET", url: "/api/v1/sessoes", headers: { cookie } });
 check("listar concluídas => 200 com 1+", lista.statusCode === 200 && (lista.json() as unknown[]).length >= 1);
 
 // Histórico: registrar treino passado, conferir detalhe por snapshot, remover.
 const hid = `smk_hist_${t}`;
 const dataPassada = "2026-01-15T12:00:00.000Z";
-const cri = await app.inject({ method: "POST", url: "/api/v1/sessoes/historico", payload: { id: hid, rotinaId: rid, data: dataPassada } });
+const cri = await app.inject({ method: "POST", url: "/api/v1/sessoes/historico", headers: { cookie }, payload: { id: hid, rotinaId: rid, data: dataPassada } });
 check("criar treino no histórico => 201", cri.statusCode === 201, cri.statusCode);
-const det = await app.inject({ method: "GET", url: `/api/v1/sessoes/${hid}` });
+const det = await app.inject({ method: "GET", url: `/api/v1/sessoes/${hid}`, headers: { cookie } });
 const detJson = det.json() as { status: string; iniciadaEm: string; exercicios: Array<{ exercicio: { nome: string }; series: Array<{ concluida: boolean }> }> };
 check("detalhe traz status concluida + data passada", detJson.status === "concluida" && detJson.iniciadaEm === dataPassada, detJson.iniciadaEm);
 check("detalhe (snapshot) traz o exercício e séries", (detJson.exercicios[0]?.series.length ?? 0) === 3 && detJson.exercicios[0]?.series[0]?.concluida === true);
-const naLista = (await app.inject({ method: "GET", url: "/api/v1/sessoes" })).json() as Array<{ id: string }>;
+const naLista = (await app.inject({ method: "GET", url: "/api/v1/sessoes", headers: { cookie } })).json() as Array<{ id: string }>;
 check("treino histórico aparece na lista", naLista.some((s) => s.id === hid));
-const rem = await app.inject({ method: "DELETE", url: `/api/v1/sessoes/${hid}/historico` });
+const rem = await app.inject({ method: "DELETE", url: `/api/v1/sessoes/${hid}/historico`, headers: { cookie } });
 check("remover do histórico => 204", rem.statusCode === 204, rem.statusCode);
-const semHist = (await app.inject({ method: "GET", url: "/api/v1/sessoes" })).json() as Array<{ id: string }>;
+const semHist = (await app.inject({ method: "GET", url: "/api/v1/sessoes", headers: { cookie } })).json() as Array<{ id: string }>;
 check("treino sumiu da lista após remover", !semHist.some((s) => s.id === hid));
 
-await app.inject({ method: "DELETE", url: `/api/v1/sessoes/${sid2}` });
+await app.inject({ method: "DELETE", url: `/api/v1/sessoes/${sid2}`, headers: { cookie } });
 await pool!.query("DELETE FROM sessoes WHERE id IN ($1,$2)", [sid, sid2]);
 await pool!.query("DELETE FROM rotinas WHERE id = $1", [rid]);
 

@@ -1,24 +1,29 @@
-import { createHash } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import type { FastifyRequest } from "fastify";
-import { config, isProd } from "../config.js";
+import type { UsuarioAtual } from "@hercules/shared";
+import { isProd } from "../config.js";
+import * as usuariosDb from "../db/usuarios.js";
 
-// Auth single-user (item 4): senha única no `.env` (APP_SENHA). Sem store de
-// sessão — o cookie carrega um token determinístico derivado da senha, validado
-// a cada request. Cookie de longa duração mantém o PWA logado entre aberturas
-// (resolve o re-pedir senha do Basic Auth no iOS).
-export const COOKIE_NOME = "hercules_auth";
+export const COOKIE_NOME = "hercules_sessao";
+const TTL_MS = 90 * 24 * 60 * 60 * 1000; // 90 dias
 
-export function tokenEsperado(): string {
-  return createHash("sha256").update("hercules:" + config.appSenha).digest("hex");
+export function gerarToken(): string {
+  return randomBytes(32).toString("base64url");
 }
-
-export function cookieAuth(): string {
-  const p = [`${COOKIE_NOME}=${tokenEsperado()}`, "Path=/", "HttpOnly", "SameSite=Lax", "Max-Age=31536000"];
+export function expiraEm(): Date {
+  return new Date(Date.now() + TTL_MS);
+}
+export function cookieSessao(token: string): string {
+  const p = [`${COOKIE_NOME}=${token}`, "Path=/", "HttpOnly", "SameSite=Lax", `Max-Age=${Math.floor(TTL_MS / 1000)}`];
   if (isProd) p.push("Secure");
   return p.join("; ");
 }
-
-function lerCookie(header: string | undefined, nome: string): string | null {
+export function cookieLimpo(): string {
+  const p = [`${COOKIE_NOME}=`, "Path=/", "HttpOnly", "SameSite=Lax", "Max-Age=0"];
+  if (isProd) p.push("Secure");
+  return p.join("; ");
+}
+export function lerCookie(header: string | undefined, nome: string): string | null {
   if (!header) return null;
   for (const par of header.split(";")) {
     const i = par.indexOf("=");
@@ -26,15 +31,15 @@ function lerCookie(header: string | undefined, nome: string): string | null {
   }
   return null;
 }
-
-// Sem senha configurada (dev) => libera tudo. Com senha => exige cookie válido.
-export function autenticado(req: FastifyRequest): boolean {
-  if (!config.appSenha) return true;
-  return lerCookie(req.headers.cookie, COOKIE_NOME) === tokenEsperado();
+export async function resolverUsuario(req: FastifyRequest): Promise<UsuarioAtual | null> {
+  const token = lerCookie(req.headers.cookie, COOKIE_NOME);
+  if (!token) return null;
+  const sessao = await usuariosDb.buscarSessao(token);
+  if (!sessao) return null;
+  const u = await usuariosDb.buscarPorId(sessao.usuarioId);
+  if (!u) return null;
+  return { id: u.id, usuario: u.usuario, admin: u.admin };
 }
-
-// IP real do cliente atrás do Caddy: a última entrada do X-Forwarded-For é a que
-// o Caddy adiciona (não falsificável pelo cliente); fallback pro req.ip.
 export function clientIp(req: FastifyRequest): string {
   const xff = req.headers["x-forwarded-for"];
   if (typeof xff === "string" && xff.length > 0) {

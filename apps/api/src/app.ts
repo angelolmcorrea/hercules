@@ -11,8 +11,10 @@ import { sessoesRoutes } from "./routes/sessoes.js";
 import { corridasRoutes } from "./routes/corridas.js";
 import { descansoRoutes } from "./routes/rest.js";
 import { perfilRoutes } from "./routes/perfil.js";
+import { usuariosRoutes } from "./routes/usuarios.js";
 import { authRoutes } from "./routes/auth.js";
-import { autenticado } from "./lib/auth.js";
+import { resolverUsuario } from "./lib/auth.js";
+import "./types.js";
 
 export function buildApp(): FastifyInstance {
   const app = Fastify({
@@ -23,12 +25,15 @@ export function buildApp(): FastifyInstance {
 
   app.register(cors, { origin: config.corsOrigin, credentials: true });
 
-  // Auth single-user por cookie (item 4): libera SPA/assets/mídia, login e health.
+  // Auth por sessão (multiusuário): libera SPA/assets/mídia, login e check.
   app.addHook("onRequest", async (req, reply) => {
     if (req.method === "OPTIONS") return;
     const url = req.url.split("?")[0]!;
-    if (!url.startsWith("/api/") || url === "/api/v1/login" || url === "/api/v1/auth/check") return;
-    if (!autenticado(req)) return reply.code(401).send({ error: "não autenticado" });
+    const aberto = !url.startsWith("/api/") || url === "/api/v1/login" || url === "/api/v1/auth/check";
+    const usuario = await resolverUsuario(req);
+    if (usuario) req.usuario = usuario;
+    if (aberto) return;
+    if (!usuario) return reply.code(401).send({ error: "não autenticado" });
   });
 
   app.register(authRoutes);
@@ -40,6 +45,7 @@ export function buildApp(): FastifyInstance {
   app.register(corridasRoutes);
   app.register(descansoRoutes);
   app.register(perfilRoutes);
+  app.register(usuariosRoutes);
 
   // Fotos de demonstração dos exercícios (catálogo seedado; entra na fatia 1).
   if (config.mediaExerciciosDir) {

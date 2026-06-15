@@ -4,12 +4,12 @@ import * as exerciciosDb from "../db/exercicios.js";
 export async function exerciciosRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/v1/exercicios", async (req) => {
     const q = (req.query as { q?: string }).q?.trim();
-    return exerciciosDb.listar(q || undefined);
+    return exerciciosDb.listar(req.usuario!.id, q || undefined);
   });
 
   app.get("/api/v1/exercicios/:id", async (req, reply) => {
     const { id } = req.params as { id: string };
-    const ex = await exerciciosDb.buscarPorId(id);
+    const ex = await exerciciosDb.buscarPorId(req.usuario!.id, id);
     if (!ex) return reply.code(404).send({ error: "exercício não encontrado" });
     return ex;
   });
@@ -17,7 +17,7 @@ export async function exerciciosRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/v1/exercicios", async (req, reply) => {
     const body = req.body as Partial<import("@hercules/shared").ExercicioInput>;
     if (!body?.id || !body.nome?.trim()) return reply.code(400).send({ error: "id e nome são obrigatórios" });
-    const ex = await exerciciosDb.criarProprio({
+    const ex = await exerciciosDb.criarProprio(req.usuario!.id, {
       id: body.id,
       nome: body.nome.trim(),
       grupoMuscular: body.grupoMuscular ?? null,

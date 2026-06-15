@@ -1,3 +1,4 @@
+import { ulid } from "ulid";
 import type { Perfil, PerfilInput } from "@hercules/shared";
 import { pool } from "./pool.js";
 
@@ -23,21 +24,24 @@ function toPerfil(r: PerfilRow | undefined): Perfil {
   };
 }
 
-export async function buscar(): Promise<Perfil> {
+export async function buscar(usuarioId: string): Promise<Perfil> {
   const { rows } = await db().query<PerfilRow>(
-    `SELECT peso_kg, altura_cm, objetivo, atualizado_em FROM perfil WHERE id = 'unico'`,
+    `SELECT peso_kg, altura_cm, objetivo, atualizado_em FROM perfil WHERE usuario_id = $1`,
+    [usuarioId],
   );
   return toPerfil(rows[0]);
 }
 
-export async function salvar(input: PerfilInput): Promise<Perfil> {
+// Upsert por usuario_id (há UNIQUE em usuario_id). Como perfil.id perdeu o default,
+// geramos um ULID no INSERT; no conflito (linha já existe) só atualizamos os campos.
+export async function salvar(usuarioId: string, input: PerfilInput): Promise<Perfil> {
   await db().query(
-    `INSERT INTO perfil (id, peso_kg, altura_cm, objetivo, atualizado_em)
-     VALUES ('unico', $1, $2, $3, now())
-     ON CONFLICT (id) DO UPDATE
+    `INSERT INTO perfil (id, usuario_id, peso_kg, altura_cm, objetivo, atualizado_em)
+     VALUES ($1, $2, $3, $4, $5, now())
+     ON CONFLICT (usuario_id) DO UPDATE
        SET peso_kg = EXCLUDED.peso_kg, altura_cm = EXCLUDED.altura_cm,
            objetivo = EXCLUDED.objetivo, atualizado_em = now()`,
-    [input.pesoKg ?? null, input.alturaCm ?? null, input.objetivo ?? null],
+    [ulid(), usuarioId, input.pesoKg ?? null, input.alturaCm ?? null, input.objetivo ?? null],
   );
-  return buscar();
+  return buscar(usuarioId);
 }

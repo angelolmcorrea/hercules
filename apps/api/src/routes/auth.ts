@@ -1,12 +1,13 @@
 import type { FastifyInstance } from "fastify";
-import { config } from "../config.js";
-import { autenticado, clientIp, cookieAuth } from "../lib/auth.js";
+import type { LoginInput, TrocarSenhaInput } from "@hercules/shared";
+import { clientIp, cookieLimpo, cookieSessao, COOKIE_NOME, expiraEm, gerarToken, lerCookie } from "../lib/auth.js";
+import { hashSenha, verificarSenha } from "../lib/senha.js";
 import { checarLimite, registrarFalha, registrarSucesso } from "../lib/rate-limit.js";
+import * as usuariosDb from "../db/usuarios.js";
 
 export async function authRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/v1/login", async (req, reply) => {
-    const body = (req.body ?? {}) as { senha?: string };
-    if (!config.appSenha) return reply.code(204).send(); // sem senha => login desnecessário
+    const body = (req.body ?? {}) as Partial<LoginInput>;
     const ip = clientIp(req);
     const agora = Date.now();
     const lim = checarLimite(ip, agora);
@@ -14,16 +15,43 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
       reply.header("retry-after", String(lim.esperaSeg ?? 60));
       return reply.code(429).send({ error: "muitas tentativas; tente novamente em alguns minutos" });
     }
-    if (!body.senha || body.senha !== config.appSenha) {
+    const u = body.usuario ? await usuariosDb.buscarPorUsuario(body.usuario) : null;
+    if (!u || !body.senha || !verificarSenha(body.senha, u.senha_hash)) {
       registrarFalha(ip, agora);
-      return reply.code(401).send({ error: "senha incorreta" });
+      return reply.code(401).send({ error: "usuário ou senha incorretos" });
     }
     registrarSucesso(ip);
-    reply.header("set-cookie", cookieAuth());
+    const token = gerarToken();
+    await usuariosDb.criarSessao(token, u.id, expiraEm());
+    reply.header("set-cookie", cookieSessao(token));
+    return reply.code(204).send();
+  });
+
+  app.post("/api/v1/logout", async (req, reply) => {
+    const token = lerCookie(req.headers.cookie, COOKIE_NOME);
+    if (token) await usuariosDb.apagarSessao(token);
+    reply.header("set-cookie", cookieLimpo());
     return reply.code(204).send();
   });
 
   app.get("/api/v1/auth/check", async (req, reply) => {
-    return reply.code(autenticado(req) ? 204 : 401).send();
+    if (!req.usuario) return reply.code(401).send();
+    return { usuario: req.usuario.usuario, admin: req.usuario.admin };
+  });
+
+  app.post("/api/v1/conta/senha", async (req, reply) => {
+    if (!req.usuario) return reply.code(401).send();
+    const body = (req.body ?? {}) as Partial<TrocarSenhaInput>;
+    const u = await usuariosDb.buscarPorId(req.usuario.id);
+    if (!u || !body.senhaAtual || !verificarSenha(body.senhaAtual, u.senha_hash)) {
+      return reply.code(401).send({ error: "senha atual incorreta" });
+    }
+    if (!body.senhaNova || body.senhaNova.length < 4) {
+      return reply.code(422).send({ error: "senha nova muito curta (mín. 4)" });
+    }
+    await usuariosDb.definirSenha(u.id, hashSenha(body.senhaNova));
+    await usuariosDb.apagarSessoesDoUsuario(u.id);
+    reply.header("set-cookie", cookieLimpo());
+    return reply.code(204).send();
   });
 }
