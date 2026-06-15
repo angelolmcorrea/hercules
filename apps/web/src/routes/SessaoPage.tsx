@@ -28,6 +28,26 @@ function hms(seg: number): string {
   return h > 0 ? `${h}:${m}:${s}` : `${Math.floor(seg / 60)}:${s}`;
 }
 
+// Descanso persistido (id + instante de fim absoluto). Sobrevive a reload da página
+// — no iOS o app em segundo plano pode ser descartado e recarregado; sem isso o
+// timer some, embora o aviso por push (agendado no servidor) ainda dispare.
+type Descanso = { id: string; fimEm: number };
+const CHAVE_DESCANSO = "hercules.descanso";
+function salvarDescanso(d: Descanso): void {
+  try { localStorage.setItem(CHAVE_DESCANSO, JSON.stringify(d)); } catch { /* quota/privado: ignora */ }
+}
+function carregarDescanso(): Descanso | null {
+  try {
+    const raw = localStorage.getItem(CHAVE_DESCANSO);
+    if (!raw) return null;
+    const d = JSON.parse(raw) as Partial<Descanso>;
+    return typeof d.id === "string" && typeof d.fimEm === "number" ? { id: d.id, fimEm: d.fimEm } : null;
+  } catch { return null; }
+}
+function limparDescanso(): void {
+  try { localStorage.removeItem(CHAVE_DESCANSO); } catch { /* ignora */ }
+}
+
 function SerieRow({ s, enfileirar, onConcluir }: { s: SerieRegistrada; enfileirar: (id: string, p: SeriePatch) => void; onConcluir: () => void }) {
   const [reps, setReps] = useState(s.reps?.toString() ?? "");
   const [peso, setPeso] = useState(s.peso?.toString() ?? "");
@@ -60,12 +80,19 @@ export function SessaoPage() {
   const nav = useNavigate();
   const [idx, setIdx] = useState(0);
   const [erro, setErro] = useState<string | null>(null);
-  const [descanso, setDescanso] = useState<{ id: string; segundos: number } | null>(null);
+  const [descanso, setDescanso] = useState<Descanso | null>(null);
   const [resumo, setResumo] = useState<ResumoTreino | null>(null);
   const { data: sessao, isLoading } = useQuery({ queryKey: ["sessao", id], queryFn: () => buscarSessao(id), staleTime: Infinity });
   const [agora, setAgora] = useState(() => Date.now());
   useEffect(() => { const t = setInterval(() => setAgora(Date.now()), 1000); return () => clearInterval(t); }, []);
   const [descansoEx, setDescansoEx] = useState<Record<string, number>>({});
+
+  // Restaura um descanso em andamento após reload (página descartada em segundo plano).
+  useEffect(() => {
+    const d = carregarDescanso();
+    if (d && d.fimEm > Date.now()) setDescanso(d);
+    else limparDescanso();
+  }, []);
 
   const fila = useFilaSalvamento({
     registrarSerie,
@@ -78,18 +105,26 @@ export function SessaoPage() {
     if (!seg || seg <= 0) return;
     destravarAudio();
     const d = novoId();
-    setDescanso({ id: d, segundos: seg });
+    const novo: Descanso = { id: d, fimEm: Date.now() + seg * 1000 };
+    setDescanso(novo);
+    salvarDescanso(novo);
     void agendarDescanso(d, seg, "Descanso acabou", `Próxima série — ${nome}`).catch(() => {});
   }
   function fimDescanso() {
     setDescanso((d) => { if (d) void cancelarDescanso(d.id).catch(() => {}); return null; });
+    limparDescanso();
   }
+  // ±15s: move o instante de fim (soma/subtrai ao RESTANTE, não reinicia) e re-agenda
+  // o push pro novo restante, mantendo timer e aviso em sincronia.
   function ajustarDescanso(delta: number) {
     setDescanso((d) => {
       if (!d) return d;
-      const n = Math.max(5, d.segundos + delta);
-      void agendarDescanso(d.id, n, "Descanso acabou", "Próxima série").catch(() => {});
-      return { ...d, segundos: n };
+      const fimEm = Math.max(Date.now() + 5000, d.fimEm + delta * 1000);
+      const restante = Math.max(1, Math.round((fimEm - Date.now()) / 1000));
+      void agendarDescanso(d.id, restante, "Descanso acabou", "Próxima série").catch(() => {});
+      const novo: Descanso = { ...d, fimEm };
+      salvarDescanso(novo);
+      return novo;
     });
   }
 
@@ -158,7 +193,7 @@ export function SessaoPage() {
       <div className={`mx-5 mt-4 rounded-lg px-3 py-1.5 text-center text-xs ${fila.status === "pendente" ? "bg-amber-950 text-amber-300" : "bg-neutral-900 text-neutral-500"}`}>{statusTxt}</div>
       {erro && <div className="mx-5 mt-2 rounded-lg bg-red-500/15 px-3 py-2 text-center text-sm text-red-300">{erro}</div>}
 
-      {descanso && <TimerDescanso segundos={descanso.segundos} onFim={fimDescanso} onPular={fimDescanso} onAjustar={ajustarDescanso} />}
+      {descanso && <TimerDescanso fimEm={descanso.fimEm} onFim={fimDescanso} onPular={fimDescanso} onAjustar={ajustarDescanso} />}
 
       {resumo && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-6">

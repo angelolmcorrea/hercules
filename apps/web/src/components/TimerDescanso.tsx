@@ -3,32 +3,29 @@ import { bipe } from "../lib/audio.ts";
 import { restanteSeg } from "../lib/timer.ts";
 
 export function TimerDescanso({
-  segundos,
+  fimEm,
   onFim,
   onPular,
   onAjustar,
 }: {
-  segundos: number;
+  fimEm: number;
   onFim: () => void;
   onPular: () => void;
   onAjustar: (delta: number) => void;
 }) {
-  const [restante, setRestante] = useState(segundos);
+  const [restante, setRestante] = useState(() => restanteSeg(fimEm, Date.now()));
   const fimRef = useRef(onFim);
   fimRef.current = onFim;
-  const fimEmRef = useRef(0);
   const dispararamRef = useRef(false);
 
   useEffect(() => {
-    // Instante de fim absoluto: derivar daqui (em vez de decrementar um contador)
-    // mantém a contagem correta mesmo se o app for pro segundo plano — no iOS o
-    // setInterval é suspenso e um contador congelaria. Ao voltar, recalcula do relógio.
-    fimEmRef.current = Date.now() + segundos * 1000;
+    // O restante deriva de um instante de fim ABSOLUTO (fimEm), não de um contador:
+    // sobrevive ao app ir pro segundo plano (no iOS o setInterval é suspenso e um
+    // contador congelaria) e ao ±15s (que move o fimEm, somando ao restante).
     dispararamRef.current = false;
-    setRestante(segundos);
 
     function tick(): void {
-      const r = restanteSeg(fimEmRef.current, Date.now());
+      const r = restanteSeg(fimEm, Date.now());
       setRestante(r);
       if (r <= 0 && !dispararamRef.current) {
         dispararamRef.current = true;
@@ -38,6 +35,7 @@ export function TimerDescanso({
       }
     }
 
+    tick(); // recalcula já ao montar/ajustar (não espera o primeiro intervalo)
     const iv = setInterval(tick, 500);
     // Ao voltar do segundo plano, recalcula na hora (não espera o próximo tick).
     const aoVisivel = (): void => { if (!document.hidden) tick(); };
@@ -46,7 +44,7 @@ export function TimerDescanso({
       clearInterval(iv);
       document.removeEventListener("visibilitychange", aoVisivel);
     };
-  }, [segundos]);
+  }, [fimEm]);
 
   const mm = Math.floor(restante / 60);
   const ss = (restante % 60).toString().padStart(2, "0");
