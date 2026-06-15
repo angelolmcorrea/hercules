@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ativarNotificacoes, desativarNotificacoes, estaInscrito } from "../features/push/push.ts";
 import { BottomNav } from "../components/BottomNav.tsx";
+import { useAuth } from "../features/auth/useAuth.ts";
 import { tela, card, cardClicavel, btnPrimario, tituloPagina } from "../lib/ui.ts";
 
 export function MaisPage() {
+  const admin = useAuth((s) => s.admin);
   const [notif, setNotif] = useState<boolean | null>(null);
   const [notifMsg, setNotifMsg] = useState("");
 
@@ -77,6 +79,18 @@ export function MaisPage() {
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 text-neutral-600" aria-hidden><path d="m9 18 6-6-6-6" /></svg>
         </Link>
       </section>
+
+      {admin && (
+        <section className="px-5 pt-4">
+          <Link to="/usuarios" className={`${cardClicavel} flex items-center justify-between p-5`}>
+            <div>
+              <h2 className="font-bold">Usuários</h2>
+              <p className="text-sm text-neutral-400">Gerenciar acessos e permissões</p>
+            </div>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 text-neutral-600" aria-hidden><path d="m9 18 6-6-6-6" /></svg>
+          </Link>
+        </section>
+      )}
 
       <section className="px-5 pt-4 pb-24">
         <p className="text-sm text-neutral-500">Hércules — app pessoal de treino.</p>
