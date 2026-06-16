@@ -9,6 +9,7 @@ import type {
   SessaoExecucao,
   StatusSessao,
 } from "@hercules/shared";
+import { montarSeriesDaFicha } from "@hercules/shared";
 import { pool } from "./pool.js";
 import { buscarComExercicios } from "./rotinas.js";
 import { buscarPorId as buscarExercicio } from "./exercicios.js";
@@ -198,18 +199,26 @@ export async function iniciarOuRetomar(usuarioId: string, sessaoId: string, roti
       `INSERT INTO sessoes (id, usuario_id, rotina_id, rotina_nome) VALUES ($1, $2, $3, $4)`,
       [sessaoId, usuarioId, rotinaId, rotina.nome],
     );
-    for (const re of rotina.exercicios) {
-      const n = re.seriesAlvo && re.seriesAlvo > 0 ? re.seriesAlvo : 3;
-      const pesos = ultima.get(re.exercicioId) ?? [];
-      for (let i = 0; i < n; i++) {
-        const peso = pesos[i] ?? re.pesoAlvo ?? null;
-        await client.query(
-          `INSERT INTO series_registradas
-             (id, sessao_id, rotina_exercicio_id, exercicio_id, exercicio_nome, posicao_ex, num_serie, reps_alvo, peso)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-          [randomUUID(), sessaoId, re.id, re.exercicioId, re.exercicio.nome, re.posicao, i + 1, re.repsAlvo ?? "", peso],
-        );
-      }
+    const series = montarSeriesDaFicha(
+      rotina.exercicios.map((re) => ({
+        id: re.id,
+        exercicioId: re.exercicioId,
+        exercicio: { nome: re.exercicio.nome },
+        posicao: re.posicao,
+        seriesAlvo: re.seriesAlvo,
+        repsAlvo: re.repsAlvo,
+        pesoAlvo: re.pesoAlvo,
+      })),
+      Object.fromEntries(ultima),
+      randomUUID,
+    );
+    for (const s of series) {
+      await client.query(
+        `INSERT INTO series_registradas
+           (id, sessao_id, rotina_exercicio_id, exercicio_id, exercicio_nome, posicao_ex, num_serie, reps_alvo, peso)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        [s.id, sessaoId, s.rotinaExercicioId, s.exercicioId, s.exercicioNome, s.posicaoEx, s.numSerie, s.repsAlvo, s.peso],
+      );
     }
     await client.query("COMMIT");
   } catch (err) {
@@ -238,18 +247,26 @@ export async function criarConcluida(usuarioId: string, id: string, rotinaId: st
        VALUES ($1, $2, $3, $4, 'concluida', $5, $5)`,
       [id, usuarioId, rotinaId, rotina.nome, dataISO],
     );
-    for (const re of rotina.exercicios) {
-      const n = re.seriesAlvo && re.seriesAlvo > 0 ? re.seriesAlvo : 3;
-      const pesos = ultima.get(re.exercicioId) ?? [];
-      for (let i = 0; i < n; i++) {
-        const peso = pesos[i] ?? re.pesoAlvo ?? null;
-        await client.query(
-          `INSERT INTO series_registradas
-             (id, sessao_id, rotina_exercicio_id, exercicio_id, exercicio_nome, posicao_ex, num_serie, reps_alvo, peso, concluida)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, true)`,
-          [randomUUID(), id, re.id, re.exercicioId, re.exercicio.nome, re.posicao, i + 1, re.repsAlvo ?? "", peso],
-        );
-      }
+    const series = montarSeriesDaFicha(
+      rotina.exercicios.map((re) => ({
+        id: re.id,
+        exercicioId: re.exercicioId,
+        exercicio: { nome: re.exercicio.nome },
+        posicao: re.posicao,
+        seriesAlvo: re.seriesAlvo,
+        repsAlvo: re.repsAlvo,
+        pesoAlvo: re.pesoAlvo,
+      })),
+      Object.fromEntries(ultima),
+      randomUUID,
+    );
+    for (const s of series) {
+      await client.query(
+        `INSERT INTO series_registradas
+           (id, sessao_id, rotina_exercicio_id, exercicio_id, exercicio_nome, posicao_ex, num_serie, reps_alvo, peso, concluida)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, true)`,
+        [s.id, id, s.rotinaExercicioId, s.exercicioId, s.exercicioNome, s.posicaoEx, s.numSerie, s.repsAlvo, s.peso],
+      );
     }
     await client.query("COMMIT");
   } catch (err) {
