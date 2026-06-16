@@ -7,6 +7,7 @@ import type {
   SerieRegistrada,
   SessaoConcluida,
   SessaoExecucao,
+  SincronizarSessaoInput,
   StatusSessao,
 } from "@hercules/shared";
 import { montarSeriesDaFicha } from "@hercules/shared";
@@ -415,6 +416,44 @@ export async function cargasRecentes(usuarioId: string): Promise<Record<string, 
   );
   const mapa = await ultimaVezVarios(usuarioId, rows.map((r) => r.exercicio_id));
   return Object.fromEntries(mapa);
+}
+
+// Sincroniza uma sessão criada offline. Idempotente: se :id já existe (do usuário),
+// retorna sem duplicar — torna o retry da fila seguro. Senão, descarta outra
+// em_andamento (como iniciarOuRetomar) e insere a sessão + séries com os IDS RECEBIDOS.
+export async function sincronizar(
+  usuarioId: string,
+  id: string,
+  input: SincronizarSessaoInput,
+): Promise<SessaoExecucao | null> {
+  const existente = await buscarSessaoRow(usuarioId, id);
+  if (existente) return montarSessao(usuarioId, existente);
+
+  const client = await db().connect();
+  try {
+    await client.query("BEGIN");
+    await client.query(`DELETE FROM sessoes WHERE status = 'em_andamento' AND usuario_id = $1`, [usuarioId]);
+    await client.query(
+      `INSERT INTO sessoes (id, usuario_id, rotina_id, rotina_nome) VALUES ($1, $2, $3, $4)`,
+      [id, usuarioId, input.rotinaId, input.rotinaNome],
+    );
+    for (const s of input.series) {
+      await client.query(
+        `INSERT INTO series_registradas
+           (id, sessao_id, rotina_exercicio_id, exercicio_id, exercicio_nome, posicao_ex, num_serie, reps_alvo, peso)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        [s.id, id, s.rotinaExercicioId, s.exercicioId, s.exercicioNome, s.posicaoEx, s.numSerie, s.repsAlvo, s.peso],
+      );
+    }
+    await client.query("COMMIT");
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    client.release();
+  }
+  const row = await buscarSessaoRow(usuarioId, id);
+  return row ? montarSessao(usuarioId, row) : null;
 }
 
 export async function listarConcluidas(usuarioId: string): Promise<SessaoConcluida[]> {

@@ -42,6 +42,31 @@ check("cargas-recentes => 200", cr.statusCode === 200, cr.statusCode);
 const mapa = cr.json() as Record<string, number[]>;
 check("cargas-recentes traz o exercício com a carga registrada", (mapa[exId]?.[0] ?? 0) === 55, mapa[exId]);
 
+// === PUT /sessoes/:id (sincronização idempotente) ===
+const { randomUUID } = await import("node:crypto");
+const sid = randomUUID();
+const serie = {
+  id: randomUUID(),
+  rotinaExercicioId: reid,
+  exercicioId: exId,
+  exercicioNome: "x",
+  posicaoEx: 0,
+  numSerie: 1,
+  repsAlvo: "8",
+  peso: 60,
+};
+const put1 = await app.inject({ method: "PUT", url: `/api/v1/sessoes/${sid}`, headers: { cookie }, payload: { rotinaId: rid, rotinaNome: "Smoke Offline", series: [serie] } });
+check("PUT /sessoes/:id => 200", put1.statusCode === 200, put1.statusCode);
+const s1 = put1.json() as { id: string; exercicios: { series: { id: string; peso: number | null }[] }[] };
+check("sessão sincronizada usa o id enviado", s1.id === sid, s1.id);
+check("série usa o id e a carga enviados", s1.exercicios[0]?.series[0]?.id === serie.id && s1.exercicios[0]?.series[0]?.peso === 60);
+const put2 = await app.inject({ method: "PUT", url: `/api/v1/sessoes/${sid}`, headers: { cookie }, payload: { rotinaId: rid, rotinaNome: "Smoke Offline", series: [serie] } });
+check("2º PUT => 200 (idempotente)", put2.statusCode === 200, put2.statusCode);
+const s2 = put2.json() as { exercicios: { series: unknown[] }[] };
+check("2º PUT não duplica séries", s2.exercicios[0]?.series.length === 1, s2.exercicios[0]?.series.length);
+// Limpa a sessão offline criada pelo PUT
+await app.inject({ method: "DELETE", url: `/api/v1/sessoes/${sid}`, headers: { cookie } });
+
 // Limpeza
 await pool!.query("DELETE FROM sessoes WHERE id = $1", [hid]);
 await pool!.query("DELETE FROM rotinas WHERE id = $1", [rid]);

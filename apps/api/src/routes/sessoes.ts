@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import type { CriarSessaoHistoricoInput, IniciarSessaoInput } from "@hercules/shared";
+import type { CriarSessaoHistoricoInput, IniciarSessaoInput, SincronizarSessaoInput } from "@hercules/shared";
 import * as sessoesDb from "../db/sessoes.js";
 
 export async function sessoesRoutes(app: FastifyInstance): Promise<void> {
@@ -30,6 +30,18 @@ export async function sessoesRoutes(app: FastifyInstance): Promise<void> {
     const { id } = req.params as { id: string };
     const s = await sessoesDb.buscar(req.usuario!.id, id);
     if (!s) return reply.code(404).send({ error: "sessão não encontrada" });
+    return s;
+  });
+
+  // PUT /api/v1/sessoes/:id — sincroniza sessão criada offline (idempotente)
+  app.put("/api/v1/sessoes/:id", async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const body = req.body as Partial<SincronizarSessaoInput>;
+    if (!body?.rotinaId || !body.rotinaNome || !Array.isArray(body.series)) {
+      return reply.code(400).send({ error: "rotinaId, rotinaNome e series são obrigatórios" });
+    }
+    const s = await sessoesDb.sincronizar(req.usuario!.id, id, body as SincronizarSessaoInput);
+    if (!s) return reply.code(404).send({ error: "não foi possível sincronizar" });
     return s;
   });
 
