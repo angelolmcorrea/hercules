@@ -50,6 +50,19 @@ async function montarDetalhe(row: CorridaRow): Promise<CorridaDetalhe> {
   return { ...toCorrida(row), pontos: await pontosDe(row.id) };
 }
 
+// Corrida manual (esteira): cria já concluída com distância/tempo informados (sem
+// pontos). O pace é recalculado no backend (fonte da verdade). `dataISO` = início/fim.
+export async function criarManual(usuarioId: string, id: string, distanciaM: number, duracaoSeg: number, dataISO: string): Promise<Corrida> {
+  const dist = Math.round(distanciaM * 100) / 100;
+  const pace = paceSegPorKm(dist, duracaoSeg);
+  const { rows } = await db().query<CorridaRow>(
+    `INSERT INTO corridas (id, usuario_id, status, iniciada_em, concluida_em, duracao_seg, distancia_m, pace_seg_km)
+     VALUES ($1, $2, 'concluida', $3, $3, $4, $5, $6) RETURNING ${COLS}`,
+    [id, usuarioId, dataISO, duracaoSeg, dist, pace],
+  );
+  return toCorrida(rows[0]!);
+}
+
 // Inicia uma corrida nova; se já houver uma em andamento do usuário, retoma ela.
 export async function iniciar(usuarioId: string, id: string): Promise<CorridaDetalhe> {
   const { rows: ativas } = await db().query<CorridaRow>(`SELECT ${COLS} FROM corridas WHERE status = 'em_andamento' AND usuario_id = $1 LIMIT 1`, [usuarioId]);

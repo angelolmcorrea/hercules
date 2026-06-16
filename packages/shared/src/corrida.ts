@@ -38,6 +38,14 @@ export interface ConcluirCorridaInput {
   notas?: string | null;
 }
 
+// Corrida manual (esteira/indoor): sem GPS, distância e tempo informados. `data` (ISO).
+export interface CriarCorridaManualInput {
+  id: string;
+  distanciaM: number;
+  duracaoSeg: number;
+  data: string;
+}
+
 export interface PontoGeo {
   lat: number;
   lng: number;

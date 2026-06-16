@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import type { ConcluirCorridaInput, IniciarCorridaInput } from "@hercules/shared";
+import type { ConcluirCorridaInput, CriarCorridaManualInput, IniciarCorridaInput } from "@hercules/shared";
 import * as corridasDb from "../db/corridas.js";
 
 export async function corridasRoutes(app: FastifyInstance): Promise<void> {
@@ -7,6 +7,17 @@ export async function corridasRoutes(app: FastifyInstance): Promise<void> {
     const body = req.body as Partial<IniciarCorridaInput>;
     if (!body?.id) return reply.code(400).send({ error: "id é obrigatório" });
     const c = await corridasDb.iniciar(req.usuario!.id, body.id);
+    return reply.code(201).send(c);
+  });
+
+  // Corrida manual (esteira): distância + tempo informados, na data escolhida.
+  app.post("/api/v1/corridas/manual", async (req, reply) => {
+    const body = (req.body ?? {}) as Partial<CriarCorridaManualInput>;
+    if (!body.id || typeof body.distanciaM !== "number" || typeof body.duracaoSeg !== "number" || !body.data) {
+      return reply.code(400).send({ error: "id, distanciaM, duracaoSeg e data são obrigatórios" });
+    }
+    if (body.distanciaM <= 0 || body.duracaoSeg <= 0) return reply.code(400).send({ error: "distância e tempo devem ser maiores que zero" });
+    const c = await corridasDb.criarManual(req.usuario!.id, body.id, body.distanciaM, body.duracaoSeg, body.data);
     return reply.code(201).send(c);
   });
 

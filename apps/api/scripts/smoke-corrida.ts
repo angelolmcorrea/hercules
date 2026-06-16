@@ -56,7 +56,16 @@ check("remover => 204", rem.statusCode === 204, rem.statusCode);
 const semCorrida = (await app.inject({ method: "GET", url: "/api/v1/corridas", headers: { cookie } })).json() as Array<{ id: string }>;
 check("sumiu da lista", !semCorrida.some((x) => x.id === cid));
 
-await pool!.query("DELETE FROM corridas WHERE id = $1", [cid]);
+// Corrida manual (esteira): 5km em 30min => pace 6:00 (360 s/km).
+const mid = `smk_run_man_${t}`;
+const man = await app.inject({ method: "POST", url: "/api/v1/corridas/manual", headers: { cookie }, payload: { id: mid, distanciaM: 5000, duracaoSeg: 1800, data: "2026-02-10T12:00:00.000Z" } });
+check("criar manual => 201", man.statusCode === 201, man.statusCode);
+const mc = man.json() as { status: string; distanciaM: number; paceSegKm: number | null };
+check("manual concluida + distancia 5000 + pace 360", mc.status === "concluida" && mc.distanciaM === 5000 && mc.paceSegKm === 360, mc);
+const manInval = await app.inject({ method: "POST", url: "/api/v1/corridas/manual", headers: { cookie }, payload: { id: `x_${t}`, distanciaM: 0, duracaoSeg: 100, data: "2026-02-10T12:00:00.000Z" } });
+check("manual distancia 0 => 400", manInval.statusCode === 400, manInval.statusCode);
+
+await pool!.query("DELETE FROM corridas WHERE id IN ($1, $2)", [cid, mid]);
 console.log(falhas === 0 ? "\nTODOS OS CHECKS PASSARAM" : `\n${falhas} FALHAS`);
 await app.close();
 await pool!.end();
