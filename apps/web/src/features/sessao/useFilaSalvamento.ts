@@ -10,13 +10,14 @@ import {
   type SeriePatch,
 } from "./fila-salvamento.ts";
 import { ApiError } from "../../services/api-error.ts";
-import type { ResumoTreino, SessaoExecucao } from "@hercules/shared";
+import type { NovaSerieInput, ResumoTreino, SessaoExecucao } from "@hercules/shared";
 import { marcarSincronizada } from "./sessao-local.ts";
 
 export type StatusFila = "ok" | "salvando" | "pendente";
 
 interface Deps {
   sincronizarSessao: (id: string, input: CriarPend["input"]) => Promise<SessaoExecucao>;
+  adicionarSerie: (input: NovaSerieInput) => Promise<SessaoExecucao>;
   registrarSerie: (serieId: string, patch: SeriePatch) => Promise<void>;
   concluirSessao: (sessaoId: string) => Promise<ResumoTreino>;
   onConcluido: (resumo: ResumoTreino) => void;
@@ -25,6 +26,7 @@ interface Deps {
 
 interface Fila {
   enfileirarSerie: (serieId: string, patch: SeriePatch) => void;
+  enfileirarNovaSerie: (input: NovaSerieInput) => void;
   enfileirarConcluir: (sessaoId: string) => void;
   status: StatusFila;
 }
@@ -33,6 +35,7 @@ export function useFilaSalvamento(deps: Deps): Fila {
   const pendentes = useRef<Map<string, SeriePatch>>(new Map());
   const concluirPend = useRef<string | null>(null);
   const criarPend = useRef<CriarPend | null>(null);
+  const novasSeriesPend = useRef<Map<string, NovaSerieInput>>(new Map());
   const tentativa = useRef(0);
   const enviando = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -41,11 +44,11 @@ export function useFilaSalvamento(deps: Deps): Fila {
 
   const [status, setStatus] = useState<StatusFila>("ok");
 
-  const persistir = useCallback(() => salvar(criarPend.current, pendentes.current, concluirPend.current), []);
+  const persistir = useCallback(() => salvar(criarPend.current, novasSeriesPend.current, pendentes.current, concluirPend.current), []);
 
   const recomputarStatus = useCallback(() => {
     if (enviando.current) return setStatus("salvando");
-    const temPendencia = criarPend.current !== null || pendentes.current.size > 0 || concluirPend.current !== null;
+    const temPendencia = criarPend.current !== null || novasSeriesPend.current.size > 0 || pendentes.current.size > 0 || concluirPend.current !== null;
     setStatus(temPendencia ? "pendente" : "ok");
   }, []);
 
@@ -69,7 +72,7 @@ export function useFilaSalvamento(deps: Deps): Fila {
     }
     enviando.current = true;
     setStatus("salvando");
-    const { sincronizarSessao, registrarSerie, concluirSessao, onConcluido, onErroFatal } = depsRef.current;
+    const { sincronizarSessao, adicionarSerie, registrarSerie, concluirSessao, onConcluido, onErroFatal } = depsRef.current;
 
     // (0) Criação da sessão offline tem que confirmar ANTES de qualquer PATCH de série.
     if (criarPend.current) {
@@ -92,6 +95,23 @@ export function useFilaSalvamento(deps: Deps): Fila {
         enviando.current = false;
         recomputarStatus();
         return;
+      }
+    }
+
+    // (0.5) Séries adicionadas têm que existir no servidor ANTES dos PATCHes delas.
+    for (const serieId of [...novasSeriesPend.current.keys()]) {
+      const input = novasSeriesPend.current.get(serieId)!;
+      try {
+        await adicionarSerie(input);
+        novasSeriesPend.current.delete(serieId);
+        persistir();
+        tentativa.current = 0;
+      } catch (err) {
+        if (ehRetentavel(err)) { enviando.current = false; recomputarStatus(); agendarRetry(); return; }
+        novasSeriesPend.current.delete(serieId);
+        persistir();
+        onErroFatal(`Não foi possível adicionar a série (erro ${err instanceof ApiError ? err.status : "de rede"})`);
+        enviando.current = false; recomputarStatus(); return;
       }
     }
 
@@ -159,6 +179,13 @@ export function useFilaSalvamento(deps: Deps): Fila {
     void flush();
   }, [flush, persistir, recomputarStatus]);
 
+  const enfileirarNovaSerie = useCallback((input: NovaSerieInput) => {
+    novasSeriesPend.current.set(input.serieId, input);
+    persistir();
+    recomputarStatus();
+    void flush();
+  }, [flush, persistir, recomputarStatus]);
+
   const enfileirarConcluir = useCallback((sessaoId: string) => {
     concluirPend.current = sessaoId;
     persistir();
@@ -169,6 +196,7 @@ export function useFilaSalvamento(deps: Deps): Fila {
   useEffect(() => {
     const p = carregar();
     criarPend.current = p.criar;
+    novasSeriesPend.current = new Map(Object.entries(p.novasSeries));
     pendentes.current = new Map(Object.entries(p.series));
     concluirPend.current = p.concluir;
     recomputarStatus();
@@ -189,5 +217,5 @@ export function useFilaSalvamento(deps: Deps): Fila {
     };
   }, [flush, recomputarStatus]);
 
-  return { enfileirarSerie, enfileirarConcluir, status };
+  return { enfileirarSerie, enfileirarNovaSerie, enfileirarConcluir, status };
 }
