@@ -403,6 +403,20 @@ export async function historicoExercicio(usuarioId: string, exercicioId: string)
   return [...porSessao.values()];
 }
 
+// Última carga (sem aquecimento) por exercício, considerando todas as fichas do usuário.
+// Reusa ultimaVezVarios. Serve ao cliente pra pré-preencher a sessão criada offline.
+export async function cargasRecentes(usuarioId: string): Promise<Record<string, number[]>> {
+  const { rows } = await db().query<{ exercicio_id: string }>(
+    `SELECT DISTINCT re.exercicio_id
+       FROM rotina_exercicios re
+       JOIN rotinas r ON r.id = re.rotina_id
+      WHERE r.usuario_id = $1 AND r.deleted_at IS NULL`,
+    [usuarioId],
+  );
+  const mapa = await ultimaVezVarios(usuarioId, rows.map((r) => r.exercicio_id));
+  return Object.fromEntries(mapa);
+}
+
 export async function listarConcluidas(usuarioId: string): Promise<SessaoConcluida[]> {
   const { rows } = await db().query<{ id: string; rotina_id: string | null; rotina_nome: string; concluida_em: Date }>(
     `SELECT id, rotina_id, rotina_nome, concluida_em FROM sessoes WHERE status = 'concluida' AND usuario_id = $1 ORDER BY concluida_em DESC`,

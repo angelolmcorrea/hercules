@@ -67,4 +67,7 @@ export async function sessoesRoutes(app: FastifyInstance): Promise<void> {
   });
 
   app.get("/api/v1/sessoes", async (req) => sessoesDb.listarConcluidas(req.usuario!.id));
+
+  // GET /api/v1/cargas-recentes — última carga por exercício (todas as fichas) p/ montar sessão offline
+  app.get("/api/v1/cargas-recentes", async (req) => sessoesDb.cargasRecentes(req.usuario!.id));
 }
