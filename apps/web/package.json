@@ -11,7 +11,8 @@
     "test:fila": "tsx scripts/test-fila.ts",
     "test:timer": "tsx scripts/test-timer.ts",
     "test:proxima": "tsx scripts/test-proxima-ficha.ts",
-    "test:auth-offline": "tsx scripts/test-auth-offline.ts"
+    "test:auth-offline": "tsx scripts/test-auth-offline.ts",
+    "test:sessao-local": "tsx scripts/test-sessao-local.ts"
   },
   "dependencies": {
     "@hercules/shared": "workspace:*",
