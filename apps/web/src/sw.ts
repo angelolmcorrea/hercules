@@ -34,13 +34,19 @@ self.addEventListener("push", (event) => {
       return { title: "Hércules", body: event.data?.text() ?? "" };
     }
   })();
-  event.waitUntil(
-    self.registration.showNotification(data.title ?? "Hércules", {
-      body: data.body ?? "",
-      icon: "/pwa-192.png",
-      badge: "/pwa-192.png",
-    }),
-  );
+  // silent:false + vibrate fazem o SO emitir o som padrão de notificação e vibrar
+  // (web push não permite som customizado). tag+renotify re-alertam no fim do descanso
+  // mesmo se houver uma notificação anterior. O bipe in-app fica no TimerDescanso.
+  const opcoes: NotificationOptions & { vibrate?: number[]; renotify?: boolean } = {
+    body: data.body ?? "",
+    icon: "/pwa-192.png",
+    badge: "/pwa-192.png",
+    silent: false,
+    vibrate: [200, 100, 200],
+    tag: "descanso",
+    renotify: true,
+  };
+  event.waitUntil(self.registration.showNotification(data.title ?? "Hércules", opcoes));
 });
 
 self.addEventListener("notificationclick", (event) => {
