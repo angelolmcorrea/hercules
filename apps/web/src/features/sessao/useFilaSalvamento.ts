@@ -6,14 +6,17 @@ import {
   mesclar,
   patchIgual,
   salvar,
+  type CriarPend,
   type SeriePatch,
 } from "./fila-salvamento.ts";
 import { ApiError } from "../../services/api-error.ts";
-import type { ResumoTreino } from "@hercules/shared";
+import type { ResumoTreino, SessaoExecucao } from "@hercules/shared";
+import { marcarSincronizada } from "./sessao-local.ts";
 
 export type StatusFila = "ok" | "salvando" | "pendente";
 
 interface Deps {
+  sincronizarSessao: (id: string, input: CriarPend["input"]) => Promise<SessaoExecucao>;
   registrarSerie: (serieId: string, patch: SeriePatch) => Promise<void>;
   concluirSessao: (sessaoId: string) => Promise<ResumoTreino>;
   onConcluido: (resumo: ResumoTreino) => void;
@@ -29,6 +32,7 @@ interface Fila {
 export function useFilaSalvamento(deps: Deps): Fila {
   const pendentes = useRef<Map<string, SeriePatch>>(new Map());
   const concluirPend = useRef<string | null>(null);
+  const criarPend = useRef<CriarPend | null>(null);
   const tentativa = useRef(0);
   const enviando = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -37,11 +41,11 @@ export function useFilaSalvamento(deps: Deps): Fila {
 
   const [status, setStatus] = useState<StatusFila>("ok");
 
-  const persistir = useCallback(() => salvar(pendentes.current, concluirPend.current), []);
+  const persistir = useCallback(() => salvar(criarPend.current, pendentes.current, concluirPend.current), []);
 
   const recomputarStatus = useCallback(() => {
     if (enviando.current) return setStatus("salvando");
-    const temPendencia = pendentes.current.size > 0 || concluirPend.current !== null;
+    const temPendencia = criarPend.current !== null || pendentes.current.size > 0 || concluirPend.current !== null;
     setStatus(temPendencia ? "pendente" : "ok");
   }, []);
 
@@ -65,7 +69,28 @@ export function useFilaSalvamento(deps: Deps): Fila {
     }
     enviando.current = true;
     setStatus("salvando");
-    const { registrarSerie, concluirSessao, onConcluido, onErroFatal } = depsRef.current;
+    const { sincronizarSessao, registrarSerie, concluirSessao, onConcluido, onErroFatal } = depsRef.current;
+
+    // (0) Criação da sessão offline tem que confirmar ANTES de qualquer PATCH de série.
+    if (criarPend.current) {
+      try {
+        await sincronizarSessao(criarPend.current.id, criarPend.current.input);
+        marcarSincronizada();
+        criarPend.current = null;
+        persistir();
+        tentativa.current = 0;
+      } catch (err) {
+        if (ehRetentavel(err)) {
+          enviando.current = false;
+          recomputarStatus();
+          agendarRetry();
+          return;
+        }
+        criarPend.current = null;
+        persistir();
+        onErroFatal(`Não foi possível criar a sessão (erro ${err instanceof ApiError ? err.status : "de rede"})`);
+      }
+    }
 
     try {
       for (const serieId of [...pendentes.current.keys()]) {
@@ -140,6 +165,7 @@ export function useFilaSalvamento(deps: Deps): Fila {
 
   useEffect(() => {
     const p = carregar();
+    criarPend.current = p.criar;
     pendentes.current = new Map(Object.entries(p.series));
     concluirPend.current = p.concluir;
     recomputarStatus();
