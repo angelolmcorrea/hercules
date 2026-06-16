@@ -1,6 +1,7 @@
 // Smoke do fluxo GET /cargas-recentes.
 // Cria rotina+exercício, registra treino histórico, atualiza peso de uma série,
 // confere que cargas-recentes devolve o exercício com o peso registrado.
+import { randomUUID } from "node:crypto";
 import { buildApp } from "../src/app.js";
 import { pool } from "../src/db/pool.js";
 
@@ -43,7 +44,6 @@ const mapa = cr.json() as Record<string, number[]>;
 check("cargas-recentes traz o exercício com a carga registrada", (mapa[exId]?.[0] ?? 0) === 55, mapa[exId]);
 
 // === PUT /sessoes/:id (sincronização idempotente) ===
-const { randomUUID } = await import("node:crypto");
 const sid = randomUUID();
 const serie = {
   id: randomUUID(),
