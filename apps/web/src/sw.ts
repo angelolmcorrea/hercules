@@ -1,9 +1,30 @@
 /// <reference lib="webworker" />
 import { precacheAndRoute } from "workbox-precaching";
+import { registerRoute } from "workbox-routing";
+import { NetworkFirst, CacheFirst, NetworkOnly } from "workbox-strategies";
+import { ExpirationPlugin } from "workbox-expiration";
 
 declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: unknown[] };
 
 precacheAndRoute(self.__WB_MANIFEST);
+
+// /auth/check nunca é cacheado: offline ele falha de propósito e o app usa a sessão local.
+registerRoute(({ url }) => url.pathname === "/api/v1/auth/check", new NetworkOnly());
+
+// GET /api/* -> NetworkFirst (online atualiza o cache; offline serve o último visto).
+registerRoute(
+  ({ url, request }) => url.pathname.startsWith("/api/") && request.method === "GET",
+  new NetworkFirst({ cacheName: "hercules-api" }),
+);
+
+// Imagens dos exercícios -> CacheFirst, sob demanda, com limite/expiração.
+registerRoute(
+  ({ url }) => url.pathname.startsWith("/exercicios-media/"),
+  new CacheFirst({
+    cacheName: "hercules-midia",
+    plugins: [new ExpirationPlugin({ maxEntries: 300, maxAgeSeconds: 30 * 24 * 60 * 60 })],
+  }),
+);
 
 self.addEventListener("push", (event) => {
   const data = (() => {
