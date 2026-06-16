@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import { listarRotinas, criarRotina } from "../features/rotinas/rotinas.api.ts";
-import { buscarSessaoAtiva } from "../features/sessao/sessao.api.ts";
+import { buscarSessaoAtiva, listarSessoesConcluidas } from "../features/sessao/sessao.api.ts";
+import { proximaFicha, rotulosDias } from "../lib/proxima-ficha.ts";
 import { novoId } from "../lib/id.ts";
 import { BottomNav } from "../components/BottomNav.tsx";
 import { tela, card, cardClicavel, tituloPagina } from "../lib/ui.ts";
@@ -11,13 +12,14 @@ export function FichasPage() {
   const qc = useQueryClient();
   const { data: rotinas } = useQuery({ queryKey: ["rotinas"], queryFn: listarRotinas });
   const { data: ativa } = useQuery({ queryKey: ["sessao-ativa"], queryFn: buscarSessaoAtiva });
+  const { data: concluidas } = useQuery({ queryKey: ["sessoes"], queryFn: listarSessoesConcluidas });
 
   const criar = useMutation({
     mutationFn: () => criarRotina({ id: novoId(), nome: "Nova ficha", posicao: rotinas?.length ?? 0 }),
     onSuccess: (r) => { void qc.invalidateQueries({ queryKey: ["rotinas"] }); nav(`/rotinas/${r.id}`); },
   });
 
-  const proxima = rotinas?.[0];
+  const proxima = proximaFicha(rotinas ?? [], concluidas ?? [], new Date().getDay());
 
   return (
     <main className={tela}>
@@ -46,7 +48,7 @@ export function FichasPage() {
             <p className="text-sm font-semibold text-acento">PROXIMA FICHA</p>
             <p className="mt-2 font-display text-4xl">{String((proxima.posicao ?? 0) + 1).padStart(2, "0")}</p>
             <p className="mt-1 text-neutral-300">{proxima.nome}</p>
-            {proxima.diaSemana && <p className="text-sm text-neutral-500">{proxima.diaSemana}</p>}
+            {proxima.diasSemana.length > 0 && <p className="text-sm text-neutral-500">{rotulosDias(proxima.diasSemana)}</p>}
           </Link>
         </section>
       )}
@@ -60,7 +62,7 @@ export function FichasPage() {
                 <span className="font-display text-3xl text-neutral-600">{String(i + 1).padStart(2, "0")}</span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold text-acento">{r.nome}</p>
-                  {r.diaSemana && <p className="text-sm text-neutral-500">{r.diaSemana}</p>}
+                  {r.diasSemana.length > 0 && <p className="text-sm text-neutral-500">{rotulosDias(r.diasSemana)}</p>}
                 </div>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 text-neutral-600" aria-hidden><path d="m9 18 6-6-6-6" /></svg>
               </Link>

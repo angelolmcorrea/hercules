@@ -112,10 +112,24 @@ export function RotinaEditorPage() {
               <span className="text-xs text-neutral-400">Objetivo</span>
               <input defaultValue={rotina.nome} onBlur={(e) => { if (e.target.value.trim() && e.target.value !== rotina.nome) void atualizarRotina(id, { nome: e.target.value.trim() }).then(invalidar); }} className="mt-1 w-full bg-transparent text-lg font-bold text-neutral-100 outline-none" />
             </label>
-            <label className="mt-2 block">
-              <span className="text-xs text-neutral-400">Dia</span>
-              <input defaultValue={rotina.diaSemana ?? ""} placeholder="Segunda-feira" onBlur={(e) => { const v = e.target.value.trim(); if (v !== (rotina.diaSemana ?? "")) void atualizarRotina(id, { diaSemana: v || null }).then(invalidar); }} className="mt-1 w-full bg-transparent text-neutral-300 outline-none placeholder-neutral-600" />
-            </label>
+            <div className="mt-2">
+              <span className="text-xs text-neutral-400">Dias</span>
+              <div className="mt-1 flex gap-1">
+                {["D", "S", "T", "Q", "Q", "S", "S"].map((rotulo, dia) => {
+                  const ativo = rotina.diasSemana.includes(dia);
+                  return (
+                    <button key={dia} type="button"
+                      onClick={() => {
+                        const novo = ativo ? rotina.diasSemana.filter((d) => d !== dia) : [...rotina.diasSemana, dia];
+                        void atualizarRotina(id, { diasSemana: novo.sort((a, b) => a - b) }).then(invalidar);
+                      }}
+                      className={`h-9 w-9 rounded-full text-sm font-semibold ${ativo ? "bg-acento text-black" : "bg-neutral-800 text-neutral-400"}`}>
+                      {rotulo}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
 
           <div className="flex items-center justify-between px-5 pt-6">
