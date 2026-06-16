@@ -1,4 +1,4 @@
-import type { ResumoTreino, SessaoExecucao, SessaoConcluida } from "@hercules/shared";
+import type { ResumoTreino, SessaoExecucao, SessaoConcluida, SincronizarSessaoInput } from "@hercules/shared";
 import { apiFetch } from "../../services/api.ts";
 
 export const iniciarSessao = (id: string, rotinaId: string): Promise<SessaoExecucao> =>
@@ -19,3 +19,7 @@ export const buscarSessaoAtiva = async (): Promise<SessaoExecucao | null> => {
   const r = await apiFetch<SessaoExecucao | undefined>("/api/v1/sessao-ativa");
   return r ?? null;
 };
+export const sincronizarSessao = (id: string, input: SincronizarSessaoInput): Promise<SessaoExecucao> =>
+  apiFetch(`/api/v1/sessoes/${encodeURIComponent(id)}`, { method: "PUT", body: input });
+export const buscarCargasRecentes = (): Promise<Record<string, number[]>> =>
+  apiFetch("/api/v1/cargas-recentes");
