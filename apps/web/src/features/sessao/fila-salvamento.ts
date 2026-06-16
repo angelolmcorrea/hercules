@@ -1,5 +1,6 @@
 // Núcleo da fila de salvamento da sessão. Sem React, sem fetch — importável por
 // tsx/node:test. Persistência em localStorage (sobrevive a fechar o app).
+import type { SincronizarSessaoInput } from "@hercules/shared";
 import { ApiError } from "../../services/api-error.ts";
 
 export type SeriePatch = {
@@ -10,7 +11,13 @@ export type SeriePatch = {
   concluida?: boolean;
 };
 
+export interface CriarPend {
+  id: string;
+  input: SincronizarSessaoInput;
+}
+
 export interface FilaPersistida {
+  criar: CriarPend | null;
   series: Record<string, SeriePatch>;
   concluir: string | null;
 }
@@ -50,17 +57,17 @@ export function patchIgual(a: SeriePatch | undefined, b: SeriePatch): boolean {
 export function carregar(): FilaPersistida {
   try {
     const raw = typeof localStorage !== "undefined" ? localStorage.getItem(CHAVE) : null;
-    if (!raw) return { series: {}, concluir: null };
+    if (!raw) return { criar: null, series: {}, concluir: null };
     const p = JSON.parse(raw) as Partial<FilaPersistida>;
-    return { series: p.series ?? {}, concluir: p.concluir ?? null };
+    return { criar: p.criar ?? null, series: p.series ?? {}, concluir: p.concluir ?? null };
   } catch {
-    return { series: {}, concluir: null };
+    return { criar: null, series: {}, concluir: null };
   }
 }
 
-export function salvar(series: Map<string, SeriePatch>, concluir: string | null): void {
+export function salvar(criar: CriarPend | null, series: Map<string, SeriePatch>, concluir: string | null): void {
   if (typeof localStorage === "undefined") return;
-  const obj: FilaPersistida = { series: Object.fromEntries(series), concluir };
+  const obj: FilaPersistida = { criar, series: Object.fromEntries(series), concluir };
   try {
     localStorage.setItem(CHAVE, JSON.stringify(obj));
   } catch {
@@ -70,4 +77,14 @@ export function salvar(series: Map<string, SeriePatch>, concluir: string | null)
 
 export function limpar(): void {
   if (typeof localStorage !== "undefined") localStorage.removeItem(CHAVE);
+}
+
+export function enfileirarCriacao(id: string, input: SincronizarSessaoInput): void {
+  const atual = carregar();
+  salvar({ id, input }, new Map(Object.entries(atual.series)), atual.concluir);
+}
+
+export function limparCriacao(): void {
+  const atual = carregar();
+  salvar(null, new Map(Object.entries(atual.series)), atual.concluir);
 }
