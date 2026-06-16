@@ -427,7 +427,8 @@ export async function sincronizar(
   input: SincronizarSessaoInput,
 ): Promise<SessaoExecucao | null> {
   const existente = await buscarSessaoRow(usuarioId, id);
-  if (existente) return montarSessao(usuarioId, existente);
+  // Idempotente: já existe → devolve via buscar (roteia concluída p/ montarConcluida).
+  if (existente) return buscar(usuarioId, id);
 
   const client = await db().connect();
   try {
