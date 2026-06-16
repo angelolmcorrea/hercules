@@ -4,6 +4,9 @@
 // Corrida com GPS (fatia 5): tipos + lógica pura (haversine/pace).
 export * from "./corrida.js";
 
+// Montagem de séries da sessão (fatia offline etapa 2): regra pura compartilhada back/front.
+export * from "./sessao-montagem.js";
+
 // --- Healthcheck (fatia 0) ---
 export interface HealthResponse {
   status: "ok";
