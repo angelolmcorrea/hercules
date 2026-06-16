@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import type { ResumoTreino, SerieRegistrada } from "@hercules/shared";
-import { buscarSessao, registrarSerie, concluirSessao, descartarSessao } from "../features/sessao/sessao.api.ts";
+import { buscarSessao, registrarSerie, concluirSessao, descartarSessao, sincronizarSessao } from "../features/sessao/sessao.api.ts";
 import { atualizarVinculo } from "../features/rotinas/rotinas.api.ts";
 import { useFilaSalvamento } from "../features/sessao/useFilaSalvamento.ts";
 import type { SeriePatch } from "../features/sessao/fila-salvamento.ts";
@@ -97,6 +97,7 @@ export function SessaoPage() {
   }, []);
 
   const fila = useFilaSalvamento({
+    sincronizarSessao,
     registrarSerie,
     concluirSessao,
     onConcluido: (r) => setResumo(r),
