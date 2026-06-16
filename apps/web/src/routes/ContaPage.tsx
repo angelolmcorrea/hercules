@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { trocarSenha, logout } from "../features/auth/auth.api.ts";
+import { limparCacheApi } from "../features/auth/auth-offline.ts";
 import { useAuth } from "../features/auth/useAuth.ts";
 import { tela, card, input, rotulo, btnPrimario, tituloPagina } from "../lib/ui.ts";
 
@@ -17,7 +18,7 @@ export function ContaPage() {
     try { await trocarSenha(atual, nova); setMsg("Senha alterada."); setAtual(""); setNova(""); }
     catch (e) { setMsg((e as Error).message); }
   }
-  async function sair() { await logout().catch(() => {}); limpar(); nav("/", { replace: true }); location.reload(); }
+  async function sair() { await logout().catch(() => {}); await limparCacheApi(); limpar(); nav("/", { replace: true }); location.reload(); }
 
   return (
     <main className={tela}>

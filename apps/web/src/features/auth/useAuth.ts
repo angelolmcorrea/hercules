@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { checarAuth } from "./auth.api.ts";
+import { resolverAuth, salvarAuth, carregarAuth, limparAuth, limparCacheApi } from "./auth-offline.ts";
 
 interface AuthState {
   usuario: string | null;
@@ -15,9 +16,11 @@ export const useAuth = create<AuthState>((set) => ({
   admin: false,
   carregando: true,
   carregar: async () => {
-    const r = await checarAuth();
-    set({ usuario: r?.usuario ?? null, admin: r?.admin ?? false, carregando: false });
+    const estado = resolverAuth(await checarAuth(), carregarAuth());
+    if (estado) salvarAuth(estado);
+    else limparAuth();
+    set({ usuario: estado?.usuario ?? null, admin: estado?.admin ?? false, carregando: false });
   },
-  setLogado: (usuario, admin) => set({ usuario, admin }),
-  limpar: () => set({ usuario: null, admin: false }),
+  setLogado: (usuario, admin) => { salvarAuth({ usuario, admin }); void limparCacheApi(); set({ usuario, admin }); },
+  limpar: () => { limparAuth(); set({ usuario: null, admin: false }); },
 }));
