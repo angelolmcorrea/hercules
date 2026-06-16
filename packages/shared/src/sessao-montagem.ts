@@ -59,3 +59,14 @@ export interface SincronizarSessaoInput {
   rotinaNome: string;
   series: SerieMontada[];
 }
+
+// Série adicionada durante a execução (botão "Adicionar série").
+// posicao_ex e num_serie são derivados no backend a partir das séries irmãs.
+export interface NovaSerieInput {
+  serieId: string;
+  rotinaExercicioId: string;
+  exercicioId: string;
+  exercicioNome: string;
+  repsAlvo: string;
+  peso: number | null;
+}
