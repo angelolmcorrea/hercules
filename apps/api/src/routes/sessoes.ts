@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import type { CriarSessaoHistoricoInput, IniciarSessaoInput, SincronizarSessaoInput } from "@hercules/shared";
+import type { CriarSessaoHistoricoInput, IniciarSessaoInput, NovaSerieInput, SincronizarSessaoInput } from "@hercules/shared";
 import * as sessoesDb from "../db/sessoes.js";
 
 export async function sessoesRoutes(app: FastifyInstance): Promise<void> {
@@ -51,6 +51,18 @@ export async function sessoesRoutes(app: FastifyInstance): Promise<void> {
     const ok = await sessoesDb.atualizarSerie(req.usuario!.id, id, body);
     if (!ok) return reply.code(404).send({ error: "série não encontrada" });
     return reply.code(204).send();
+  });
+
+  // POST /api/v1/sessoes/:sessaoId/series — adiciona série à execução (idempotente; bump da ficha)
+  app.post("/api/v1/sessoes/:sessaoId/series", async (req, reply) => {
+    const { sessaoId } = req.params as { sessaoId: string };
+    const body = req.body as Partial<NovaSerieInput>;
+    if (!body?.serieId || !body.rotinaExercicioId || !body.exercicioId) {
+      return reply.code(400).send({ error: "serieId, rotinaExercicioId e exercicioId são obrigatórios" });
+    }
+    const s = await sessoesDb.adicionarSerie(req.usuario!.id, sessaoId, body as NovaSerieInput);
+    if (!s) return reply.code(404).send({ error: "sessão não encontrada ou não está em andamento" });
+    return s;
   });
 
   app.post("/api/v1/sessoes/:id/concluir", async (req, reply) => {

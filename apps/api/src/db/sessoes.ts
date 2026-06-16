@@ -3,6 +3,7 @@ import type {
   Exercicio,
   ExercicioSessao,
   HistoricoSessao,
+  NovaSerieInput,
   ResumoTreino,
   SerieRegistrada,
   SessaoConcluida,
@@ -455,6 +456,61 @@ export async function sincronizar(
   }
   const row = await buscarSessaoRow(usuarioId, id);
   return row ? montarSessao(usuarioId, row) : null;
+}
+
+// Adiciona uma série à sessão em andamento. Idempotente (série já existe → no-op).
+// Deriva posicao_ex/num_serie das séries irmãs. Só na inserção real incrementa o
+// series_alvo da ficha (pras próximas execuções já virem com a série extra).
+export async function adicionarSerie(
+  usuarioId: string,
+  sessaoId: string,
+  input: NovaSerieInput,
+): Promise<SessaoExecucao | null> {
+  const client = await db().connect();
+  try {
+    await client.query("BEGIN");
+    const dono = await client.query(
+      `SELECT 1 FROM sessoes WHERE id = $1 AND usuario_id = $2 AND status = 'em_andamento'`,
+      [sessaoId, usuarioId],
+    );
+    if (dono.rowCount === 0) { await client.query("ROLLBACK"); return null; }
+
+    const existe = await client.query(
+      `SELECT 1 FROM series_registradas WHERE id = $1 AND sessao_id = $2`,
+      [input.serieId, sessaoId],
+    );
+    if (existe.rowCount === 0) {
+      const meta = await client.query<{ pos: number | null; maxn: number }>(
+        `SELECT MIN(posicao_ex) AS pos, COALESCE(MAX(num_serie), 0) AS maxn
+           FROM series_registradas WHERE sessao_id = $1 AND rotina_exercicio_id = $2`,
+        [sessaoId, input.rotinaExercicioId],
+      );
+      let posicaoEx = meta.rows[0]?.pos ?? null;
+      if (posicaoEx === null) {
+        const re = await client.query<{ posicao: number }>(
+          `SELECT posicao FROM rotina_exercicios WHERE id = $1`,
+          [input.rotinaExercicioId],
+        );
+        posicaoEx = re.rows[0]?.posicao ?? 0;
+      }
+      const numSerie = (meta.rows[0]?.maxn ?? 0) + 1;
+      await client.query(
+        `INSERT INTO series_registradas
+           (id, sessao_id, rotina_exercicio_id, exercicio_id, exercicio_nome, posicao_ex, num_serie, reps_alvo, peso)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        [input.serieId, sessaoId, input.rotinaExercicioId, input.exercicioId, input.exercicioNome, posicaoEx, numSerie, input.repsAlvo, input.peso],
+      );
+      await client.query(
+        `UPDATE rotina_exercicios re SET series_alvo = COALESCE(re.series_alvo, 3) + 1
+          WHERE re.id = $1 AND EXISTS (SELECT 1 FROM rotinas r WHERE r.id = re.rotina_id AND r.usuario_id = $2)`,
+        [input.rotinaExercicioId, usuarioId],
+      );
+    }
+    await client.query("COMMIT");
+  } catch (err) {
+    await client.query("ROLLBACK"); throw err;
+  } finally { client.release(); }
+  return buscar(usuarioId, sessaoId);
 }
 
 export async function listarConcluidas(usuarioId: string): Promise<SessaoConcluida[]> {

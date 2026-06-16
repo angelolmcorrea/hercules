@@ -67,6 +67,32 @@ check("2º PUT não duplica séries", s2.exercicios[0]?.series.length === 1, s2.
 // Limpa a sessão offline criada pelo PUT
 await app.inject({ method: "DELETE", url: `/api/v1/sessoes/${sid}`, headers: { cookie } });
 
+// === POST /sessoes/:id/series (adicionar série) ===
+const sAtivaId = randomUUID();
+await app.inject({ method: "POST", url: "/api/v1/sessoes", headers: { cookie }, payload: { id: sAtivaId, rotinaId: rid } });
+const antes = (await app.inject({ method: "GET", url: `/api/v1/sessoes/${sAtivaId}`, headers: { cookie } })).json() as { exercicios: { series: unknown[] }[] };
+const nSeriesAntes = antes.exercicios[0]!.series.length;
+const fichaAntes = (await app.inject({ method: "GET", url: `/api/v1/rotinas/${rid}`, headers: { cookie } })).json() as { exercicios: { id: string; seriesAlvo: number | null }[] };
+const alvoAntes = fichaAntes.exercicios.find((e) => e.id === reid)?.seriesAlvo ?? null;
+
+const novaId = randomUUID();
+const add = await app.inject({ method: "POST", url: `/api/v1/sessoes/${sAtivaId}/series`, headers: { cookie }, payload: { serieId: novaId, rotinaExercicioId: reid, exercicioId: exId, exercicioNome: "x", repsAlvo: "10", peso: 70 } });
+check("adicionar série => 200", add.statusCode === 200, add.statusCode);
+const dep = add.json() as { exercicios: { series: { id: string }[] }[] };
+check("série adicionada à sessão", dep.exercicios[0]!.series.length === nSeriesAntes + 1, dep.exercicios[0]!.series.length);
+check("série usa o id enviado", dep.exercicios[0]!.series.some((s) => s.id === novaId));
+const fichaDep = (await app.inject({ method: "GET", url: `/api/v1/rotinas/${rid}`, headers: { cookie } })).json() as { exercicios: { id: string; seriesAlvo: number | null }[] };
+const alvoDep = fichaDep.exercicios.find((e) => e.id === reid)?.seriesAlvo ?? null;
+check("series_alvo incrementado", (alvoDep ?? 0) === (alvoAntes ?? 3) + 1, `${alvoAntes} -> ${alvoDep}`);
+
+const add2 = await app.inject({ method: "POST", url: `/api/v1/sessoes/${sAtivaId}/series`, headers: { cookie }, payload: { serieId: novaId, rotinaExercicioId: reid, exercicioId: exId, exercicioNome: "x", repsAlvo: "10", peso: 70 } });
+const dep2 = add2.json() as { exercicios: { series: unknown[] }[] };
+check("2º add não duplica", dep2.exercicios[0]!.series.length === nSeriesAntes + 1, dep2.exercicios[0]!.series.length);
+const alvo2 = (((await app.inject({ method: "GET", url: `/api/v1/rotinas/${rid}`, headers: { cookie } })).json()) as { exercicios: { id: string; seriesAlvo: number | null }[] }).exercicios.find((e) => e.id === reid)?.seriesAlvo ?? null;
+check("2º add não re-incrementa", (alvo2 ?? 0) === (alvoDep ?? 0), `${alvoDep} -> ${alvo2}`);
+
+await app.inject({ method: "DELETE", url: `/api/v1/sessoes/${sAtivaId}`, headers: { cookie } });
+
 // Limpeza
 await pool!.query("DELETE FROM sessoes WHERE id = $1", [hid]);
 await pool!.query("DELETE FROM rotinas WHERE id = $1", [rid]);
