@@ -4,7 +4,8 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import type { RotinaExercicio } from "@hercules/shared";
 import { buscarRotina, adicionarExercicio, atualizarVinculo, removerVinculo, atualizarRotina, excluirRotina } from "../features/rotinas/rotinas.api.ts";
 import { listarExercicios } from "../features/exercicios/exercicios.api.ts";
-import { iniciarSessao } from "../features/sessao/sessao.api.ts";
+import { iniciarSessao, buscarCargasRecentes } from "../features/sessao/sessao.api.ts";
+import { iniciarSessaoOffline } from "../features/sessao/sessao-local.ts";
 import { novoId } from "../lib/id.ts";
 import { telaSimples, card, input } from "../lib/ui.ts";
 
@@ -88,10 +89,26 @@ export function RotinaEditorPage() {
   const nav = useNavigate();
   const [buscaEx, setBuscaEx] = useState("");
   const [addOpen, setAddOpen] = useState(false);
+  const [erroInicio, setErroInicio] = useState<string | null>(null);
   const { data: rotina, isLoading } = useQuery({ queryKey: ["rotina", id], queryFn: () => buscarRotina(id) });
+  const { data: cargas } = useQuery({
+    queryKey: ["cargas-recentes"],
+    queryFn: buscarCargasRecentes,
+    staleTime: 5 * 60 * 1000,
+  });
   const invalidar = () => void qc.invalidateQueries({ queryKey: ["rotina", id] });
 
-  const iniciar = useMutation({ mutationFn: () => iniciarSessao(novoId(), id), onSuccess: (s) => nav(`/sessao/${s.id}`) });
+  const iniciar = useMutation({
+    mutationFn: async (): Promise<{ id: string }> => {
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        if (!rotina) throw new Error("Abra esta ficha online ao menos uma vez para treinar sem internet.");
+        return iniciarSessaoOffline(rotina, cargas ?? {});
+      }
+      return iniciarSessao(novoId(), id);
+    },
+    onSuccess: (s) => nav(`/sessao/${s.id}`),
+    onError: (e) => setErroInicio((e as Error).message),
+  });
   const excluir = useMutation({ mutationFn: () => excluirRotina(id), onSuccess: () => { void qc.invalidateQueries({ queryKey: ["rotinas"] }); nav("/", { replace: true }); } });
   const { data: candidatos } = useQuery({ queryKey: ["exercicios", buscaEx], queryFn: () => listarExercicios(buscaEx), enabled: buscaEx.length > 0 });
   const adicionar = useMutation({
@@ -138,6 +155,9 @@ export function RotinaEditorPage() {
               <button type="button" onClick={() => iniciar.mutate()} disabled={iniciar.isPending} className="rounded-full bg-acento px-5 py-2 font-bold text-black hover:bg-acento-escuro disabled:opacity-50">{iniciar.isPending ? "..." : "Iniciar treino"}</button>
             )}
           </div>
+          {erroInicio && (
+            <p className="px-5 pt-2 text-sm text-amber-400">{erroInicio}</p>
+          )}
 
           <ul className={`${card} mx-5 mt-3 px-4`}>
             {rotina.exercicios.map((ve) => <LinhaExercicio key={ve.id} ve={ve} aoMudar={invalidar} />)}
