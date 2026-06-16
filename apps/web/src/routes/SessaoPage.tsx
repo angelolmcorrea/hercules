@@ -1,9 +1,9 @@
 import { useState, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
-import type { ResumoTreino, SerieRegistrada, SessaoExecucao } from "@hercules/shared";
-import { buscarSessao, registrarSerie, concluirSessao, descartarSessao, sincronizarSessao } from "../features/sessao/sessao.api.ts";
-import { aplicarPatchSerie, aplicarPatchSerieLocal } from "../features/sessao/sessao-local.ts";
+import type { ResumoTreino, SerieRegistrada, SessaoExecucao, NovaSerieInput } from "@hercules/shared";
+import { buscarSessao, registrarSerie, concluirSessao, descartarSessao, sincronizarSessao, adicionarSerie } from "../features/sessao/sessao.api.ts";
+import { aplicarPatchSerie, aplicarPatchSerieLocal, adicionarSerieNaSessao, adicionarSerieLocal } from "../features/sessao/sessao-local.ts";
 import { atualizarVinculo } from "../features/rotinas/rotinas.api.ts";
 import { useFilaSalvamento } from "../features/sessao/useFilaSalvamento.ts";
 import type { SeriePatch } from "../features/sessao/fila-salvamento.ts";
@@ -102,6 +102,7 @@ export function SessaoPage() {
     sincronizarSessao,
     registrarSerie,
     concluirSessao,
+    adicionarSerie: (input: NovaSerieInput) => adicionarSerie(id, input),
     onConcluido: (r) => setResumo(r),
     onErroFatal: (m) => setErro(m),
   });
@@ -113,6 +114,26 @@ export function SessaoPage() {
     qc.setQueryData<SessaoExecucao>(["sessao", id], (old) => (old ? aplicarPatchSerie(old, serieId, patch) : old));
     aplicarPatchSerieLocal(id, serieId, patch);
     fila.enfileirarSerie(serieId, patch);
+  }
+
+  function adicionarSerieNova() {
+    if (!ex || ex.rotinaExercicioId == null) return;
+    const serieId = novoId();
+    const ultima = ex.series[ex.series.length - 1];
+    const nova: SerieRegistrada = {
+      id: serieId,
+      numSerie: ex.series.length + 1,
+      repsAlvo: ultima?.repsAlvo ?? "",
+      reps: null,
+      peso: ultima?.peso ?? null,
+      rpe: null,
+      aquecimento: false,
+      concluida: false,
+    };
+    const reId = ex.rotinaExercicioId;
+    qc.setQueryData<SessaoExecucao>(["sessao", id], (old) => (old ? adicionarSerieNaSessao(old, reId, nova) : old));
+    adicionarSerieLocal(id, reId, nova);
+    fila.enfileirarNovaSerie({ serieId, rotinaExercicioId: reId, exercicioId: ex.exercicioId, exercicioNome: ex.exercicio.nome, repsAlvo: nova.repsAlvo, peso: nova.peso });
   }
 
   function iniciarDescanso(seg: number, nome: string) {
@@ -205,6 +226,8 @@ export function SessaoPage() {
                 iniciarDescanso(descansoAtual, ex.exercicio.nome);
               }} className="rounded-full bg-acento px-4 py-1.5 text-sm font-bold text-black hover:bg-acento-escuro">Iniciar</button>
             </div>
+
+            <button type="button" onClick={adicionarSerieNova} className="mt-3 w-full rounded-2xl border border-neutral-700 py-3 text-sm font-semibold text-neutral-300 hover:border-acento hover:text-acento">+ Adicionar série</button>
           </div>
         </>
       )}
