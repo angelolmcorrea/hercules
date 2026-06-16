@@ -53,6 +53,28 @@ export function aplicarPatchSerie(sessao: SessaoExecucao, serieId: string, patch
   };
 }
 
+// PURA: acrescenta uma série ao exercício (por rotinaExercicioId) da sessão (imutável).
+export function adicionarSerieNaSessao(
+  sessao: SessaoExecucao,
+  rotinaExercicioId: string,
+  serie: SerieRegistrada,
+): SessaoExecucao {
+  return {
+    ...sessao,
+    exercicios: sessao.exercicios.map((ex) =>
+      ex.rotinaExercicioId === rotinaExercicioId ? { ...ex, series: [...ex.series, serie] } : ex,
+    ),
+  };
+}
+
+// Reflete a nova série na sessão local persistida (offline, não-sincronizada).
+export function adicionarSerieLocal(sessaoId: string, rotinaExercicioId: string, serie: SerieRegistrada): void {
+  const local = carregarLocal();
+  if (local && local.sessao.id === sessaoId && !local.sincronizada) {
+    salvarLocal(adicionarSerieNaSessao(local.sessao, rotinaExercicioId, serie), false);
+  }
+}
+
 // Reflete a edição na sessão local persistida (offline, não-sincronizada), pra
 // sobreviver a reload antes do sync.
 export function aplicarPatchSerieLocal(sessaoId: string, serieId: string, patch: SeriePatch): void {

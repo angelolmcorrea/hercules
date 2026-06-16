@@ -1,7 +1,7 @@
 // Testa a montagem local (pura) da sessão offline. Roda com tsx.
 import assert from "node:assert/strict";
 import type { RotinaDetalhe } from "@hercules/shared";
-import { montarSessaoLocal, aplicarPatchSerie } from "../src/features/sessao/sessao-local.ts";
+import { montarSessaoLocal, aplicarPatchSerie, adicionarSerieNaSessao } from "../src/features/sessao/sessao-local.ts";
 import { montarSeriesDaFicha } from "@hercules/shared";
 
 let ok = 0;
@@ -77,6 +77,20 @@ t("aplicarPatchSerie aplica aquecimento e concluida", () => {
   const out = aplicarPatchSerie(sessao, sid, { aquecimento: true, concluida: true });
   assert.equal(out.exercicios[0]!.series[0]!.aquecimento, true);
   assert.equal(out.exercicios[0]!.series[0]!.concluida, true);
+});
+
+t("adicionarSerieNaSessao acrescenta a série ao exercício certo (imutável)", () => {
+  const sessao = montar({ ex1: [42, 44] });
+  const nova = { id: "nova1", numSerie: 3, repsAlvo: "8", reps: null, peso: 50, rpe: null, aquecimento: false, concluida: false };
+  const out = adicionarSerieNaSessao(sessao, "re1", nova);
+  assert.equal(out.exercicios[0]!.series.length, sessao.exercicios[0]!.series.length + 1);
+  assert.equal(out.exercicios[0]!.series.at(-1)!.id, "nova1");
+  assert.equal(sessao.exercicios[0]!.series.length, 2); // original não mutado
+});
+t("adicionarSerieNaSessao em rotinaExercicioId inexistente não altera nada", () => {
+  const sessao = montar({});
+  const nova = { id: "x", numSerie: 1, repsAlvo: "", reps: null, peso: null, rpe: null, aquecimento: false, concluida: false };
+  assert.deepEqual(adicionarSerieNaSessao(sessao, "naoexiste", nova), sessao);
 });
 
 console.log(`\n${ok} testes OK`);
