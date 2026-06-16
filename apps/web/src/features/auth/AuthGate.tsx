@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { login } from "./auth.api.ts";
 import { useAuth } from "./useAuth.ts";
 import { ApiError } from "../../services/api.ts";
+import { IndicadorOffline } from "../../components/IndicadorOffline.tsx";
 import { telaSimples, btnPrimario, input as inputCls, erro as erroCls } from "../../lib/ui.ts";
 
 // Porta de entrada: checa o cookie de auth no boot. Se válido, renderiza o app;
@@ -23,7 +24,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   if (carregando) {
     return <main className={`${telaSimples} grid place-items-center`}><p className="text-neutral-500">Carregando…</p></main>;
   }
-  if (usuarioLogado !== null) return <>{children}</>;
+  if (usuarioLogado !== null) return <><IndicadorOffline />{children}</>;
 
   async function entrar(e: FormEvent) {
     e.preventDefault();
