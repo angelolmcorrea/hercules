@@ -12,7 +12,7 @@ interface RotinaRow {
   id: string;
   nome: string;
   posicao: number;
-  dia_semana: string | null;
+  dias_semana: number[];
   criado_em: Date;
   atualizado_em: Date;
 }
@@ -22,13 +22,13 @@ function toRotina(r: RotinaRow): Rotina {
     id: r.id,
     nome: r.nome,
     posicao: r.posicao,
-    diaSemana: r.dia_semana,
+    diasSemana: r.dias_semana,
     criadoEm: r.criado_em.toISOString(),
     atualizadoEm: r.atualizado_em.toISOString(),
   };
 }
 
-const COLS = "id, nome, posicao, dia_semana, criado_em, atualizado_em";
+const COLS = "id, nome, posicao, dias_semana, criado_em, atualizado_em";
 
 export async function listar(usuarioId: string): Promise<Rotina[]> {
   const { rows } = await db().query<RotinaRow>(
@@ -40,22 +40,22 @@ export async function listar(usuarioId: string): Promise<Rotina[]> {
 
 export async function criar(usuarioId: string, input: RotinaInput): Promise<Rotina> {
   const { rows } = await db().query<RotinaRow>(
-    `INSERT INTO rotinas (id, usuario_id, nome, posicao, dia_semana) VALUES ($1, $2, $3, $4, $5) RETURNING ${COLS}`,
-    [input.id, usuarioId, input.nome, input.posicao ?? 0, input.diaSemana ?? null],
+    `INSERT INTO rotinas (id, usuario_id, nome, posicao, dias_semana) VALUES ($1, $2, $3, $4, $5) RETURNING ${COLS}`,
+    [input.id, usuarioId, input.nome, input.posicao ?? 0, input.diasSemana ?? []],
   );
   return toRotina(rows[0]!);
 }
 
-export async function atualizar(usuarioId: string, id: string, patch: { nome?: string; posicao?: number; diaSemana?: string | null }): Promise<Rotina | null> {
+export async function atualizar(usuarioId: string, id: string, patch: { nome?: string; posicao?: number; diasSemana?: number[] }): Promise<Rotina | null> {
   const { rows } = await db().query<RotinaRow>(
     `UPDATE rotinas
         SET nome = COALESCE($3, nome),
             posicao = COALESCE($4, posicao),
-            dia_semana = COALESCE($5, dia_semana),
+            dias_semana = COALESCE($5, dias_semana),
             atualizado_em = now()
       WHERE id = $1 AND usuario_id = $2 AND deleted_at IS NULL
       RETURNING ${COLS}`,
-    [id, usuarioId, patch.nome ?? null, patch.posicao ?? null, patch.diaSemana ?? null],
+    [id, usuarioId, patch.nome ?? null, patch.posicao ?? null, patch.diasSemana ?? null],
   );
   return rows[0] ? toRotina(rows[0]) : null;
 }

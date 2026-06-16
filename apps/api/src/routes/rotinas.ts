@@ -2,6 +2,14 @@ import type { FastifyInstance } from "fastify";
 import type { RotinaExercicioInput, RotinaInput } from "@hercules/shared";
 import * as rotinasDb from "../db/rotinas.js";
 
+// Valida/normaliza dias da semana: array de inteiros 0–6, sem repetição.
+function diasValidos(v: unknown): number[] | null {
+  if (!Array.isArray(v)) return null;
+  const out = [...new Set(v)];
+  if (out.some((d) => !Number.isInteger(d) || (d as number) < 0 || (d as number) > 6)) return null;
+  return out as number[];
+}
+
 export async function rotinasRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/v1/rotinas", async (req) => rotinasDb.listar(req.usuario!.id));
 
@@ -15,15 +23,27 @@ export async function rotinasRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/v1/rotinas", async (req, reply) => {
     const body = req.body as Partial<RotinaInput>;
     if (!body?.id || !body.nome?.trim()) return reply.code(400).send({ error: "id e nome são obrigatórios" });
-    const r = await rotinasDb.criar(req.usuario!.id, { id: body.id, nome: body.nome.trim(), posicao: body.posicao, diaSemana: body.diaSemana });
+    let dias: number[] | undefined;
+    if (body.diasSemana !== undefined) {
+      const d = diasValidos(body.diasSemana);
+      if (!d) return reply.code(400).send({ error: "diasSemana inválido (inteiros 0–6)" });
+      dias = d;
+    }
+    const r = await rotinasDb.criar(req.usuario!.id, { id: body.id, nome: body.nome.trim(), posicao: body.posicao, diasSemana: dias });
     return reply.code(201).send(r);
   });
 
   app.patch("/api/v1/rotinas/:id", async (req, reply) => {
     const { id } = req.params as { id: string };
-    const body = (req.body ?? {}) as { nome?: string; posicao?: number; diaSemana?: string | null };
+    const body = (req.body ?? {}) as { nome?: string; posicao?: number; diasSemana?: number[] };
     if (body.nome !== undefined && !body.nome.trim()) return reply.code(400).send({ error: "nome não pode ser vazio" });
-    const r = await rotinasDb.atualizar(req.usuario!.id, id, { nome: body.nome?.trim(), posicao: body.posicao, diaSemana: body.diaSemana });
+    let dias: number[] | undefined;
+    if (body.diasSemana !== undefined) {
+      const d = diasValidos(body.diasSemana);
+      if (!d) return reply.code(400).send({ error: "diasSemana inválido (inteiros 0–6)" });
+      dias = d;
+    }
+    const r = await rotinasDb.atualizar(req.usuario!.id, id, { nome: body.nome?.trim(), posicao: body.posicao, diasSemana: dias });
     if (!r) return reply.code(404).send({ error: "rotina não encontrada" });
     return r;
   });

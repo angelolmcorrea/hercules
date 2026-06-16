@@ -45,6 +45,11 @@ check("editar vínculo => 204", patch.statusCode === 204, patch.statusCode);
 const ren = await app.inject({ method: "PATCH", url: `/api/v1/rotinas/${rid}`, headers: { cookie }, payload: { nome: "Smoke Treino A2" } });
 check("renomear rotina => 200", ren.statusCode === 200 && ren.json().nome === "Smoke Treino A2");
 
+const dias = await app.inject({ method: "PATCH", url: `/api/v1/rotinas/${rid}`, headers: { cookie }, payload: { diasSemana: [1, 3, 5] } });
+check("definir diasSemana => 200 com [1,3,5]", dias.statusCode === 200 && JSON.stringify((dias.json() as { diasSemana: number[] }).diasSemana) === "[1,3,5]", dias.json().diasSemana);
+const diasInval = await app.inject({ method: "PATCH", url: `/api/v1/rotinas/${rid}`, headers: { cookie }, payload: { diasSemana: [7] } });
+check("diasSemana inválido (7) => 400", diasInval.statusCode === 400, diasInval.statusCode);
+
 const delV = await app.inject({ method: "DELETE", url: `/api/v1/rotina-exercicios/${reid}`, headers: { cookie } });
 check("remover vínculo => 204", delV.statusCode === 204, delV.statusCode);
 
