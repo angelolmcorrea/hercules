@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test:fila": "tsx scripts/test-fila.ts",
-    "test:timer": "tsx scripts/test-timer.ts"
+    "test:timer": "tsx scripts/test-timer.ts",
+    "test:proxima": "tsx scripts/test-proxima-ficha.ts"
   },
   "dependencies": {
     "@hercules/shared": "workspace:*",
