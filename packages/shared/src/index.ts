@@ -39,7 +39,7 @@ export interface Rotina {
   id: string;
   nome: string;
   posicao: number;
-  diaSemana: string | null;
+  diasSemana: number[]; // índices 0–6 (0=domingo)
   criadoEm: string;
   atualizadoEm: string;
 }
@@ -64,7 +64,7 @@ export interface RotinaInput {
   id: string; // ULID gerado no cliente
   nome: string;
   posicao?: number;
-  diaSemana?: string | null;
+  diasSemana?: number[];
 }
 
 export interface RotinaExercicioInput {
