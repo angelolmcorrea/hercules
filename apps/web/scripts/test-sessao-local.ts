@@ -1,7 +1,7 @@
 // Testa a montagem local (pura) da sessão offline. Roda com tsx.
 import assert from "node:assert/strict";
 import type { RotinaDetalhe } from "@hercules/shared";
-import { montarSessaoLocal } from "../src/features/sessao/sessao-local.ts";
+import { montarSessaoLocal, aplicarPatchSerie } from "../src/features/sessao/sessao-local.ts";
 import { montarSeriesDaFicha } from "@hercules/shared";
 
 let ok = 0;
@@ -43,6 +43,40 @@ t("descansoSeg usa o do vínculo; ultimaVez vem das cargas; séries mapeadas", (
   assert.equal(ex.series[0]!.concluida, false);
   assert.equal(ex.series[0]!.peso, 42);
   assert.equal(ex.series[0]!.reps, null);
+});
+
+const montar = (cargas: Record<string, number[]>) =>
+  montarSessaoLocal(
+    "sess1",
+    rotina,
+    montarSeriesDaFicha(rotina.exercicios.map((re) => ({ id: re.id, exercicioId: re.exercicioId, exercicio: { nome: re.exercicio.nome }, posicao: re.posicao, seriesAlvo: re.seriesAlvo, repsAlvo: re.repsAlvo, pesoAlvo: re.pesoAlvo })), cargas, novo),
+    cargas,
+  );
+
+t("aplicarPatchSerie atualiza a série certa (peso/reps), preserva as outras e é imutável", () => {
+  const sessao = montar({ ex1: [42, 44] });
+  const sid = sessao.exercicios[0]!.series[0]!.id;
+  const out = aplicarPatchSerie(sessao, sid, { peso: 55, reps: 10 });
+  assert.equal(out.exercicios[0]!.series[0]!.peso, 55);
+  assert.equal(out.exercicios[0]!.series[0]!.reps, 10);
+  assert.equal(out.exercicios[0]!.series[1]!.peso, sessao.exercicios[0]!.series[1]!.peso); // outra série intacta
+  assert.equal(sessao.exercicios[0]!.series[0]!.reps, null); // original não mutado
+  assert.notEqual(out, sessao);
+});
+
+t("aplicarPatchSerie: peso null limpa; série inexistente não altera nada", () => {
+  const sessao = montar({ ex1: [42, 44] });
+  const sid = sessao.exercicios[0]!.series[0]!.id;
+  assert.equal(aplicarPatchSerie(sessao, sid, { peso: null }).exercicios[0]!.series[0]!.peso, null);
+  assert.deepEqual(aplicarPatchSerie(sessao, "naoexiste", { peso: 99 }), sessao);
+});
+
+t("aplicarPatchSerie aplica aquecimento e concluida", () => {
+  const sessao = montar({});
+  const sid = sessao.exercicios[0]!.series[0]!.id;
+  const out = aplicarPatchSerie(sessao, sid, { aquecimento: true, concluida: true });
+  assert.equal(out.exercicios[0]!.series[0]!.aquecimento, true);
+  assert.equal(out.exercicios[0]!.series[0]!.concluida, true);
 });
 
 console.log(`\n${ok} testes OK`);

@@ -1,7 +1,7 @@
 import type { RotinaDetalhe, SessaoExecucao, ExercicioSessao, SerieRegistrada } from "@hercules/shared";
 import { montarSeriesDaFicha, type SerieMontada } from "@hercules/shared";
 import { novoId } from "../../lib/id.ts";
-import { enfileirarCriacao } from "./fila-salvamento.ts";
+import { enfileirarCriacao, type SeriePatch } from "./fila-salvamento.ts";
 
 const CHAVE = "hercules.sessao-local";
 const DESCANSO_PADRAO_SEG = 90; // espelha o backend (db/sessoes.ts)
@@ -38,6 +38,28 @@ export function marcarSincronizada(): void {
 
 export function limparLocal(): void {
   if (typeof localStorage !== "undefined") localStorage.removeItem(CHAVE);
+}
+
+// PURA: aplica um patch de série na árvore da sessão (imutável). Usada pra refletir a
+// edição no cache canônico — sem isso a UI remontava com o valor antigo (e o blur em
+// branco reescrevia null por cima do que já estava salvo).
+export function aplicarPatchSerie(sessao: SessaoExecucao, serieId: string, patch: SeriePatch): SessaoExecucao {
+  return {
+    ...sessao,
+    exercicios: sessao.exercicios.map((ex) => ({
+      ...ex,
+      series: ex.series.map((s) => (s.id === serieId ? { ...s, ...patch } : s)),
+    })),
+  };
+}
+
+// Reflete a edição na sessão local persistida (offline, não-sincronizada), pra
+// sobreviver a reload antes do sync.
+export function aplicarPatchSerieLocal(sessaoId: string, serieId: string, patch: SeriePatch): void {
+  const local = carregarLocal();
+  if (local && local.sessao.id === sessaoId && !local.sincronizada) {
+    salvarLocal(aplicarPatchSerie(local.sessao, serieId, patch), false);
+  }
 }
 
 function toSerieRegistrada(s: SerieMontada): SerieRegistrada {

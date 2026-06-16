@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
-import type { ResumoTreino, SerieRegistrada } from "@hercules/shared";
+import type { ResumoTreino, SerieRegistrada, SessaoExecucao } from "@hercules/shared";
 import { buscarSessao, registrarSerie, concluirSessao, descartarSessao, sincronizarSessao } from "../features/sessao/sessao.api.ts";
+import { aplicarPatchSerie, aplicarPatchSerieLocal } from "../features/sessao/sessao-local.ts";
 import { atualizarVinculo } from "../features/rotinas/rotinas.api.ts";
 import { useFilaSalvamento } from "../features/sessao/useFilaSalvamento.ts";
 import type { SeriePatch } from "../features/sessao/fila-salvamento.ts";
@@ -77,6 +78,7 @@ function SerieRow({ s, feita, enfileirar, onToggleFeita, onConcluir }: { s: Seri
 export function SessaoPage() {
   const { id = "" } = useParams();
   const nav = useNavigate();
+  const qc = useQueryClient();
   const [idx, setIdx] = useState(0);
   const [erro, setErro] = useState<string | null>(null);
   const [descanso, setDescanso] = useState<Descanso | null>(null);
@@ -103,6 +105,15 @@ export function SessaoPage() {
     onConcluido: (r) => setResumo(r),
     onErroFatal: (m) => setErro(m),
   });
+
+  // Reflete cada edição no cache canônico (e na sessão local offline) ANTES de enfileirar
+  // o PATCH — senão ao trocar de exercício o SerieRow remonta lendo o valor antigo, e um
+  // blur em branco reescreve null por cima do que já foi salvo no servidor.
+  function enfileirarSerieComCache(serieId: string, patch: SeriePatch) {
+    qc.setQueryData<SessaoExecucao>(["sessao", id], (old) => (old ? aplicarPatchSerie(old, serieId, patch) : old));
+    aplicarPatchSerieLocal(id, serieId, patch);
+    fila.enfileirarSerie(serieId, patch);
+  }
 
   function iniciarDescanso(seg: number, nome: string) {
     if (!seg || seg <= 0) return;
@@ -176,7 +187,7 @@ export function SessaoPage() {
                 </tr>
               </thead>
               <tbody>
-                {ex.series.map((s) => <SerieRow key={s.id} s={s} feita={feitas[s.id] ?? s.concluida} enfileirar={fila.enfileirarSerie} onToggleFeita={(sid, f) => setFeitas((m) => ({ ...m, [sid]: f }))} onConcluir={() => iniciarDescanso(descansoAtual, ex.exercicio.nome)} />)}
+                {ex.series.map((s) => <SerieRow key={s.id} s={s} feita={feitas[s.id] ?? s.concluida} enfileirar={enfileirarSerieComCache} onToggleFeita={(sid, f) => setFeitas((m) => ({ ...m, [sid]: f }))} onConcluir={() => iniciarDescanso(descansoAtual, ex.exercicio.nome)} />)}
               </tbody>
             </table>
 
@@ -190,7 +201,7 @@ export function SessaoPage() {
               <button type="button" onClick={() => {
                 // marca a próxima série ainda não feita (com os valores já salvos via onBlur) e descansa
                 const proxima = ex.series.find((s) => !(feitas[s.id] ?? s.concluida));
-                if (proxima) { setFeitas((m) => ({ ...m, [proxima.id]: true })); fila.enfileirarSerie(proxima.id, { concluida: true }); }
+                if (proxima) { setFeitas((m) => ({ ...m, [proxima.id]: true })); enfileirarSerieComCache(proxima.id, { concluida: true }); }
                 iniciarDescanso(descansoAtual, ex.exercicio.nome);
               }} className="rounded-full bg-acento px-4 py-1.5 text-sm font-bold text-black hover:bg-acento-escuro">Iniciar</button>
             </div>
