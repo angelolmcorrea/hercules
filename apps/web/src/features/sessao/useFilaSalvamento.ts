@@ -89,6 +89,9 @@ export function useFilaSalvamento(deps: Deps): Fila {
         criarPend.current = null;
         persistir();
         onErroFatal(`Não foi possível criar a sessão (erro ${err instanceof ApiError ? err.status : "de rede"})`);
+        enviando.current = false;
+        recomputarStatus();
+        return;
       }
     }
 
