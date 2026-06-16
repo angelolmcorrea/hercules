@@ -1,6 +1,6 @@
 // Núcleo da fila de salvamento da sessão. Sem React, sem fetch — importável por
 // tsx/node:test. Persistência em localStorage (sobrevive a fechar o app).
-import type { SincronizarSessaoInput } from "@hercules/shared";
+import type { SincronizarSessaoInput, NovaSerieInput } from "@hercules/shared";
 import { ApiError } from "../../services/api-error.ts";
 
 export type SeriePatch = {
@@ -18,6 +18,7 @@ export interface CriarPend {
 
 export interface FilaPersistida {
   criar: CriarPend | null;
+  novasSeries: Record<string, NovaSerieInput>;
   series: Record<string, SeriePatch>;
   concluir: string | null;
 }
@@ -57,17 +58,17 @@ export function patchIgual(a: SeriePatch | undefined, b: SeriePatch): boolean {
 export function carregar(): FilaPersistida {
   try {
     const raw = typeof localStorage !== "undefined" ? localStorage.getItem(CHAVE) : null;
-    if (!raw) return { criar: null, series: {}, concluir: null };
+    if (!raw) return { criar: null, novasSeries: {}, series: {}, concluir: null };
     const p = JSON.parse(raw) as Partial<FilaPersistida>;
-    return { criar: p.criar ?? null, series: p.series ?? {}, concluir: p.concluir ?? null };
+    return { criar: p.criar ?? null, novasSeries: p.novasSeries ?? {}, series: p.series ?? {}, concluir: p.concluir ?? null };
   } catch {
-    return { criar: null, series: {}, concluir: null };
+    return { criar: null, novasSeries: {}, series: {}, concluir: null };
   }
 }
 
-export function salvar(criar: CriarPend | null, series: Map<string, SeriePatch>, concluir: string | null): void {
+export function salvar(criar: CriarPend | null, novasSeries: Map<string, NovaSerieInput>, series: Map<string, SeriePatch>, concluir: string | null): void {
   if (typeof localStorage === "undefined") return;
-  const obj: FilaPersistida = { criar, series: Object.fromEntries(series), concluir };
+  const obj: FilaPersistida = { criar, novasSeries: Object.fromEntries(novasSeries), series: Object.fromEntries(series), concluir };
   try {
     localStorage.setItem(CHAVE, JSON.stringify(obj));
   } catch {
@@ -81,10 +82,17 @@ export function limpar(): void {
 
 export function enfileirarCriacao(id: string, input: SincronizarSessaoInput): void {
   const atual = carregar();
-  salvar({ id, input }, new Map(Object.entries(atual.series)), atual.concluir);
+  salvar({ id, input }, new Map(Object.entries(atual.novasSeries)), new Map(Object.entries(atual.series)), atual.concluir);
 }
 
 export function limparCriacao(): void {
   const atual = carregar();
-  salvar(null, new Map(Object.entries(atual.series)), atual.concluir);
+  salvar(null, new Map(Object.entries(atual.novasSeries)), new Map(Object.entries(atual.series)), atual.concluir);
+}
+
+export function enfileirarNovaSerie(input: NovaSerieInput): void {
+  const atual = carregar();
+  const novas = new Map(Object.entries(atual.novasSeries));
+  novas.set(input.serieId, input);
+  salvar(atual.criar, novas, new Map(Object.entries(atual.series)), atual.concluir);
 }

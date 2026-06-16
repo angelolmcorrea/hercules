@@ -1,6 +1,6 @@
 // Teste das funções puras da fila (sem browser). Roda com tsx.
 import assert from "node:assert/strict";
-import { backoffMs, carregar, ehRetentavel, enfileirarCriacao, limpar, limparCriacao, mesclar, patchIgual, type SeriePatch } from "../src/features/sessao/fila-salvamento.ts";
+import { backoffMs, carregar, ehRetentavel, enfileirarCriacao, enfileirarNovaSerie, limpar, limparCriacao, mesclar, patchIgual, type SeriePatch } from "../src/features/sessao/fila-salvamento.ts";
 import { ApiError } from "../src/services/api-error.ts";
 
 let ok = 0;
@@ -55,6 +55,18 @@ t("enfileirarCriacao/limparCriacao persistem e limpam o pendente criar", () => {
 
   limparCriacao();
   assert.equal(carregar().criar, null);
+});
+
+t("enfileirarNovaSerie persiste em novasSeries sem perder series/concluir", () => {
+  const store: Record<string, string> = {};
+  (globalThis as unknown as { localStorage: Storage }).localStorage = {
+    getItem: (k: string) => store[k] ?? null, setItem: (k: string, v: string) => { store[k] = v; },
+    removeItem: (k: string) => { delete store[k]; }, clear: () => { for (const k of Object.keys(store)) delete store[k]; }, key: () => null, length: 0,
+  } as Storage;
+  limpar();
+  const input = { serieId: "ns1", rotinaExercicioId: "re1", exercicioId: "ex1", exercicioNome: "x", repsAlvo: "8", peso: 50 };
+  enfileirarNovaSerie(input);
+  assert.deepEqual(carregar().novasSeries, { ns1: input });
 });
 
 console.log(`\n${ok} testes OK`);
