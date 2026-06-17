@@ -11,14 +11,14 @@ import { telaSimples, card, input } from "../lib/ui.ts";
 
 const inputMini = "mt-1 w-full rounded-lg border border-neutral-700 bg-neutral-800 px-2 py-1.5 text-center text-neutral-100 outline-none focus:border-acento";
 
-type SerieEdit = { reps: string; peso: string };
+type SerieEdit = { id: string; reps: string; peso: string };
 
 function LinhaExercicio({ ve, aoMudar }: { ve: RotinaExercicio; aoMudar: () => void }) {
   const [aberto, setAberto] = useState(false);
   const [series, setSeries] = useState<SerieEdit[]>(
     ve.series.length > 0
-      ? ve.series.map((s) => ({ reps: s.repsAlvo ?? "", peso: s.pesoAlvo?.toString() ?? "" }))
-      : [{ reps: "12", peso: "" }],
+      ? ve.series.map((s) => ({ id: novoId(), reps: s.repsAlvo ?? "", peso: s.pesoAlvo?.toString() ?? "" }))
+      : [{ id: novoId(), reps: "12", peso: "" }],
   );
   const [descanso, setDescanso] = useState(ve.descansoSeg?.toString() ?? "");
 
@@ -26,15 +26,18 @@ function LinhaExercicio({ ve, aoMudar }: { ve: RotinaExercicio; aoMudar: () => v
     mutationFn: () => atualizarVinculo(ve.id, {
       posicao: ve.posicao,
       descansoSeg: descanso === "" ? null : Number(descanso),
-      series: series.map((s) => ({ repsAlvo: s.reps === "" ? null : s.reps, pesoAlvo: s.peso === "" ? null : Number(s.peso) })),
+      series: series.map((s) => {
+        const p = Number(s.peso);
+        return { repsAlvo: s.reps === "" ? null : s.reps, pesoAlvo: s.peso === "" || !Number.isFinite(p) ? null : p };
+      }),
     }),
     onSuccess: () => { setAberto(false); aoMudar(); },
   });
   const remover = useMutation({ mutationFn: () => removerVinculo(ve.id), onSuccess: aoMudar });
 
-  const setSerie = (i: number, campo: keyof SerieEdit, valor: string) =>
+  const setSerie = (i: number, campo: "reps" | "peso", valor: string) =>
     setSeries((arr) => arr.map((s, j) => (j === i ? { ...s, [campo]: valor } : s)));
-  const addSerie = () => setSeries((arr) => (arr.length >= 12 ? arr : [...arr, { ...arr[arr.length - 1]! }]));
+  const addSerie = () => setSeries((arr) => (arr.length >= 12 ? arr : [...arr, { ...arr[arr.length - 1]!, id: novoId() }]));
   const removeSerie = (i: number) => setSeries((arr) => (arr.length <= 1 ? arr : arr.filter((_, j) => j !== i)));
 
   const resumo = `${ve.series.length} série${ve.series.length === 1 ? "" : "s"}` +
@@ -63,10 +66,10 @@ function LinhaExercicio({ ve, aoMudar }: { ve: RotinaExercicio; aoMudar: () => v
             </thead>
             <tbody>
               {series.map((s, i) => (
-                <tr key={i} className="border-t border-neutral-800">
+                <tr key={s.id} className="border-t border-neutral-800">
                   <td className="py-1.5 text-center text-neutral-400">{i + 1}</td>
                   <td className="px-1 py-1.5"><input value={s.reps} onChange={(e) => setSerie(i, "reps", e.target.value.replace(/\D/g, ""))} inputMode="numeric" placeholder="12" className={inputMini} /></td>
-                  <td className="px-1 py-1.5"><input value={s.peso} onChange={(e) => setSerie(i, "peso", e.target.value)} inputMode="decimal" className={inputMini} /></td>
+                  <td className="px-1 py-1.5"><input value={s.peso} onChange={(e) => setSerie(i, "peso", e.target.value.replace(/[^0-9.]/g, ""))} inputMode="decimal" className={inputMini} /></td>
                   <td className="py-1.5 text-center">{series.length > 1 && <button type="button" onClick={() => removeSerie(i)} aria-label="remover série" className="text-neutral-500 hover:text-red-400">×</button>}</td>
                 </tr>
               ))}
