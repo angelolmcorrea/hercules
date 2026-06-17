@@ -1,7 +1,7 @@
 // Testa a montagem local (pura) da sessão offline. Roda com tsx.
 import assert from "node:assert/strict";
 import type { RotinaDetalhe } from "@hercules/shared";
-import { montarSessaoLocal, aplicarPatchSerie, adicionarSerieNaSessao } from "../src/features/sessao/sessao-local.ts";
+import { montarSessaoLocal, aplicarPatchSerie, adicionarSerieNaSessao, removerSerieDaSessao } from "../src/features/sessao/sessao-local.ts";
 import { montarSeriesDaFicha } from "@hercules/shared";
 
 let ok = 0;
@@ -91,6 +91,22 @@ t("adicionarSerieNaSessao em rotinaExercicioId inexistente não altera nada", ()
   const sessao = montar({});
   const nova = { id: "x", numSerie: 1, repsAlvo: "", reps: null, peso: null, rpe: null, aquecimento: false, concluida: false };
   assert.deepEqual(adicionarSerieNaSessao(sessao, "naoexiste", nova), sessao);
+});
+
+t("removerSerieDaSessao tira a série e renumera as restantes (imutável)", () => {
+  const sessao = montar({ ex1: [42, 44] });
+  const ex0 = sessao.exercicios[0]!;
+  const idRemover = ex0.series[0]!.id;
+  const out = removerSerieDaSessao(sessao, "re1", idRemover);
+  const exOut = out.exercicios[0]!;
+  assert.equal(exOut.series.length, ex0.series.length - 1);
+  assert.equal(exOut.series.some((s) => s.id === idRemover), false);
+  assert.deepEqual(exOut.series.map((s) => s.numSerie), [1]); // renumerado
+  assert.equal(sessao.exercicios[0]!.series.length, 2); // original intacto
+});
+t("removerSerieDaSessao com série inexistente não altera nada", () => {
+  const sessao = montar({});
+  assert.deepEqual(removerSerieDaSessao(sessao, "re1", "naoexiste"), sessao);
 });
 
 console.log(`\n${ok} testes OK`);

@@ -67,6 +67,32 @@ export function adicionarSerieNaSessao(
   };
 }
 
+// PURA: remove uma série do exercício (por rotinaExercicioId) e renumera as restantes (imutável).
+export function removerSerieDaSessao(
+  sessao: SessaoExecucao,
+  rotinaExercicioId: string,
+  serieId: string,
+): SessaoExecucao {
+  return {
+    ...sessao,
+    exercicios: sessao.exercicios.map((ex) => {
+      if (ex.rotinaExercicioId !== rotinaExercicioId) return ex;
+      const series = ex.series
+        .filter((s) => s.id !== serieId)
+        .map((s, i) => ({ ...s, numSerie: i + 1 }));
+      return { ...ex, series };
+    }),
+  };
+}
+
+// Reflete a remoção na sessão local persistida (offline, não-sincronizada).
+export function removerSerieLocal(sessaoId: string, rotinaExercicioId: string, serieId: string): void {
+  const local = carregarLocal();
+  if (local && local.sessao.id === sessaoId && !local.sincronizada) {
+    salvarLocal(removerSerieDaSessao(local.sessao, rotinaExercicioId, serieId), false);
+  }
+}
+
 // Reflete a nova série na sessão local persistida (offline, não-sincronizada).
 export function adicionarSerieLocal(sessaoId: string, rotinaExercicioId: string, serie: SerieRegistrada): void {
   const local = carregarLocal();
