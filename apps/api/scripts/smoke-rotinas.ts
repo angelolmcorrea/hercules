@@ -1,4 +1,5 @@
 // Smoke do CRUD de rotinas + exercício próprio. EXIGE o catálogo seedado.
+import { randomUUID } from "node:crypto";
 import { buildApp } from "../src/app.js";
 import { pool } from "../src/db/pool.js";
 
@@ -36,7 +37,7 @@ const det = await app.inject({ method: "GET", url: `/api/v1/rotinas/${rid}`, hea
 check("detalhe => 200", det.statusCode === 200, det.statusCode);
 const detJson = det.json() as { exercicios: Array<{ id: string; seriesAlvo: number; repsAlvo: string; exercicio: { nome: string } }> };
 check("detalhe com 1 exercício", detJson.exercicios.length === 1, detJson.exercicios.length);
-check("vínculo tem seriesAlvo + exercicio embutido", detJson.exercicios[0]?.seriesAlvo === 4 && !!detJson.exercicios[0]?.exercicio?.nome);
+check("vínculo tem seriesAlvo (default 3) + exercicio embutido", detJson.exercicios[0]?.seriesAlvo === 3 && !!detJson.exercicios[0]?.exercicio?.nome);
 check("repsAlvo de faixa normaliza pro maior (8-12 => 12)", detJson.exercicios[0]?.repsAlvo === "12", detJson.exercicios[0]?.repsAlvo);
 
 const patch = await app.inject({ method: "PATCH", url: `/api/v1/rotina-exercicios/${reid}`, headers: { cookie }, payload: { seriesAlvo: 3, repsAlvo: "10", descansoSeg: 60, posicao: 0 } });
@@ -60,6 +61,38 @@ check("rotina deletada => 404", sumiu.statusCode === 404, sumiu.statusCode);
 
 await pool!.query("DELETE FROM exercicios WHERE id = $1", [exid]);
 await pool!.query("DELETE FROM rotinas WHERE id = $1", [rid]);
+
+// --- Fatia: prescrição por série ---
+{
+  const exId = (await app.inject({ method: "GET", url: "/api/v1/exercicios", headers: { cookie } }).then((r) => (r.json() as Array<{ id: string }>)[0]!.id));
+  const rotId = randomUUID();
+  await app.inject({ method: "POST", url: "/api/v1/rotinas", headers: { cookie }, payload: { id: rotId, nome: "Smoke Séries" } });
+  const vincId = randomUUID();
+  const add = await app.inject({
+    method: "POST", url: `/api/v1/rotinas/${rotId}/exercicios`, headers: { cookie },
+    payload: { id: vincId, exercicioId: exId, posicao: 0, series: [{ repsAlvo: "12", pesoAlvo: 20 }, { repsAlvo: "10", pesoAlvo: 25 }] },
+  });
+  check("add exercício com séries => 201", add.statusCode === 201, add.statusCode);
+
+  const det1 = (await app.inject({ method: "GET", url: `/api/v1/rotinas/${rotId}`, headers: { cookie } })).json() as { exercicios: Array<{ series: Array<{ numSerie: number; repsAlvo: string | null; pesoAlvo: number | null }> }> };
+  const s1 = det1.exercicios[0]!.series;
+  check("leu 2 séries na ordem", s1.length === 2 && s1[0]!.numSerie === 1 && s1[1]!.numSerie === 2, s1);
+  check("série 2: reps 10 peso 25", s1[1]!.repsAlvo === "10" && s1[1]!.pesoAlvo === 25, s1[1]);
+
+  const patch = await app.inject({
+    method: "PATCH", url: `/api/v1/rotina-exercicios/${vincId}`, headers: { cookie },
+    payload: { series: [{ repsAlvo: "8", pesoAlvo: 30 }] },
+  });
+  check("patch full-replace => 204", patch.statusCode === 204, patch.statusCode);
+  const det2 = (await app.inject({ method: "GET", url: `/api/v1/rotinas/${rotId}`, headers: { cookie } })).json() as { exercicios: Array<{ seriesAlvo: number | null; series: Array<{ numSerie: number; repsAlvo: string | null }> }> };
+  const s2 = det2.exercicios[0]!.series;
+  check("após replace: 1 série, reps 8, series_alvo=1", s2.length === 1 && s2[0]!.repsAlvo === "8" && det2.exercicios[0]!.seriesAlvo === 1, { s2, seriesAlvo: det2.exercicios[0]!.seriesAlvo });
+
+  const sInvalid = await app.inject({ method: "PATCH", url: `/api/v1/rotina-exercicios/${vincId}`, headers: { cookie }, payload: { series: [] } });
+  check("series vazio => 400", sInvalid.statusCode === 400, sInvalid.statusCode);
+
+  await app.inject({ method: "DELETE", url: `/api/v1/rotinas/${rotId}`, headers: { cookie } });
+}
 
 console.log(falhas === 0 ? "\nTODOS OS CHECKS PASSARAM" : `\n${falhas} FALHAS`);
 await app.close();
