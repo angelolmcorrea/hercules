@@ -14,6 +14,7 @@ import { UsuariosPage } from "./routes/UsuariosPage.tsx";
 import { CorridaPage } from "./routes/CorridaPage.tsx";
 import { CorridaAtivaPage } from "./routes/CorridaAtivaPage.tsx";
 import { CorridaDetalhePage } from "./routes/CorridaDetalhePage.tsx";
+import { ExercicioEvolucaoPage } from "./routes/ExercicioEvolucaoPage.tsx";
 
 export default function App() {
   return (
@@ -22,6 +23,7 @@ export default function App() {
       <Route path="/exercicios" element={<ExerciciosPage />} />
       <Route path="/exercicios/novo" element={<ExercicioNovoPage />} />
       <Route path="/exercicios/:id" element={<ExercicioDetalhePage />} />
+      <Route path="/exercicios/:id/evolucao" element={<ExercicioEvolucaoPage />} />
       <Route path="/rotinas" element={<Navigate to="/" replace />} />
       <Route path="/rotinas/:id" element={<RotinaEditorPage />} />
       <Route path="/sessao/:id" element={<SessaoPage />} />
