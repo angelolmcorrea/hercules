@@ -2,8 +2,8 @@ import { useState, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import type { ResumoTreino, SerieRegistrada, SessaoExecucao, NovaSerieInput } from "@hercules/shared";
-import { buscarSessao, registrarSerie, concluirSessao, descartarSessao, sincronizarSessao, adicionarSerie } from "../features/sessao/sessao.api.ts";
-import { aplicarPatchSerie, aplicarPatchSerieLocal, adicionarSerieNaSessao, adicionarSerieLocal } from "../features/sessao/sessao-local.ts";
+import { buscarSessao, registrarSerie, concluirSessao, descartarSessao, sincronizarSessao, adicionarSerie, removerSerie } from "../features/sessao/sessao.api.ts";
+import { aplicarPatchSerie, aplicarPatchSerieLocal, adicionarSerieNaSessao, adicionarSerieLocal, removerSerieDaSessao, removerSerieLocal } from "../features/sessao/sessao-local.ts";
 import { atualizarVinculo } from "../features/rotinas/rotinas.api.ts";
 import { useFilaSalvamento } from "../features/sessao/useFilaSalvamento.ts";
 import type { SeriePatch } from "../features/sessao/fila-salvamento.ts";
@@ -49,7 +49,7 @@ function limparDescanso(): void {
   try { localStorage.removeItem(CHAVE_DESCANSO); } catch { /* ignora */ }
 }
 
-function SerieRow({ s, feita, enfileirar, onToggleFeita, onConcluir }: { s: SerieRegistrada; feita: boolean; enfileirar: (id: string, p: SeriePatch) => void; onToggleFeita: (id: string, feita: boolean) => void; onConcluir: () => void }) {
+function SerieRow({ s, feita, enfileirar, onToggleFeita, onConcluir, podeRemover, onRemover }: { s: SerieRegistrada; feita: boolean; enfileirar: (id: string, p: SeriePatch) => void; onToggleFeita: (id: string, feita: boolean) => void; onConcluir: () => void; podeRemover: boolean; onRemover: () => void }) {
   const [reps, setReps] = useState(s.reps?.toString() ?? "");
   const [peso, setPeso] = useState(s.peso?.toString() ?? "");
   const [rpe, setRpe] = useState(s.rpe?.toString() ?? "");
@@ -70,6 +70,11 @@ function SerieRow({ s, feita, enfileirar, onToggleFeita, onConcluir }: { s: Seri
         <button type="button" onClick={() => { const nv = !feita; enfileirar(s.id, { peso: num(peso), reps: num(reps), rpe: num(rpe), aquecimento: aq, concluida: nv }); onToggleFeita(s.id, nv); if (nv) onConcluir(); }} className={`mx-auto flex h-9 w-9 items-center justify-center rounded-full text-lg ${feita ? "bg-acento text-black" : "bg-neutral-700 text-neutral-300"}`} aria-label="concluir série">
           {feita ? "✓" : "○"}
         </button>
+      </td>
+      <td className="py-1.5 text-center">
+        {podeRemover && (
+          <button type="button" onClick={onRemover} aria-label="remover série" className="text-neutral-600 hover:text-red-400">✕</button>
+        )}
       </td>
     </tr>
   );
@@ -103,6 +108,7 @@ export function SessaoPage() {
     registrarSerie,
     concluirSessao,
     adicionarSerie: (input: NovaSerieInput) => adicionarSerie(id, input),
+    removerSerie: (serieId: string) => removerSerie(id, serieId),
     onConcluido: (r) => setResumo(r),
     onErroFatal: (m) => setErro(m),
   });
@@ -134,6 +140,14 @@ export function SessaoPage() {
     qc.setQueryData<SessaoExecucao>(["sessao", id], (old) => (old ? adicionarSerieNaSessao(old, reId, nova) : old));
     adicionarSerieLocal(id, reId, nova);
     fila.enfileirarNovaSerie({ serieId, rotinaExercicioId: reId, exercicioId: ex.exercicioId, exercicioNome: ex.exercicio.nome, repsAlvo: nova.repsAlvo, peso: nova.peso });
+  }
+
+  function removerSerieNova(serieId: string) {
+    if (!ex || ex.rotinaExercicioId == null) return;
+    const reId = ex.rotinaExercicioId;
+    qc.setQueryData<SessaoExecucao>(["sessao", id], (old) => (old ? removerSerieDaSessao(old, reId, serieId) : old));
+    removerSerieLocal(id, reId, serieId);
+    fila.enfileirarRemocao(serieId);
   }
 
   function iniciarDescanso(seg: number, nome: string) {
@@ -204,11 +218,11 @@ export function SessaoPage() {
             <table className="w-full">
               <thead>
                 <tr className="text-xs text-neutral-500">
-                  <th className="py-1 font-normal">Série</th><th className="py-1 font-normal">Reps</th><th className="py-1 font-normal">Peso</th><th className="py-1 font-normal">RPE</th><th className="py-1 font-normal">✓</th>
+                  <th className="py-1 font-normal">Série</th><th className="py-1 font-normal">Reps</th><th className="py-1 font-normal">Peso</th><th className="py-1 font-normal">RPE</th><th className="py-1 font-normal">✓</th><th></th>
                 </tr>
               </thead>
               <tbody>
-                {ex.series.map((s) => <SerieRow key={s.id} s={s} feita={feitas[s.id] ?? s.concluida} enfileirar={enfileirarSerieComCache} onToggleFeita={(sid, f) => setFeitas((m) => ({ ...m, [sid]: f }))} onConcluir={() => iniciarDescanso(descansoAtual, ex.exercicio.nome)} />)}
+                {ex.series.map((s) => <SerieRow key={s.id} s={s} feita={feitas[s.id] ?? s.concluida} enfileirar={enfileirarSerieComCache} onToggleFeita={(sid, f) => setFeitas((m) => ({ ...m, [sid]: f }))} onConcluir={() => iniciarDescanso(descansoAtual, ex.exercicio.nome)} podeRemover={ex.series.length > 1} onRemover={() => removerSerieNova(s.id)} />)}
               </tbody>
             </table>
 
