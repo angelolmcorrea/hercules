@@ -15,6 +15,7 @@ import { montarSeriesDaFicha } from "@hercules/shared";
 import { pool } from "./pool.js";
 import { buscarComExercicios } from "./rotinas.js";
 import { buscarPorId as buscarExercicio } from "./exercicios.js";
+import { normalizarReps } from "../lib/reps.js";
 
 export const DESCANSO_PADRAO_SEG = 90;
 
@@ -496,11 +497,27 @@ export async function adicionarSerie(
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
         [input.serieId, sessaoId, input.rotinaExercicioId, input.exercicioId, input.exercicioNome, posicaoEx, numSerie, input.repsAlvo, input.peso],
       );
-      await client.query(
-        `UPDATE rotina_exercicios re SET series_alvo = COALESCE(re.series_alvo, 3) + 1
+      // Sincroniza a ficha: adiciona a série à prescrição (mesma reps/carga) e
+      // realinha series_alvo com a contagem real. Só se a rotina for do usuário.
+      const ehDoUsuario = await client.query(
+        `SELECT 1 FROM rotina_exercicios re
           WHERE re.id = $1 AND EXISTS (SELECT 1 FROM rotinas r WHERE r.id = re.rotina_id AND r.usuario_id = $2)`,
         [input.rotinaExercicioId, usuarioId],
       );
+      if ((ehDoUsuario.rowCount ?? 0) > 0) {
+        await client.query(
+          `INSERT INTO rotina_exercicio_series (id, rotina_exercicio_id, num_serie, reps_alvo, peso_alvo)
+           SELECT $1, $2, COALESCE(MAX(num_serie), 0) + 1, $3, $4
+             FROM rotina_exercicio_series WHERE rotina_exercicio_id = $2`,
+          [randomUUID(), input.rotinaExercicioId, normalizarReps(input.repsAlvo), input.peso],
+        );
+        await client.query(
+          `UPDATE rotina_exercicios re
+              SET series_alvo = (SELECT count(*) FROM rotina_exercicio_series WHERE rotina_exercicio_id = re.id)
+            WHERE re.id = $1`,
+          [input.rotinaExercicioId],
+        );
+      }
     }
     await client.query("COMMIT");
   } catch (err) {
@@ -541,11 +558,27 @@ export async function removerSerie(
          UPDATE series_registradas sr SET num_serie = ord.rn FROM ord WHERE sr.id = ord.id`,
         [sessaoId, reId],
       );
-      await client.query(
-        `UPDATE rotina_exercicios re SET series_alvo = GREATEST(1, COALESCE(re.series_alvo, 3) - 1)
+      // Sincroniza a ficha: remove a última série da prescrição (mín. 1) e
+      // realinha series_alvo. Só se a rotina for do usuário.
+      const ehDoUsuario = await client.query(
+        `SELECT 1 FROM rotina_exercicios re
           WHERE re.id = $1 AND EXISTS (SELECT 1 FROM rotinas r WHERE r.id = re.rotina_id AND r.usuario_id = $2)`,
         [reId, usuarioId],
       );
+      if ((ehDoUsuario.rowCount ?? 0) > 0) {
+        await client.query(
+          `DELETE FROM rotina_exercicio_series
+            WHERE id = (SELECT id FROM rotina_exercicio_series WHERE rotina_exercicio_id = $1 ORDER BY num_serie DESC LIMIT 1)
+              AND (SELECT count(*) FROM rotina_exercicio_series WHERE rotina_exercicio_id = $1) > 1`,
+          [reId],
+        );
+        await client.query(
+          `UPDATE rotina_exercicios re
+              SET series_alvo = (SELECT count(*) FROM rotina_exercicio_series WHERE rotina_exercicio_id = re.id)
+            WHERE re.id = $1`,
+          [reId],
+        );
+      }
     }
     await client.query("COMMIT");
   } catch (err) {

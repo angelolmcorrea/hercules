@@ -36,6 +36,18 @@ check("registrar série => 204", pat.statusCode === 204, pat.statusCode);
 const rotDet = (await app.inject({ method: "GET", url: `/api/v1/rotinas/${rid}`, headers: { cookie } })).json() as { exercicios: Array<{ pesoAlvo: number | null }> };
 check("peso_alvo da ficha virou 50 (top set)", rotDet.exercicios[0]?.pesoAlvo === 50, rotDet.exercicios[0]?.pesoAlvo);
 
+// Parte B2: adicionar/remover série na execução sincroniza a prescrição da ficha.
+const nsId = `smk_ns_${t}`;
+const addS = await app.inject({ method: "POST", url: `/api/v1/sessoes/${sid}/series`, headers: { cookie }, payload: { serieId: nsId, rotinaExercicioId: reid, exercicioId: exId, exercicioNome: "X", repsAlvo: "8", peso: 60 } });
+check("adicionar série => 200", addS.statusCode === 200, addS.statusCode);
+const fAdd = (await app.inject({ method: "GET", url: `/api/v1/rotinas/${rid}`, headers: { cookie } })).json() as { exercicios: Array<{ seriesAlvo: number | null; series: Array<{ repsAlvo: string | null; pesoAlvo: number | null }> }> };
+check("ficha ganhou a 4ª série (sincronizado)", fAdd.exercicios[0]?.series.length === 4 && fAdd.exercicios[0]?.seriesAlvo === 4, { n: fAdd.exercicios[0]?.series.length, alvo: fAdd.exercicios[0]?.seriesAlvo });
+check("4ª série da ficha: reps 8 / peso 60", fAdd.exercicios[0]?.series[3]?.repsAlvo === "8" && fAdd.exercicios[0]?.series[3]?.pesoAlvo === 60, fAdd.exercicios[0]?.series[3]);
+const delS = await app.inject({ method: "DELETE", url: `/api/v1/sessoes/${sid}/series/${nsId}`, headers: { cookie } });
+check("remover série => 200", delS.statusCode === 200, delS.statusCode);
+const fDel = (await app.inject({ method: "GET", url: `/api/v1/rotinas/${rid}`, headers: { cookie } })).json() as { exercicios: Array<{ seriesAlvo: number | null; series: unknown[] }> };
+check("ficha voltou a 3 séries (sincronizado)", fDel.exercicios[0]?.series.length === 3 && fDel.exercicios[0]?.seriesAlvo === 3, { n: fDel.exercicios[0]?.series.length, alvo: fDel.exercicios[0]?.seriesAlvo });
+
 const re = await app.inject({ method: "POST", url: "/api/v1/sessoes", headers: { cookie }, payload: { id: `outro_${t}`, rotinaId: rid } });
 const reJson = re.json() as { id: string; exercicios: Array<{ series: Array<{ peso: number | null }> }> };
 check("retomar => mesma sessão", reJson.id === sid, reJson.id);

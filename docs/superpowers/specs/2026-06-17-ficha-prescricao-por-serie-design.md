@@ -88,6 +88,14 @@ for (const re of exercicios) {
 
 Regra de pré-carga confirmada: **última vez > prescrição** (mantém o comportamento atual; a prescrição da série substitui o antigo `pesoAlvo` único como fallback). Funciona offline igual (as `series` vêm no `RotinaDetalhe` cacheado).
 
+## 5b. Sincronização execução -> ficha (decisão 2026-06-17)
+
+O comportamento existente "adicionar/remover série durante o treino ajusta a ficha" é **mantido** sobre o novo modelo. Em `apps/api/src/db/sessoes.ts`:
+- `adicionarSerie`: além de inserir a série na sessão, **insere uma linha em `rotina_exercicio_series`** (num_serie = max+1 da prescrição; `reps_alvo` = reps da série; `peso_alvo` = carga da série) e realinha `series_alvo` = contagem real. Só se a rotina for do usuário.
+- `removerSerie`: **remove a última série da prescrição** (maior `num_serie`, respeitando o mínimo de 1) e realinha `series_alvo`.
+
+Assim a ficha "aprende" com o treino (como antes), agora refletindo na fonte da verdade nova. Tudo dentro da transação já existente dessas funções.
+
 ## 6. Front — editor (`RotinaEditorPage`, `LinhaExercicio`)
 
 - Estado local `series: { repsAlvo: string; pesoAlvo: string }[]` inicializado de `ve.series`.
