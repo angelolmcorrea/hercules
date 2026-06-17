@@ -13,9 +13,15 @@ function dataCurta(iso: string): string {
   return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
 
+function dataCompleta(iso: string): string {
+  const d = new Date(iso);
+  return `${dataCurta(iso)}/${d.getFullYear()}`;
+}
+
 export function GraficoEvolucao({ pontos, chave, titulo, unidade }: Props) {
   const dados = pontos.map((p) => ({
-    data: dataCurta(p.data),
+    data: dataCurta(p.data),       // label curto no eixo X
+    dataLonga: dataCompleta(p.data), // data com ano no tooltip
     valor: chave === "um_rm" ? Math.round(p[chave] * 10) / 10 : p[chave],
   }));
 
@@ -34,6 +40,7 @@ export function GraficoEvolucao({ pontos, chave, titulo, unidade }: Props) {
               contentStyle={{ background: "#18181b", border: "1px solid #3f3f46", borderRadius: 8, fontSize: 12 }}
               labelStyle={{ color: "#e4e4e7" }}
               formatter={(v: unknown) => [`${v} ${unidade}`, titulo]}
+              labelFormatter={(_label, payload) => payload?.[0]?.payload?.dataLonga ?? ""}
             />
             <Line type="monotone" dataKey="valor" stroke="#22d3ee" strokeWidth={2} dot={{ r: 3 }} />
           </LineChart>

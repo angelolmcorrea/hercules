@@ -43,6 +43,8 @@ export function ExercicioEvolucaoPage() {
         {PERIODOS.map((p) => (
           <button
             key={p.valor}
+            type="button"
+            aria-pressed={periodo === p.valor}
             onClick={() => setPeriodo(p.valor)}
             className={`rounded-full px-3 py-1 text-sm ${periodo === p.valor ? "bg-acento text-black" : "bg-neutral-800 text-neutral-300"}`}
           >
