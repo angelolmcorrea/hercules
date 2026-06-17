@@ -1,4 +1,5 @@
-import type { Rotina, RotinaDetalhe, RotinaExercicio, RotinaExercicioInput, RotinaInput } from "@hercules/shared";
+import { randomUUID } from "node:crypto";
+import type { Rotina, RotinaDetalhe, RotinaExercicio, RotinaExercicioInput, RotinaInput, SerieAlvo } from "@hercules/shared";
 import { pool } from "./pool.js";
 import { buscarPorId as buscarExercicio } from "./exercicios.js";
 import { normalizarReps } from "../lib/reps.js";
@@ -79,12 +80,34 @@ interface RotinaExercicioRow {
   peso_alvo: string | null;
 }
 
+interface SerieRow { rotina_exercicio_id: string; num_serie: number; reps_alvo: string | null; peso_alvo: string | null }
+
+async function listarSeries(vinculoIds: string[]): Promise<Map<string, SerieAlvo[]>> {
+  const mapa = new Map<string, SerieAlvo[]>();
+  if (vinculoIds.length === 0) return mapa;
+  const { rows } = await db().query<SerieRow>(
+    `SELECT rotina_exercicio_id, num_serie, reps_alvo, peso_alvo
+       FROM rotina_exercicio_series
+      WHERE rotina_exercicio_id = ANY($1::text[])
+      ORDER BY rotina_exercicio_id, num_serie`,
+    [vinculoIds],
+  );
+  for (const r of rows) {
+    const lista = mapa.get(r.rotina_exercicio_id) ?? [];
+    lista.push({ numSerie: r.num_serie, repsAlvo: r.reps_alvo, pesoAlvo: r.peso_alvo === null ? null : Number(r.peso_alvo) });
+    mapa.set(r.rotina_exercicio_id, lista);
+  }
+  return mapa;
+}
+
 export async function listarExercicios(usuarioId: string, rotinaId: string): Promise<RotinaExercicio[]> {
   const { rows } = await db().query<RotinaExercicioRow>(
     `SELECT id, rotina_id, exercicio_id, posicao, series_alvo, reps_alvo, descanso_seg, peso_alvo
        FROM rotina_exercicios WHERE rotina_id = $1 ORDER BY posicao, criado_em`,
     [rotinaId],
   );
+  const ids = rows.map((r) => r.id);
+  const seriesPorVinculo = await listarSeries(ids);
   const out: RotinaExercicio[] = [];
   for (const r of rows) {
     const ex = await buscarExercicio(usuarioId, r.exercicio_id);
@@ -98,6 +121,7 @@ export async function listarExercicios(usuarioId: string, rotinaId: string): Pro
       repsAlvo: r.reps_alvo,
       descansoSeg: r.descanso_seg,
       pesoAlvo: r.peso_alvo === null ? null : Number(r.peso_alvo),
+      series: seriesPorVinculo.get(r.id) ?? [],
       exercicio: ex,
     });
   }
@@ -113,47 +137,90 @@ export async function buscarComExercicios(usuarioId: string, id: string): Promis
   return { ...toRotina(rows[0]), exercicios: await listarExercicios(usuarioId, id) };
 }
 
+type SerieInput = { repsAlvo: string | null; pesoAlvo: number | null };
+
+// 1..12 séries; default 3x reps "12" peso null quando nada veio.
+function seriesOuDefault(series: SerieInput[] | undefined): SerieInput[] {
+  const base = series && series.length > 0 ? series : [
+    { repsAlvo: "12", pesoAlvo: null }, { repsAlvo: "12", pesoAlvo: null }, { repsAlvo: "12", pesoAlvo: null },
+  ];
+  return base.slice(0, 12);
+}
+
+// Substitui todas as séries do vínculo (delete + insert), dentro de um client em transação.
+async function gravarSeries(client: import("pg").PoolClient, vinculoId: string, series: SerieInput[]): Promise<void> {
+  await client.query(`DELETE FROM rotina_exercicio_series WHERE rotina_exercicio_id = $1`, [vinculoId]);
+  for (let i = 0; i < series.length; i++) {
+    await client.query(
+      `INSERT INTO rotina_exercicio_series (id, rotina_exercicio_id, num_serie, reps_alvo, peso_alvo)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [randomUUID(), vinculoId, i + 1, normalizarReps(series[i]!.repsAlvo), series[i]!.pesoAlvo],
+    );
+  }
+  await client.query(`UPDATE rotina_exercicios SET series_alvo = $2 WHERE id = $1`, [vinculoId, series.length]);
+}
+
 export async function adicionarExercicio(usuarioId: string, rotinaId: string, input: RotinaExercicioInput): Promise<boolean> {
-  // Só insere o vínculo se a rotina for do usuário (rotina_exercicios não tem
-  // usuario_id próprio — a posse é herdada da rotina pai).
-  const { rowCount } = await db().query(
-    `INSERT INTO rotina_exercicios (id, rotina_id, exercicio_id, posicao, series_alvo, reps_alvo, descanso_seg, peso_alvo)
-     SELECT $1, $2, $3, $4, $5, $6, $7, $8
-      WHERE EXISTS (SELECT 1 FROM rotinas r WHERE r.id = $2 AND r.usuario_id = $9 AND r.deleted_at IS NULL)`,
-    [input.id, rotinaId, input.exercicioId, input.posicao ?? 0, input.seriesAlvo ?? null, normalizarReps(input.repsAlvo), input.descansoSeg ?? null, input.pesoAlvo ?? null, usuarioId],
-  );
-  return (rowCount ?? 0) > 0;
+  const client = await db().connect();
+  try {
+    await client.query("BEGIN");
+    const { rowCount } = await client.query(
+      `INSERT INTO rotina_exercicios (id, rotina_id, exercicio_id, posicao, series_alvo, reps_alvo, descanso_seg, peso_alvo)
+       SELECT $1, $2, $3, $4, $5, $6, $7, $8
+        WHERE EXISTS (SELECT 1 FROM rotinas r WHERE r.id = $2 AND r.usuario_id = $9 AND r.deleted_at IS NULL)`,
+      [input.id, rotinaId, input.exercicioId, input.posicao ?? 0, null, normalizarReps(input.repsAlvo), input.descansoSeg ?? null, input.pesoAlvo ?? null, usuarioId],
+    );
+    if ((rowCount ?? 0) === 0) { await client.query("ROLLBACK"); return false; }
+    await gravarSeries(client, input.id, seriesOuDefault(input.series));
+    await client.query("COMMIT");
+    return true;
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    client.release();
+  }
 }
 
 export async function atualizarExercicio(
   usuarioId: string,
   id: string,
-  patch: { posicao?: number; seriesAlvo?: number | null; repsAlvo?: string | null; descansoSeg?: number | null; pesoAlvo?: number | null },
+  patch: { posicao?: number; seriesAlvo?: number | null; repsAlvo?: string | null; descansoSeg?: number | null; pesoAlvo?: number | null; series?: SerieInput[] },
 ): Promise<boolean> {
-  // Atualização dinâmica: só toca nos campos enviados. O editor manda todos
-  // (full update, permitindo limpar com null); o treino iniciado manda só
-  // descansoSeg (item 2) sem zerar os alvos.
-  const sets: string[] = [];
-  const vals: unknown[] = [];
-  const add = (col: string, val: unknown): void => { vals.push(val); sets.push(`${col} = $${vals.length}`); };
-  if (patch.posicao !== undefined) add("posicao", patch.posicao);
-  if (patch.seriesAlvo !== undefined) add("series_alvo", patch.seriesAlvo);
-  if (patch.repsAlvo !== undefined) add("reps_alvo", normalizarReps(patch.repsAlvo));
-  if (patch.descansoSeg !== undefined) add("descanso_seg", patch.descansoSeg);
-  if (patch.pesoAlvo !== undefined) add("peso_alvo", patch.pesoAlvo);
-  if (sets.length === 0) return true;
-  // Posse herdada da rotina pai: só atualiza se a rotina for do usuário.
-  vals.push(id);
-  const idParam = vals.length;
-  vals.push(usuarioId);
-  const usuarioParam = vals.length;
-  const { rowCount } = await db().query(
-    `UPDATE rotina_exercicios re SET ${sets.join(", ")}
-      WHERE re.id = $${idParam}
-        AND EXISTS (SELECT 1 FROM rotinas r WHERE r.id = re.rotina_id AND r.usuario_id = $${usuarioParam})`,
-    vals,
-  );
-  return (rowCount ?? 0) > 0;
+  const client = await db().connect();
+  try {
+    await client.query("BEGIN");
+    // Posse herdada da rotina pai: confere antes de tocar em qualquer coisa.
+    const dono = await client.query(
+      `SELECT 1 FROM rotina_exercicios re
+         WHERE re.id = $1 AND EXISTS (SELECT 1 FROM rotinas r WHERE r.id = re.rotina_id AND r.usuario_id = $2)`,
+      [id, usuarioId],
+    );
+    if ((dono.rowCount ?? 0) === 0) { await client.query("ROLLBACK"); return false; }
+
+    const sets: string[] = [];
+    const vals: unknown[] = [];
+    const add = (col: string, val: unknown): void => { vals.push(val); sets.push(`${col} = $${vals.length}`); };
+    if (patch.posicao !== undefined) add("posicao", patch.posicao);
+    if (patch.seriesAlvo !== undefined) add("series_alvo", patch.seriesAlvo);
+    if (patch.repsAlvo !== undefined) add("reps_alvo", normalizarReps(patch.repsAlvo));
+    if (patch.descansoSeg !== undefined) add("descanso_seg", patch.descansoSeg);
+    if (patch.pesoAlvo !== undefined) add("peso_alvo", patch.pesoAlvo);
+    if (sets.length > 0) {
+      vals.push(id);
+      await client.query(`UPDATE rotina_exercicios SET ${sets.join(", ")} WHERE id = $${vals.length}`, vals);
+    }
+    if (patch.series !== undefined) {
+      await gravarSeries(client, id, seriesOuDefault(patch.series)); // sincroniza series_alvo
+    }
+    await client.query("COMMIT");
+    return true;
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    client.release();
+  }
 }
 
 export async function removerExercicio(usuarioId: string, id: string): Promise<boolean> {
