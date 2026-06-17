@@ -19,6 +19,7 @@ export interface CriarPend {
 export interface FilaPersistida {
   criar: CriarPend | null;
   novasSeries: Record<string, NovaSerieInput>;
+  remocoes: string[];
   series: Record<string, SeriePatch>;
   concluir: string | null;
 }
@@ -58,17 +59,17 @@ export function patchIgual(a: SeriePatch | undefined, b: SeriePatch): boolean {
 export function carregar(): FilaPersistida {
   try {
     const raw = typeof localStorage !== "undefined" ? localStorage.getItem(CHAVE) : null;
-    if (!raw) return { criar: null, novasSeries: {}, series: {}, concluir: null };
+    if (!raw) return { criar: null, novasSeries: {}, remocoes: [], series: {}, concluir: null };
     const p = JSON.parse(raw) as Partial<FilaPersistida>;
-    return { criar: p.criar ?? null, novasSeries: p.novasSeries ?? {}, series: p.series ?? {}, concluir: p.concluir ?? null };
+    return { criar: p.criar ?? null, novasSeries: p.novasSeries ?? {}, remocoes: p.remocoes ?? [], series: p.series ?? {}, concluir: p.concluir ?? null };
   } catch {
-    return { criar: null, novasSeries: {}, series: {}, concluir: null };
+    return { criar: null, novasSeries: {}, remocoes: [], series: {}, concluir: null };
   }
 }
 
-export function salvar(criar: CriarPend | null, novasSeries: Map<string, NovaSerieInput>, series: Map<string, SeriePatch>, concluir: string | null): void {
+export function salvar(criar: CriarPend | null, novasSeries: Map<string, NovaSerieInput>, remocoes: string[], series: Map<string, SeriePatch>, concluir: string | null): void {
   if (typeof localStorage === "undefined") return;
-  const obj: FilaPersistida = { criar, novasSeries: Object.fromEntries(novasSeries), series: Object.fromEntries(series), concluir };
+  const obj: FilaPersistida = { criar, novasSeries: Object.fromEntries(novasSeries), remocoes, series: Object.fromEntries(series), concluir };
   try {
     localStorage.setItem(CHAVE, JSON.stringify(obj));
   } catch {
@@ -82,17 +83,31 @@ export function limpar(): void {
 
 export function enfileirarCriacao(id: string, input: SincronizarSessaoInput): void {
   const atual = carregar();
-  salvar({ id, input }, new Map(Object.entries(atual.novasSeries)), new Map(Object.entries(atual.series)), atual.concluir);
+  salvar({ id, input }, new Map(Object.entries(atual.novasSeries)), atual.remocoes, new Map(Object.entries(atual.series)), atual.concluir);
 }
 
 export function limparCriacao(): void {
   const atual = carregar();
-  salvar(null, new Map(Object.entries(atual.novasSeries)), new Map(Object.entries(atual.series)), atual.concluir);
+  salvar(null, new Map(Object.entries(atual.novasSeries)), atual.remocoes, new Map(Object.entries(atual.series)), atual.concluir);
 }
 
 export function enfileirarNovaSerie(input: NovaSerieInput): void {
   const atual = carregar();
   const novas = new Map(Object.entries(atual.novasSeries));
   novas.set(input.serieId, input);
-  salvar(atual.criar, novas, new Map(Object.entries(atual.series)), atual.concluir);
+  salvar(atual.criar, novas, atual.remocoes, new Map(Object.entries(atual.series)), atual.concluir);
+}
+
+export function enfileirarRemocao(serieId: string): void {
+  const atual = carregar();
+  const series = new Map(Object.entries(atual.series));
+  series.delete(serieId);
+  if (atual.novasSeries[serieId]) {
+    const novas = new Map(Object.entries(atual.novasSeries));
+    novas.delete(serieId);
+    salvar(atual.criar, novas, atual.remocoes, series, atual.concluir);
+    return;
+  }
+  const remocoes = atual.remocoes.includes(serieId) ? atual.remocoes : [...atual.remocoes, serieId];
+  salvar(atual.criar, new Map(Object.entries(atual.novasSeries)), remocoes, series, atual.concluir);
 }

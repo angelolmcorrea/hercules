@@ -50,3 +50,6 @@ export const buscarCargasRecentes = (): Promise<Record<string, number[]>> =>
   apiFetch("/api/v1/cargas-recentes");
 export const adicionarSerie = (sessaoId: string, input: NovaSerieInput): Promise<SessaoExecucao> =>
   apiFetch(`/api/v1/sessoes/${encodeURIComponent(sessaoId)}/series`, { method: "POST", body: input });
+
+export const removerSerie = (sessaoId: string, serieId: string): Promise<SessaoExecucao> =>
+  apiFetch(`/api/v1/sessoes/${encodeURIComponent(sessaoId)}/series/${encodeURIComponent(serieId)}`, { method: "DELETE" });

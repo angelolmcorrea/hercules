@@ -1,6 +1,6 @@
 // Teste das funções puras da fila (sem browser). Roda com tsx.
 import assert from "node:assert/strict";
-import { backoffMs, carregar, ehRetentavel, enfileirarCriacao, enfileirarNovaSerie, limpar, limparCriacao, mesclar, patchIgual, type SeriePatch } from "../src/features/sessao/fila-salvamento.ts";
+import { backoffMs, carregar, ehRetentavel, enfileirarCriacao, enfileirarNovaSerie, enfileirarRemocao, limpar, limparCriacao, mesclar, patchIgual, salvar, type SeriePatch } from "../src/features/sessao/fila-salvamento.ts";
 import { ApiError } from "../src/services/api-error.ts";
 
 let ok = 0;
@@ -67,6 +67,29 @@ t("enfileirarNovaSerie persiste em novasSeries sem perder series/concluir", () =
   const input = { serieId: "ns1", rotinaExercicioId: "re1", exercicioId: "ex1", exercicioNome: "x", repsAlvo: "8", peso: 50 };
   enfileirarNovaSerie(input);
   assert.deepEqual(carregar().novasSeries, { ns1: input });
+});
+
+t("enfileirarRemocao: série do servidor entra em remocoes e dropa PATCH pendente", () => {
+  const store: Record<string, string> = {};
+  (globalThis as unknown as { localStorage: Storage }).localStorage = {
+    getItem: (k: string) => store[k] ?? null, setItem: (k: string, v: string) => { store[k] = v; },
+    removeItem: (k: string) => { delete store[k]; }, clear: () => {}, key: () => null, length: 0,
+  } as Storage;
+  limpar();
+  salvar(null, new Map(), [], new Map([["s1", { peso: 50 }]]), null); // NOVA assinatura: (criar, novasSeries, remocoes, series, concluir)
+  enfileirarRemocao("s1");
+  const f = carregar();
+  assert.deepEqual(f.remocoes, ["s1"]);
+  assert.equal(f.series.s1, undefined);
+});
+t("enfileirarRemocao: série ainda em novasSeries só dropa o pendente", () => {
+  limpar();
+  const nova = { serieId: "ns1", rotinaExercicioId: "re1", exercicioId: "ex1", exercicioNome: "x", repsAlvo: "8", peso: 50 };
+  enfileirarNovaSerie(nova);
+  enfileirarRemocao("ns1");
+  const f = carregar();
+  assert.equal(f.novasSeries.ns1, undefined);
+  assert.deepEqual(f.remocoes, []);
 });
 
 console.log(`\n${ok} testes OK`);
