@@ -3,8 +3,21 @@ import assert from "node:assert/strict";
 import { montarSeriesDaFicha, type MontarExercicio } from "./sessao-montagem.js";
 
 const exs: MontarExercicio[] = [
-  { id: "re1", exercicioId: "ex1", exercicio: { nome: "Supino" }, posicao: 0, seriesAlvo: 2, repsAlvo: "8-10", pesoAlvo: 40 },
-  { id: "re2", exercicioId: "ex2", exercicio: { nome: "Agacho" }, posicao: 1, seriesAlvo: null, repsAlvo: null, pesoAlvo: null },
+  {
+    id: "re1", exercicioId: "ex1", exercicio: { nome: "Supino" }, posicao: 0,
+    series: [
+      { numSerie: 1, repsAlvo: "10", pesoAlvo: 40 },
+      { numSerie: 2, repsAlvo: "8", pesoAlvo: 42 },
+    ],
+  },
+  {
+    id: "re2", exercicioId: "ex2", exercicio: { nome: "Agacho" }, posicao: 1,
+    series: [
+      { numSerie: 1, repsAlvo: null, pesoAlvo: null },
+      { numSerie: 2, repsAlvo: null, pesoAlvo: null },
+      { numSerie: 3, repsAlvo: null, pesoAlvo: null },
+    ],
+  },
 ];
 
 function idSeq(): () => string {
@@ -12,37 +25,37 @@ function idSeq(): () => string {
   return () => `id${++n}`;
 }
 
-test("nº de séries: usa seriesAlvo; default 3 quando null/<=0", () => {
+test("nº de séries = series.length por exercício", () => {
   const s = montarSeriesDaFicha(exs, {}, idSeq());
   assert.equal(s.filter((x) => x.rotinaExercicioId === "re1").length, 2);
   assert.equal(s.filter((x) => x.rotinaExercicioId === "re2").length, 3);
 });
 
-test("num_serie é sequencial por exercício a partir de 1", () => {
+test("numSerie vem da série; sequencial a partir de 1", () => {
   const s = montarSeriesDaFicha(exs, {}, idSeq());
   assert.deepEqual(s.filter((x) => x.rotinaExercicioId === "re1").map((x) => x.numSerie), [1, 2]);
   assert.deepEqual(s.filter((x) => x.rotinaExercicioId === "re2").map((x) => x.numSerie), [1, 2, 3]);
 });
 
-test("peso: cargas[i] tem prioridade; senão pesoAlvo; senão null", () => {
-  const s = montarSeriesDaFicha(exs, { ex1: [42, 44] }, idSeq());
+test("peso: cargas[i] (última vez) tem prioridade; senão pesoAlvo da série; senão null", () => {
+  const s = montarSeriesDaFicha(exs, { ex1: [50, 52] }, idSeq());
   const re1 = s.filter((x) => x.rotinaExercicioId === "re1");
-  assert.deepEqual(re1.map((x) => x.peso), [42, 44]);
+  assert.deepEqual(re1.map((x) => x.peso), [50, 52]);
   const re2 = s.filter((x) => x.rotinaExercicioId === "re2");
   assert.deepEqual(re2.map((x) => x.peso), [null, null, null]);
 });
 
-test("peso: falta carga numa série cai no pesoAlvo", () => {
-  const s = montarSeriesDaFicha(exs, { ex1: [42] }, idSeq());
+test("peso: falta carga numa série cai no pesoAlvo da série", () => {
+  const s = montarSeriesDaFicha(exs, { ex1: [50] }, idSeq());
   const re1 = s.filter((x) => x.rotinaExercicioId === "re1");
-  assert.deepEqual(re1.map((x) => x.peso), [42, 40]);
+  assert.deepEqual(re1.map((x) => x.peso), [50, 42]); // série 2 sem carga -> pesoAlvo 42
 });
 
-test("ids vêm do novoId injetado; repsAlvo/exercicioNome/posicaoEx preenchidos", () => {
+test("ids do novoId; repsAlvo/exercicioNome/posicaoEx preenchidos", () => {
   const s = montarSeriesDaFicha(exs, {}, idSeq());
   assert.deepEqual(s.map((x) => x.id), ["id1", "id2", "id3", "id4", "id5"]);
-  assert.equal(s[0]!.repsAlvo, "8-10");
-  assert.equal(s[2]!.repsAlvo, "");
+  assert.equal(s[0]!.repsAlvo, "10");
+  assert.equal(s[2]!.repsAlvo, ""); // null -> ""
   assert.equal(s[0]!.exercicioNome, "Supino");
   assert.equal(s[2]!.posicaoEx, 1);
 });

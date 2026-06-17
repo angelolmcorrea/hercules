@@ -2,14 +2,14 @@
 // entre o backend (online, ao iniciar/registrar treino) e o cliente (offline).
 // Mantém UMA regra de "quantas séries e com que carga", evitando divergência.
 
+import type { SerieAlvo } from "./index.js";
+
 export interface MontarExercicio {
   id: string; // rotina_exercicio_id
   exercicioId: string;
   exercicio: { nome: string };
   posicao: number;
-  seriesAlvo: number | null;
-  repsAlvo: string | null;
-  pesoAlvo: number | null;
+  series: SerieAlvo[];
 }
 
 export interface SerieMontada {
@@ -35,20 +35,19 @@ export function montarSeriesDaFicha(
 ): SerieMontada[] {
   const series: SerieMontada[] = [];
   for (const re of exercicios) {
-    const n = re.seriesAlvo && re.seriesAlvo > 0 ? re.seriesAlvo : 3;
     const pesos = cargas[re.exercicioId] ?? [];
-    for (let i = 0; i < n; i++) {
+    re.series.forEach((s, i) => {
       series.push({
         id: novoId(),
         rotinaExercicioId: re.id,
         exercicioId: re.exercicioId,
         exercicioNome: re.exercicio.nome,
         posicaoEx: re.posicao,
-        numSerie: i + 1,
-        repsAlvo: re.repsAlvo ?? "",
-        peso: pesos[i] ?? re.pesoAlvo ?? null,
+        numSerie: s.numSerie,
+        repsAlvo: s.repsAlvo ?? "",
+        peso: pesos[i] ?? s.pesoAlvo ?? null, // última vez > prescrição
       });
-    }
+    });
   }
   return series;
 }
