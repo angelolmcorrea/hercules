@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { ExerciciosPage } from "./routes/ExerciciosPage.tsx";
 import { ExercicioDetalhePage } from "./routes/ExercicioDetalhePage.tsx";
@@ -14,10 +15,15 @@ import { UsuariosPage } from "./routes/UsuariosPage.tsx";
 import { CorridaPage } from "./routes/CorridaPage.tsx";
 import { CorridaAtivaPage } from "./routes/CorridaAtivaPage.tsx";
 import { CorridaDetalhePage } from "./routes/CorridaDetalhePage.tsx";
-import { ExercicioEvolucaoPage } from "./routes/ExercicioEvolucaoPage.tsx";
+
+// Lazy: tira o Recharts (pesado) do bundle inicial; só baixa ao abrir a evolução.
+const ExercicioEvolucaoPage = lazy(() =>
+  import("./routes/ExercicioEvolucaoPage.tsx").then((m) => ({ default: m.ExercicioEvolucaoPage })),
+);
 
 export default function App() {
   return (
+    <Suspense fallback={<p className="px-5 pt-6 text-neutral-400">Carregando...</p>}>
     <Routes>
       <Route path="/" element={<FichasPage />} />
       <Route path="/exercicios" element={<ExerciciosPage />} />
@@ -37,5 +43,6 @@ export default function App() {
       <Route path="/conta" element={<ContaPage />} />
       <Route path="/usuarios" element={<UsuariosPage />} />
     </Routes>
+    </Suspense>
   );
 }
