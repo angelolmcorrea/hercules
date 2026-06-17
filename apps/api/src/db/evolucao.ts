@@ -15,7 +15,7 @@ interface Row {
   sessao_id: string;
   data: Date;
   peso: string; // NUMERIC vem como string no pg
-  reps: number;
+  reps: string | number; // INTEGER vem como number, mas convertemos por segurança
 }
 
 // Séries de trabalho concluídas do exercício (do próprio usuário), do mais
@@ -25,6 +25,8 @@ export async function buscarEvolucao(
   exercicioId: string,
   periodo: PeriodoEvolucao,
 ): Promise<SerieEvolucao[]> {
+  // Fragmento SQL literal (sem dado externo): "tudo" omite o recorte; senão usa
+  // o interval parametrizado em $3. Os valores reais vão sempre por $N.
   const filtroPeriodo =
     periodo === "tudo" ? "" : "AND s.concluida_em >= now() - $3::interval";
   const params: unknown[] = [usuarioId, exercicioId];
@@ -50,6 +52,6 @@ export async function buscarEvolucao(
     sessaoId: r.sessao_id,
     data: r.data.toISOString(),
     peso: Number(r.peso),
-    reps: r.reps,
+    reps: Number(r.reps),
   }));
 }

@@ -38,6 +38,8 @@ export function agregarPorSessao(series: SerieEvolucao[]): PontoEvolucao[] {
   }
   const pontos: PontoEvolucao[] = [];
   for (const [sessaoId, lista] of porSessao) {
+    // Todas as séries da mesma sessão compartilham a data (concluida_em da
+    // sessão), então qualquer uma serve.
     pontos.push({
       sessaoId,
       data: lista[0]!.data,
