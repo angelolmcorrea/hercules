@@ -11,71 +11,76 @@ import { telaSimples, card, input } from "../lib/ui.ts";
 
 const inputMini = "mt-1 w-full rounded-lg border border-neutral-700 bg-neutral-800 px-2 py-1.5 text-center text-neutral-100 outline-none focus:border-acento";
 
+type SerieEdit = { reps: string; peso: string };
+
 function LinhaExercicio({ ve, aoMudar }: { ve: RotinaExercicio; aoMudar: () => void }) {
   const [aberto, setAberto] = useState(false);
-  const [series, setSeries] = useState(ve.seriesAlvo?.toString() ?? "");
-  const [reps, setReps] = useState(ve.repsAlvo ?? "");
-  const [peso, setPeso] = useState(ve.pesoAlvo?.toString() ?? "");
+  const [series, setSeries] = useState<SerieEdit[]>(
+    ve.series.length > 0
+      ? ve.series.map((s) => ({ reps: s.repsAlvo ?? "", peso: s.pesoAlvo?.toString() ?? "" }))
+      : [{ reps: "12", peso: "" }],
+  );
   const [descanso, setDescanso] = useState(ve.descansoSeg?.toString() ?? "");
 
   const salvar = useMutation({
     mutationFn: () => atualizarVinculo(ve.id, {
-      seriesAlvo: series === "" ? null : Number(series),
-      repsAlvo: reps === "" ? null : reps,
-      pesoAlvo: peso === "" ? null : Number(peso),
-      descansoSeg: descanso === "" ? null : Number(descanso),
       posicao: ve.posicao,
+      descansoSeg: descanso === "" ? null : Number(descanso),
+      series: series.map((s) => ({ repsAlvo: s.reps === "" ? null : s.reps, pesoAlvo: s.peso === "" ? null : Number(s.peso) })),
     }),
     onSuccess: () => { setAberto(false); aoMudar(); },
   });
   const remover = useMutation({ mutationFn: () => removerVinculo(ve.id), onSuccess: aoMudar });
 
-  const resumo = [
-    ve.seriesAlvo ? `${ve.seriesAlvo} séries` : null,
-    ve.repsAlvo ? `${ve.repsAlvo} reps` : null,
-    ve.pesoAlvo ? `${ve.pesoAlvo} kg` : null,
-  ].filter(Boolean).join(", ");
+  const setSerie = (i: number, campo: keyof SerieEdit, valor: string) =>
+    setSeries((arr) => arr.map((s, j) => (j === i ? { ...s, [campo]: valor } : s)));
+  const addSerie = () => setSeries((arr) => (arr.length >= 12 ? arr : [...arr, { ...arr[arr.length - 1]! }]));
+  const removeSerie = (i: number) => setSeries((arr) => (arr.length <= 1 ? arr : arr.filter((_, j) => j !== i)));
 
-  const nSeries = Math.min(12, Math.max(0, Number(series) || 0));
+  const resumo = `${ve.series.length} série${ve.series.length === 1 ? "" : "s"}` +
+    (ve.series.some((s) => s.repsAlvo) ? ` · ${ve.series.map((s) => s.repsAlvo ?? "–").join(",")} reps` : "");
 
   return (
     <li className="border-b border-neutral-800 last:border-0">
-      <button type="button" onClick={() => setAberto((e) => !e)} className="flex w-full items-center gap-3 py-3 text-left">
-        {ve.exercicio.thumbUrl ? <img src={ve.exercicio.thumbUrl} alt="" className="h-14 w-14 shrink-0 rounded-xl bg-white object-contain" /> : <div className="h-14 w-14 shrink-0 rounded-xl bg-neutral-800" />}
-        <div className="min-w-0 flex-1">
-          <p className="font-semibold">{ve.exercicio.nome}</p>
-          <p className="text-sm text-neutral-500">{resumo || "toque pra configurar"}</p>
-        </div>
-      </button>
+      <div className="flex items-center gap-3 py-3">
+        <button type="button" onClick={() => setAberto((e) => !e)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+          {ve.exercicio.thumbUrl ? <img src={ve.exercicio.thumbUrl} alt="" className="h-14 w-14 shrink-0 rounded-xl bg-white object-contain" /> : <div className="h-14 w-14 shrink-0 rounded-xl bg-neutral-800" />}
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold">{ve.exercicio.nome}</p>
+            <p className="text-sm text-neutral-500">{ve.series.length ? resumo : "toque pra configurar"}</p>
+          </div>
+        </button>
+        <Link to={`/exercicios/${ve.exercicioId}/evolucao`} aria-label="Ver evolução" title="Ver evolução"
+          className="shrink-0 rounded-full p-2 text-neutral-400 hover:bg-neutral-800 hover:text-acento">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18" /><path d="m19 9-5 5-4-4-3 3" /></svg>
+        </Link>
+      </div>
       {aberto && (
         <div className="pb-3">
-          <div className="grid grid-cols-4 gap-2">
-            <label className="text-xs text-neutral-400">Séries<input value={series} onChange={(e) => setSeries(e.target.value.replace(/\D/g, ""))} inputMode="numeric" className={inputMini} /></label>
-            <label className="text-xs text-neutral-400">Reps<input value={reps} onChange={(e) => setReps(e.target.value.replace(/\D/g, ""))} inputMode="numeric" placeholder="12" className={inputMini} /></label>
-            <label className="text-xs text-neutral-400">Peso(kg)<input value={peso} onChange={(e) => setPeso(e.target.value)} inputMode="decimal" className={inputMini} /></label>
-            <label className="text-xs text-neutral-400">Desc.(s)<input value={descanso} onChange={(e) => setDescanso(e.target.value.replace(/\D/g, ""))} inputMode="numeric" placeholder="90" className={inputMini} /></label>
-          </div>
+          <table className="w-full">
+            <thead>
+              <tr className="text-xs text-neutral-500"><th className="py-1 font-normal">Série</th><th className="py-1 font-normal">Reps</th><th className="py-1 font-normal">Peso (kg)</th><th /></tr>
+            </thead>
+            <tbody>
+              {series.map((s, i) => (
+                <tr key={i} className="border-t border-neutral-800">
+                  <td className="py-1.5 text-center text-neutral-400">{i + 1}</td>
+                  <td className="px-1 py-1.5"><input value={s.reps} onChange={(e) => setSerie(i, "reps", e.target.value.replace(/\D/g, ""))} inputMode="numeric" placeholder="12" className={inputMini} /></td>
+                  <td className="px-1 py-1.5"><input value={s.peso} onChange={(e) => setSerie(i, "peso", e.target.value)} inputMode="decimal" className={inputMini} /></td>
+                  <td className="py-1.5 text-center">{series.length > 1 && <button type="button" onClick={() => removeSerie(i)} aria-label="remover série" className="text-neutral-500 hover:text-red-400">×</button>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
 
-          {nSeries > 0 && (
-            <table className="mt-3 w-full">
-              <thead>
-                <tr className="text-xs text-neutral-500"><th className="py-1 font-normal">Série</th><th className="py-1 font-normal">Reps</th><th className="py-1 font-normal">Peso</th></tr>
-              </thead>
-              <tbody>
-                {Array.from({ length: nSeries }, (_, i) => (
-                  <tr key={i} className="border-t border-neutral-800 text-sm">
-                    <td className="py-1.5 text-center text-neutral-400">{i + 1}</td>
-                    <td className="py-1.5 text-center">{reps || "–"}</td>
-                    <td className="py-1.5 text-center">{peso ? `${peso} kg` : "–"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
+          <div className="mt-2 flex items-center gap-3">
+            <button type="button" onClick={addSerie} disabled={series.length >= 12} className="text-sm font-semibold text-acento disabled:opacity-40">+ Adicionar série</button>
+            <label className="ml-auto text-xs text-neutral-400">Descanso (s)<input value={descanso} onChange={(e) => setDescanso(e.target.value.replace(/\D/g, ""))} inputMode="numeric" placeholder="90" className={`${inputMini} w-20`} /></label>
+          </div>
 
           <div className="mt-3 flex gap-2">
             <button type="button" onClick={() => salvar.mutate()} disabled={salvar.isPending} className="rounded-full bg-acento px-4 py-1.5 text-sm font-semibold text-black hover:bg-acento-escuro disabled:opacity-50">{salvar.isPending ? "..." : "Salvar"}</button>
-            <button type="button" onClick={() => remover.mutate()} className="rounded-full px-3 py-1.5 text-sm text-red-400">Remover</button>
+            <button type="button" onClick={() => remover.mutate()} className="rounded-full px-3 py-1.5 text-sm text-red-400">Remover exercício</button>
           </div>
         </div>
       )}
@@ -112,7 +117,7 @@ export function RotinaEditorPage() {
   const excluir = useMutation({ mutationFn: () => excluirRotina(id), onSuccess: () => { void qc.invalidateQueries({ queryKey: ["rotinas"] }); nav("/", { replace: true }); } });
   const { data: candidatos } = useQuery({ queryKey: ["exercicios", buscaEx], queryFn: () => listarExercicios(buscaEx), enabled: buscaEx.length > 0 });
   const adicionar = useMutation({
-    mutationFn: (exercicioId: string) => adicionarExercicio(id, { id: novoId(), exercicioId, posicao: rotina?.exercicios.length ?? 0, seriesAlvo: 4, repsAlvo: "12", descansoSeg: null }),
+    mutationFn: (exercicioId: string) => adicionarExercicio(id, { id: novoId(), exercicioId, posicao: rotina?.exercicios.length ?? 0, descansoSeg: null, series: [{ repsAlvo: "12", pesoAlvo: null }, { repsAlvo: "12", pesoAlvo: null }, { repsAlvo: "12", pesoAlvo: null }] }),
     onSuccess: () => { setBuscaEx(""); invalidar(); },
   });
 

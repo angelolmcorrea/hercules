@@ -13,7 +13,7 @@ export const adicionarExercicio = (rotinaId: string, body: RotinaExercicioInput)
   apiFetch(`/api/v1/rotinas/${encodeURIComponent(rotinaId)}/exercicios`, { method: "POST", body });
 export const atualizarVinculo = (
   id: string,
-  body: { posicao?: number; seriesAlvo?: number | null; repsAlvo?: string | null; descansoSeg?: number | null; pesoAlvo?: number | null },
+  body: { posicao?: number; descansoSeg?: number | null; series?: { repsAlvo: string | null; pesoAlvo: number | null }[] },
 ): Promise<void> => apiFetch(`/api/v1/rotina-exercicios/${encodeURIComponent(id)}`, { method: "PATCH", body });
 export const removerVinculo = (id: string): Promise<void> =>
   apiFetch(`/api/v1/rotina-exercicios/${encodeURIComponent(id)}`, { method: "DELETE" });
