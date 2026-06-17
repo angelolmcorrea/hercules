@@ -50,6 +50,13 @@ export interface Rotina {
   atualizadoEm: string;
 }
 
+// Prescrição de uma série da ficha (reps/carga por série).
+export interface SerieAlvo {
+  numSerie: number;        // 1..N contíguo
+  repsAlvo: string | null; // número único (normalizado)
+  pesoAlvo: number | null; // kg
+}
+
 export interface RotinaExercicio {
   id: string;
   rotinaId: string;
@@ -59,6 +66,7 @@ export interface RotinaExercicio {
   repsAlvo: string | null;
   descansoSeg: number | null;
   pesoAlvo: number | null;
+  series: SerieAlvo[]; // prescrição por série (ordenada por numSerie)
   exercicio: Exercicio;
 }
 
@@ -81,6 +89,7 @@ export interface RotinaExercicioInput {
   descansoSeg?: number | null;
   pesoAlvo?: number | null;
   posicao?: number;
+  series?: { repsAlvo: string | null; pesoAlvo: number | null }[]; // ordem = num_serie
 }
 
 // Criar exercício próprio (origem 'proprio').
