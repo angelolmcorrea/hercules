@@ -18,6 +18,7 @@ export type StatusFila = "ok" | "salvando" | "pendente";
 interface Deps {
   sincronizarSessao: (id: string, input: CriarPend["input"]) => Promise<SessaoExecucao>;
   adicionarSerie: (input: NovaSerieInput) => Promise<SessaoExecucao>;
+  removerSerie: (serieId: string) => Promise<SessaoExecucao>;
   registrarSerie: (serieId: string, patch: SeriePatch) => Promise<void>;
   concluirSessao: (sessaoId: string) => Promise<ResumoTreino>;
   onConcluido: (resumo: ResumoTreino) => void;
@@ -27,6 +28,7 @@ interface Deps {
 interface Fila {
   enfileirarSerie: (serieId: string, patch: SeriePatch) => void;
   enfileirarNovaSerie: (input: NovaSerieInput) => void;
+  enfileirarRemocao: (serieId: string) => void;
   enfileirarConcluir: (sessaoId: string) => void;
   status: StatusFila;
 }
@@ -36,6 +38,7 @@ export function useFilaSalvamento(deps: Deps): Fila {
   const concluirPend = useRef<string | null>(null);
   const criarPend = useRef<CriarPend | null>(null);
   const novasSeriesPend = useRef<Map<string, NovaSerieInput>>(new Map());
+  const remocoesPend = useRef<string[]>([]);
   const tentativa = useRef(0);
   const enviando = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -44,11 +47,11 @@ export function useFilaSalvamento(deps: Deps): Fila {
 
   const [status, setStatus] = useState<StatusFila>("ok");
 
-  const persistir = useCallback(() => salvar(criarPend.current, novasSeriesPend.current, pendentes.current, concluirPend.current), []);
+  const persistir = useCallback(() => salvar(criarPend.current, novasSeriesPend.current, remocoesPend.current, pendentes.current, concluirPend.current), []);
 
   const recomputarStatus = useCallback(() => {
     if (enviando.current) return setStatus("salvando");
-    const temPendencia = criarPend.current !== null || novasSeriesPend.current.size > 0 || pendentes.current.size > 0 || concluirPend.current !== null;
+    const temPendencia = criarPend.current !== null || novasSeriesPend.current.size > 0 || remocoesPend.current.length > 0 || pendentes.current.size > 0 || concluirPend.current !== null;
     setStatus(temPendencia ? "pendente" : "ok");
   }, []);
 
@@ -72,7 +75,7 @@ export function useFilaSalvamento(deps: Deps): Fila {
     }
     enviando.current = true;
     setStatus("salvando");
-    const { sincronizarSessao, adicionarSerie, registrarSerie, concluirSessao, onConcluido, onErroFatal } = depsRef.current;
+    const { sincronizarSessao, adicionarSerie, removerSerie, registrarSerie, concluirSessao, onConcluido, onErroFatal } = depsRef.current;
 
     // (0) Criação da sessão offline tem que confirmar ANTES de qualquer PATCH de série.
     if (criarPend.current) {
@@ -111,6 +114,22 @@ export function useFilaSalvamento(deps: Deps): Fila {
         novasSeriesPend.current.delete(serieId);
         persistir();
         onErroFatal(`Não foi possível adicionar a série (erro ${err instanceof ApiError ? err.status : "de rede"})`);
+        enviando.current = false; recomputarStatus(); return;
+      }
+    }
+
+    // (0.6) Remoções de séries do servidor (antes dos PATCHes).
+    for (const serieId of [...remocoesPend.current]) {
+      try {
+        await removerSerie(serieId);
+        remocoesPend.current = remocoesPend.current.filter((x) => x !== serieId);
+        persistir();
+        tentativa.current = 0;
+      } catch (err) {
+        if (ehRetentavel(err)) { enviando.current = false; recomputarStatus(); agendarRetry(); return; }
+        remocoesPend.current = remocoesPend.current.filter((x) => x !== serieId);
+        persistir();
+        onErroFatal(`Não foi possível remover a série (erro ${err instanceof ApiError ? err.status : "de rede"})`);
         enviando.current = false; recomputarStatus(); return;
       }
     }
@@ -193,10 +212,23 @@ export function useFilaSalvamento(deps: Deps): Fila {
     void flush();
   }, [flush, persistir, recomputarStatus]);
 
+  const enfileirarRemocao = useCallback((serieId: string) => {
+    pendentes.current.delete(serieId);
+    if (novasSeriesPend.current.has(serieId)) {
+      novasSeriesPend.current.delete(serieId);
+    } else if (!remocoesPend.current.includes(serieId)) {
+      remocoesPend.current = [...remocoesPend.current, serieId];
+    }
+    persistir();
+    recomputarStatus();
+    void flush();
+  }, [flush, persistir, recomputarStatus]);
+
   useEffect(() => {
     const p = carregar();
     criarPend.current = p.criar;
     novasSeriesPend.current = new Map(Object.entries(p.novasSeries));
+    remocoesPend.current = p.remocoes;
     pendentes.current = new Map(Object.entries(p.series));
     concluirPend.current = p.concluir;
     recomputarStatus();
@@ -217,5 +249,5 @@ export function useFilaSalvamento(deps: Deps): Fila {
     };
   }, [flush, recomputarStatus]);
 
-  return { enfileirarSerie, enfileirarNovaSerie, enfileirarConcluir, status };
+  return { enfileirarSerie, enfileirarNovaSerie, enfileirarRemocao, enfileirarConcluir, status };
 }
