@@ -7,6 +7,9 @@ export * from "./corrida.js";
 // Montagem de séries da sessão (fatia offline etapa 2): regra pura compartilhada back/front.
 export * from "./sessao-montagem.js";
 
+// Evolução (fatia 6): cálculos puros de progressão de carga + contrato da rota.
+export * from "./evolucao.js";
+
 // --- Healthcheck (fatia 0) ---
 export interface HealthResponse {
   status: "ok";
