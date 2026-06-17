@@ -10,6 +10,21 @@ function diasValidos(v: unknown): number[] | null {
   return out as number[];
 }
 
+// Séries da ficha: 1..12, reps numérico-ou-vazio, peso número-ou-null.
+function seriesValidas(v: unknown): { repsAlvo: string | null; pesoAlvo: number | null }[] | null | undefined {
+  if (v === undefined) return undefined; // não enviado
+  if (!Array.isArray(v) || v.length < 1 || v.length > 12) return null;
+  const out: { repsAlvo: string | null; pesoAlvo: number | null }[] = [];
+  for (const s of v) {
+    const o = s as { repsAlvo?: unknown; pesoAlvo?: unknown };
+    const reps = o.repsAlvo == null || o.repsAlvo === "" ? null : String(o.repsAlvo);
+    const peso = o.pesoAlvo == null || o.pesoAlvo === "" ? null : Number(o.pesoAlvo);
+    if (peso !== null && !Number.isFinite(peso)) return null;
+    out.push({ repsAlvo: reps, pesoAlvo: peso });
+  }
+  return out;
+}
+
 export async function rotinasRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/v1/rotinas", async (req) => rotinasDb.listar(req.usuario!.id));
 
@@ -58,9 +73,11 @@ export async function rotinasRoutes(app: FastifyInstance): Promise<void> {
     const { id } = req.params as { id: string };
     const body = req.body as Partial<RotinaExercicioInput>;
     if (!body?.id || !body.exercicioId) return reply.code(400).send({ error: "id e exercicioId são obrigatórios" });
+    const series = seriesValidas((body as { series?: unknown }).series);
+    if (series === null) return reply.code(400).send({ error: "series inválido (1 a 12, peso numérico)" });
     try {
       // rotina de outro dono (ou inexistente) => nada inserido => 404.
-      const ok = await rotinasDb.adicionarExercicio(req.usuario!.id, id, body as RotinaExercicioInput);
+      const ok = await rotinasDb.adicionarExercicio(req.usuario!.id, id, { ...(body as RotinaExercicioInput), series: series ?? undefined });
       if (!ok) return reply.code(404).send({ error: "rotina não encontrada" });
       return reply.code(201).send({ ok: true });
     } catch (err) {
@@ -72,7 +89,9 @@ export async function rotinasRoutes(app: FastifyInstance): Promise<void> {
   app.patch("/api/v1/rotina-exercicios/:id", async (req, reply) => {
     const { id } = req.params as { id: string };
     const body = (req.body ?? {}) as { posicao?: number; seriesAlvo?: number | null; repsAlvo?: string | null; descansoSeg?: number | null; pesoAlvo?: number | null };
-    const ok = await rotinasDb.atualizarExercicio(req.usuario!.id, id, body);
+    const series = seriesValidas((body as { series?: unknown }).series);
+    if (series === null) return reply.code(400).send({ error: "series inválido (1 a 12, peso numérico)" });
+    const ok = await rotinasDb.atualizarExercicio(req.usuario!.id, id, { ...body, series: series ?? undefined });
     if (!ok) return reply.code(404).send({ error: "vínculo não encontrado" });
     return reply.code(204).send();
   });
