@@ -513,6 +513,51 @@ export async function adicionarSerie(
   return buscar(usuarioId, sessaoId);
 }
 
+// Remove uma série da sessão em andamento. Idempotente (série inexistente → no-op).
+// Renumera as irmãs (num_serie 1..n) e, só quando apagou de fato, decrementa o
+// series_alvo da ficha (mínimo 1). Ownership-guarded.
+export async function removerSerie(
+  usuarioId: string,
+  sessaoId: string,
+  serieId: string,
+): Promise<SessaoExecucao | null> {
+  const client = await db().connect();
+  try {
+    await client.query("BEGIN");
+    const dono = await client.query(
+      `SELECT 1 FROM sessoes WHERE id = $1 AND usuario_id = $2 AND status = 'em_andamento'`,
+      [sessaoId, usuarioId],
+    );
+    if (dono.rowCount === 0) { await client.query("ROLLBACK"); return null; }
+
+    const alvo = await client.query<{ rotina_exercicio_id: string | null }>(
+      `SELECT rotina_exercicio_id FROM series_registradas WHERE id = $1 AND sessao_id = $2`,
+      [serieId, sessaoId],
+    );
+    const reId = alvo.rows[0]?.rotina_exercicio_id ?? null;
+    const del = await client.query(`DELETE FROM series_registradas WHERE id = $1 AND sessao_id = $2`, [serieId, sessaoId]);
+    if ((del.rowCount ?? 0) > 0 && reId) {
+      await client.query(
+        `WITH ord AS (
+           SELECT id, ROW_NUMBER() OVER (ORDER BY num_serie) AS rn
+             FROM series_registradas WHERE sessao_id = $1 AND rotina_exercicio_id = $2
+         )
+         UPDATE series_registradas sr SET num_serie = ord.rn FROM ord WHERE sr.id = ord.id`,
+        [sessaoId, reId],
+      );
+      await client.query(
+        `UPDATE rotina_exercicios re SET series_alvo = GREATEST(1, COALESCE(re.series_alvo, 3) - 1)
+          WHERE re.id = $1 AND EXISTS (SELECT 1 FROM rotinas r WHERE r.id = re.rotina_id AND r.usuario_id = $2)`,
+        [reId, usuarioId],
+      );
+    }
+    await client.query("COMMIT");
+  } catch (err) {
+    await client.query("ROLLBACK"); throw err;
+  } finally { client.release(); }
+  return buscar(usuarioId, sessaoId);
+}
+
 export async function listarConcluidas(usuarioId: string): Promise<SessaoConcluida[]> {
   const { rows } = await db().query<{ id: string; rotina_id: string | null; rotina_nome: string; concluida_em: Date }>(
     `SELECT id, rotina_id, rotina_nome, concluida_em FROM sessoes WHERE status = 'concluida' AND usuario_id = $1 ORDER BY concluida_em DESC`,

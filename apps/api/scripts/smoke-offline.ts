@@ -91,6 +91,22 @@ check("2º add não duplica", dep2.exercicios[0]!.series.length === nSeriesAntes
 const alvo2 = (((await app.inject({ method: "GET", url: `/api/v1/rotinas/${rid}`, headers: { cookie } })).json()) as { exercicios: { id: string; seriesAlvo: number | null }[] }).exercicios.find((e) => e.id === reid)?.seriesAlvo ?? null;
 check("2º add não re-incrementa", (alvo2 ?? 0) === (alvoDep ?? 0), `${alvoDep} -> ${alvo2}`);
 
+// === DELETE /sessoes/:id/series/:serieId (remover série) ===
+const alvoAntesRem = (((await app.inject({ method: "GET", url: `/api/v1/rotinas/${rid}`, headers: { cookie } })).json()) as { exercicios: { id: string; seriesAlvo: number | null }[] }).exercicios.find((e) => e.id === reid)?.seriesAlvo ?? null;
+const countAntesRem = ((await app.inject({ method: "GET", url: `/api/v1/sessoes/${sAtivaId}`, headers: { cookie } })).json() as { exercicios: { series: unknown[] }[] }).exercicios[0]!.series.length;
+const rem = await app.inject({ method: "DELETE", url: `/api/v1/sessoes/${sAtivaId}/series/${novaId}`, headers: { cookie } });
+check("remover série => 200", rem.statusCode === 200, rem.statusCode);
+const remJson = rem.json() as { exercicios: { series: { id: string; numSerie: number }[] }[] };
+check("série removida da sessão", remJson.exercicios[0]!.series.some((s) => s.id === novaId) === false);
+check("count voltou", remJson.exercicios[0]!.series.length === countAntesRem - 1, remJson.exercicios[0]!.series.length);
+check("num_serie renumerado 1..n", remJson.exercicios[0]!.series.every((s, i) => s.numSerie === i + 1));
+const alvoDepRem = (((await app.inject({ method: "GET", url: `/api/v1/rotinas/${rid}`, headers: { cookie } })).json()) as { exercicios: { id: string; seriesAlvo: number | null }[] }).exercicios.find((e) => e.id === reid)?.seriesAlvo ?? null;
+check("series_alvo decrementado", (alvoDepRem ?? 0) === (alvoAntesRem ?? 1) - 1, `${alvoAntesRem} -> ${alvoDepRem}`);
+const rem2 = await app.inject({ method: "DELETE", url: `/api/v1/sessoes/${sAtivaId}/series/${novaId}`, headers: { cookie } });
+check("2ª remoção => 200 (idempotente)", rem2.statusCode === 200, rem2.statusCode);
+const alvo2Rem = (((await app.inject({ method: "GET", url: `/api/v1/rotinas/${rid}`, headers: { cookie } })).json()) as { exercicios: { id: string; seriesAlvo: number | null }[] }).exercicios.find((e) => e.id === reid)?.seriesAlvo ?? null;
+check("2ª remoção não re-decrementa", (alvo2Rem ?? 0) === (alvoDepRem ?? 0), `${alvoDepRem} -> ${alvo2Rem}`);
+
 await app.inject({ method: "DELETE", url: `/api/v1/sessoes/${sAtivaId}`, headers: { cookie } });
 
 // Limpeza

@@ -65,6 +65,14 @@ export async function sessoesRoutes(app: FastifyInstance): Promise<void> {
     return s;
   });
 
+  // DELETE /api/v1/sessoes/:sessaoId/series/:serieId — remove série da execução (idempotente; decrementa ficha)
+  app.delete("/api/v1/sessoes/:sessaoId/series/:serieId", async (req, reply) => {
+    const { sessaoId, serieId } = req.params as { sessaoId: string; serieId: string };
+    const s = await sessoesDb.removerSerie(req.usuario!.id, sessaoId, serieId);
+    if (!s) return reply.code(404).send({ error: "sessão não encontrada ou não está em andamento" });
+    return s;
+  });
+
   app.post("/api/v1/sessoes/:id/concluir", async (req, reply) => {
     const { id } = req.params as { id: string };
     const resumo = await sessoesDb.concluir(req.usuario!.id, id);
