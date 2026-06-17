@@ -1,5 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import * as exerciciosDb from "../db/exercicios.js";
+import * as evolucaoDb from "../db/evolucao.js";
+import { agregarPorSessao, calcularPR, type EvolucaoResponse, type PeriodoEvolucao } from "@hercules/shared";
 
 export async function exerciciosRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/v1/exercicios", async (req) => {
@@ -24,5 +26,13 @@ export async function exerciciosRoutes(app: FastifyInstance): Promise<void> {
       descansoPadraoSeg: body.descansoPadraoSeg,
     });
     return reply.code(201).send(ex);
+  });
+
+  app.get("/api/v1/exercicios/:id/evolucao", async (req): Promise<EvolucaoResponse> => {
+    const { id } = req.params as { id: string };
+    const raw = (req.query as { periodo?: string }).periodo;
+    const periodo: PeriodoEvolucao = raw === "1m" || raw === "tudo" ? raw : "3m";
+    const series = await evolucaoDb.buscarEvolucao(req.usuario!.id, id, periodo);
+    return { pr: calcularPR(series), pontos: agregarPorSessao(series) };
   });
 }
