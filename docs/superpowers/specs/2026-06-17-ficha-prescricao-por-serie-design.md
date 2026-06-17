@@ -96,6 +96,8 @@ O comportamento existente "adicionar/remover série durante o treino ajusta a fi
 
 Assim a ficha "aprende" com o treino (como antes), agora refletindo na fonte da verdade nova. Tudo dentro da transação já existente dessas funções.
 
+E ao **registrar a carga** de uma série no treino em andamento (`registrarSerie` → `sincronizarPesoAlvo`), a ficha aprende a carga **por série**: a k-ésima série de trabalho da sessão (ordenada por `num_serie`, sem aquecimento) define o `peso_alvo` da k-ésima série da prescrição. Mantém também o `peso_alvo` legado (top set) por compatibilidade. Só vale pro treino em andamento (editar histórico não mexe na ficha).
+
 ## 6. Front — editor (`RotinaEditorPage`, `LinhaExercicio`)
 
 - Estado local `series: { repsAlvo: string; pesoAlvo: string }[]` inicializado de `ve.series`.

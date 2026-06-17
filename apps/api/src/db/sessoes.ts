@@ -332,10 +332,12 @@ export async function atualizarSerie(
   return (rowCount ?? 0) > 0;
 }
 
-// Reflete na ficha (rotina_exercicios.peso_alvo) o top set da sessão: o maior peso
-// de trabalho registrado (ignora aquecimento e séries sem peso). Só vale pro treino
-// EM ANDAMENTO — editar um treino antigo no histórico não mexe no alvo atual da ficha.
-// Séries avulsas (sem rotina_exercicio_id) ou sessão só com peso null não alteram nada.
+// Reflete na ficha a carga registrada no treino EM ANDAMENTO (editar treino antigo
+// no histórico não mexe no alvo atual). Ignora aquecimento e séries sem peso; séries
+// avulsas (sem rotina_exercicio_id) não alteram nada. Faz duas coisas:
+//  (1) peso_alvo legado (único) = top set, mantido por compatibilidade;
+//  (2) prescrição por série: a k-ésima série de trabalho da sessão (ordem num_serie)
+//      define a carga da k-ésima série da ficha — a ficha "aprende" o que foi feito.
 async function sincronizarPesoAlvo(usuarioId: string, serieId: string): Promise<void> {
   await db().query(
     `UPDATE rotina_exercicios re
@@ -352,6 +354,33 @@ async function sincronizarPesoAlvo(usuarioId: string, serieId: string): Promise<
           GROUP BY sr.rotina_exercicio_id
        ) sub
       WHERE re.id = sub.rotina_exercicio_id`,
+    [serieId, usuarioId],
+  );
+  await db().query(
+    `WITH base AS (
+       SELECT (SELECT sessao_id FROM series_registradas WHERE id = $1) AS sessao_id,
+              (SELECT rotina_exercicio_id FROM series_registradas WHERE id = $1) AS re_id
+     ),
+     exec AS (
+       SELECT ROW_NUMBER() OVER (ORDER BY sr.num_serie) AS rn, sr.peso
+         FROM series_registradas sr
+         JOIN sessoes s ON s.id = sr.sessao_id
+         CROSS JOIN base
+        WHERE sr.sessao_id = base.sessao_id
+          AND s.status = 'em_andamento' AND s.usuario_id = $2
+          AND sr.rotina_exercicio_id = base.re_id
+          AND sr.aquecimento = false AND sr.peso IS NOT NULL
+     ),
+     presc AS (
+       SELECT s.id, ROW_NUMBER() OVER (ORDER BY s.num_serie) AS rn
+         FROM rotina_exercicio_series s
+         CROSS JOIN base
+        WHERE s.rotina_exercicio_id = base.re_id
+     )
+     UPDATE rotina_exercicio_series t
+        SET peso_alvo = exec.peso
+       FROM presc, exec
+      WHERE t.id = presc.id AND presc.rn = exec.rn`,
     [serieId, usuarioId],
   );
 }

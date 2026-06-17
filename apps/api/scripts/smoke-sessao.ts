@@ -36,6 +36,12 @@ check("registrar série => 204", pat.statusCode === 204, pat.statusCode);
 const rotDet = (await app.inject({ method: "GET", url: `/api/v1/rotinas/${rid}`, headers: { cookie } })).json() as { exercicios: Array<{ pesoAlvo: number | null }> };
 check("peso_alvo da ficha virou 50 (top set)", rotDet.exercicios[0]?.pesoAlvo === 50, rotDet.exercicios[0]?.pesoAlvo);
 
+// Parte B1: a ficha aprende a carga POR SÉRIE (k-ésima de trabalho -> k-ésima da prescrição).
+const s2reg = sess.exercicios[0]!.series[1]!;
+await app.inject({ method: "PATCH", url: `/api/v1/series/${s2reg.id}`, headers: { cookie }, payload: { peso: 55, reps: 9, concluida: true } });
+const fSerie = (await app.inject({ method: "GET", url: `/api/v1/rotinas/${rid}`, headers: { cookie } })).json() as { exercicios: Array<{ series: Array<{ pesoAlvo: number | null }> }> };
+check("prescrição aprendeu por série: s1=50, s2=55", fSerie.exercicios[0]?.series[0]?.pesoAlvo === 50 && fSerie.exercicios[0]?.series[1]?.pesoAlvo === 55, fSerie.exercicios[0]?.series.map((x) => x.pesoAlvo));
+
 // Parte B2: adicionar/remover série na execução sincroniza a prescrição da ficha.
 const nsId = `smk_ns_${t}`;
 const addS = await app.inject({ method: "POST", url: `/api/v1/sessoes/${sid}/series`, headers: { cookie }, payload: { serieId: nsId, rotinaExercicioId: reid, exercicioId: exId, exercicioNome: "X", repsAlvo: "8", peso: 60 } });
@@ -56,7 +62,7 @@ check("peso persistido", reJson.exercicios[0]?.series[0]?.peso === 50);
 const conc = await app.inject({ method: "POST", url: `/api/v1/sessoes/${sid}/concluir`, headers: { cookie } });
 check("concluir => 200", conc.statusCode === 200, conc.statusCode);
 const resumo = conc.json() as { duracaoSeg: number; seriesConcluidas: number; volumeKg: number };
-check("resumo traz 1 série concluída + volume 500 (50×10)", resumo.seriesConcluidas === 1 && resumo.volumeKg === 500, resumo);
+check("resumo traz 2 séries concluídas + volume 995 (50×10 + 55×9)", resumo.seriesConcluidas === 2 && resumo.volumeKg === 995, resumo);
 
 const hist = await app.inject({ method: "GET", url: `/api/v1/exercicios/${exId}/historico`, headers: { cookie } });
 const histJson = hist.json() as Array<{ pesos: number[] }>;
