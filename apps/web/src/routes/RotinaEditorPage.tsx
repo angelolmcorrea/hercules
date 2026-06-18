@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import type { RotinaExercicio } from "@hercules/shared";
-import { buscarRotina, adicionarExercicio, atualizarVinculo, removerVinculo, atualizarRotina, excluirRotina } from "../features/rotinas/rotinas.api.ts";
+import type { RotinaDetalhe, RotinaExercicio } from "@hercules/shared";
+import { buscarRotina, adicionarExercicio, atualizarVinculo, removerVinculo, atualizarRotina, excluirRotina, reordenarRotina } from "../features/rotinas/rotinas.api.ts";
 import { listarExercicios } from "../features/exercicios/exercicios.api.ts";
 import { iniciarSessao, buscarCargasRecentes } from "../features/sessao/sessao.api.ts";
 import { iniciarSessaoOffline } from "../features/sessao/sessao-local.ts";
@@ -13,7 +13,7 @@ const inputMini = "mt-1 w-full rounded-lg border border-neutral-700 bg-neutral-8
 
 type SerieEdit = { id: string; reps: string; peso: string };
 
-function LinhaExercicio({ ve, aoMudar }: { ve: RotinaExercicio; aoMudar: () => void }) {
+function LinhaExercicio({ ve, aoMudar, onMover, podeSubir, podeDescer }: { ve: RotinaExercicio; aoMudar: () => void; onMover: (dir: -1 | 1) => void; podeSubir: boolean; podeDescer: boolean }) {
   const [aberto, setAberto] = useState(false);
   const [series, setSeries] = useState<SerieEdit[]>(
     ve.series.length > 0
@@ -57,6 +57,10 @@ function LinhaExercicio({ ve, aoMudar }: { ve: RotinaExercicio; aoMudar: () => v
           className="shrink-0 rounded-full p-2 text-neutral-400 hover:bg-neutral-800 hover:text-acento">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18" /><path d="m19 9-5 5-4-4-3 3" /></svg>
         </Link>
+        <div className="flex shrink-0 flex-col">
+          <button type="button" onClick={() => onMover(-1)} disabled={!podeSubir} aria-label="subir" className="px-2 text-neutral-400 disabled:opacity-20">▲</button>
+          <button type="button" onClick={() => onMover(1)} disabled={!podeDescer} aria-label="descer" className="px-2 text-neutral-400 disabled:opacity-20">▼</button>
+        </div>
       </div>
       {aberto && (
         <div className="pb-3">
@@ -105,6 +109,17 @@ export function RotinaEditorPage() {
     staleTime: 5 * 60 * 1000,
   });
   const invalidar = () => void qc.invalidateQueries({ queryKey: ["rotina", id] });
+
+  function moverExercicio(i: number, dir: -1 | 1): void {
+    if (!rotina) return;
+    const j = i + dir;
+    if (j < 0 || j >= rotina.exercicios.length) return;
+    const nova = [...rotina.exercicios];
+    [nova[i], nova[j]] = [nova[j]!, nova[i]!];
+    const ordem = nova.map((e) => e.id);
+    qc.setQueryData<RotinaDetalhe>(["rotina", id], (old) => (old ? { ...old, exercicios: nova } : old));
+    void reordenarRotina(id, ordem).then(invalidar).catch(invalidar);
+  }
 
   const iniciar = useMutation({
     mutationFn: async (): Promise<{ id: string }> => {
@@ -168,7 +183,16 @@ export function RotinaEditorPage() {
           )}
 
           <ul className={`${card} mx-5 mt-3 px-4`}>
-            {rotina.exercicios.map((ve) => <LinhaExercicio key={ve.id} ve={ve} aoMudar={invalidar} />)}
+            {rotina.exercicios.map((ve, i) => (
+              <LinhaExercicio
+                key={ve.id}
+                ve={ve}
+                aoMudar={invalidar}
+                onMover={(dir) => moverExercicio(i, dir)}
+                podeSubir={i > 0}
+                podeDescer={i < rotina.exercicios.length - 1}
+              />
+            ))}
             {rotina.exercicios.length === 0 && <li className="py-4 text-neutral-400">Nenhum exercício ainda.</li>}
           </ul>
 
