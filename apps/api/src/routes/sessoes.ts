@@ -73,6 +73,18 @@ export async function sessoesRoutes(app: FastifyInstance): Promise<void> {
     return s;
   });
 
+  // PATCH /api/v1/sessoes/:id/ordem — reordena exercícios da execução (reflete na ficha)
+  app.patch("/api/v1/sessoes/:id/ordem", async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const ordem = (req.body as { ordem?: unknown }).ordem;
+    if (!Array.isArray(ordem) || ordem.some((x) => typeof x !== "string")) {
+      return reply.code(400).send({ error: "ordem deve ser uma lista de ids" });
+    }
+    const s = await sessoesDb.reordenarSessao(req.usuario!.id, id, ordem as string[]);
+    if (!s) return reply.code(404).send({ error: "sessão não encontrada ou não está em andamento" });
+    return s;
+  });
+
   app.post("/api/v1/sessoes/:id/concluir", async (req, reply) => {
     const { id } = req.params as { id: string };
     const resumo = await sessoesDb.concluir(req.usuario!.id, id);
