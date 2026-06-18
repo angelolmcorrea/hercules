@@ -54,6 +54,14 @@ check("remover série => 200", delS.statusCode === 200, delS.statusCode);
 const fDel = (await app.inject({ method: "GET", url: `/api/v1/rotinas/${rid}`, headers: { cookie } })).json() as { exercicios: Array<{ seriesAlvo: number | null; series: unknown[] }> };
 check("ficha voltou a 3 séries (sincronizado)", fDel.exercicios[0]?.series.length === 3 && fDel.exercicios[0]?.seriesAlvo === 3, { n: fDel.exercicios[0]?.series.length, alvo: fDel.exercicios[0]?.seriesAlvo });
 
+// Parte B3: endpoint de ordem da sessão responde e sincroniza (com 1 exercício é no-op, valida o contrato).
+const ord = await app.inject({ method: "PATCH", url: `/api/v1/sessoes/${sid}/ordem`, headers: { cookie }, payload: { ordem: [reid] } });
+check("reordenar sessão => 200", ord.statusCode === 200, ord.statusCode);
+const ordBody = ord.json() as { exercicios: Array<{ rotinaExercicioId: string | null }> };
+check("sessão volta com o exercício", ordBody.exercicios[0]?.rotinaExercicioId === reid, ordBody.exercicios[0]?.rotinaExercicioId);
+const ordRuim = await app.inject({ method: "PATCH", url: `/api/v1/sessoes/__inexistente__/ordem`, headers: { cookie }, payload: { ordem: [reid] } });
+check("reordenar sessão inexistente => 404", ordRuim.statusCode === 404, ordRuim.statusCode);
+
 const re = await app.inject({ method: "POST", url: "/api/v1/sessoes", headers: { cookie }, payload: { id: `outro_${t}`, rotinaId: rid } });
 const reJson = re.json() as { id: string; exercicios: Array<{ series: Array<{ peso: number | null }> }> };
 check("retomar => mesma sessão", reJson.id === sid, reJson.id);

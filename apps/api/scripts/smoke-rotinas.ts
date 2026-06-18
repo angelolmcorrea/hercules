@@ -94,6 +94,30 @@ await pool!.query("DELETE FROM rotinas WHERE id = $1", [rid]);
   await app.inject({ method: "DELETE", url: `/api/v1/rotinas/${rotId}`, headers: { cookie } });
 }
 
+// --- Fatia: reordenar exercícios da ficha ---
+{
+  const cat = (await app.inject({ method: "GET", url: "/api/v1/exercicios", headers: { cookie } })).json() as Array<{ id: string }>;
+  const ex1 = cat[0]!.id, ex2 = cat[1]!.id;
+  const rotId = randomUUID();
+  await app.inject({ method: "POST", url: "/api/v1/rotinas", headers: { cookie }, payload: { id: rotId, nome: "Smoke Ordem" } });
+  const v1 = randomUUID(), v2 = randomUUID();
+  await app.inject({ method: "POST", url: `/api/v1/rotinas/${rotId}/exercicios`, headers: { cookie }, payload: { id: v1, exercicioId: ex1, posicao: 0 } });
+  await app.inject({ method: "POST", url: `/api/v1/rotinas/${rotId}/exercicios`, headers: { cookie }, payload: { id: v2, exercicioId: ex2, posicao: 1 } });
+
+  const r1 = (await app.inject({ method: "GET", url: `/api/v1/rotinas/${rotId}`, headers: { cookie } })).json() as { exercicios: Array<{ id: string }> };
+  check("ordem inicial: v1, v2", r1.exercicios[0]!.id === v1 && r1.exercicios[1]!.id === v2, r1.exercicios.map((e) => e.id));
+
+  const reord = await app.inject({ method: "PATCH", url: `/api/v1/rotinas/${rotId}/ordem`, headers: { cookie }, payload: { ordem: [v2, v1] } });
+  check("reordenar => 204", reord.statusCode === 204, reord.statusCode);
+  const r2 = (await app.inject({ method: "GET", url: `/api/v1/rotinas/${rotId}`, headers: { cookie } })).json() as { exercicios: Array<{ id: string }> };
+  check("ordem após reordenar: v2, v1", r2.exercicios[0]!.id === v2 && r2.exercicios[1]!.id === v1, r2.exercicios.map((e) => e.id));
+
+  const ruim = await app.inject({ method: "PATCH", url: `/api/v1/rotinas/${rotId}/ordem`, headers: { cookie }, payload: { ordem: [v1] } });
+  check("ordem incompleta => 404", ruim.statusCode === 404, ruim.statusCode);
+
+  await app.inject({ method: "DELETE", url: `/api/v1/rotinas/${rotId}`, headers: { cookie } });
+}
+
 console.log(falhas === 0 ? "\nTODOS OS CHECKS PASSARAM" : `\n${falhas} FALHAS`);
 await app.close();
 await pool!.end();
