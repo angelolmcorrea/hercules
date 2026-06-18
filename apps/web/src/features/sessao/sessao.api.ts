@@ -53,3 +53,6 @@ export const adicionarSerie = (sessaoId: string, input: NovaSerieInput): Promise
 
 export const removerSerie = (sessaoId: string, serieId: string): Promise<SessaoExecucao> =>
   apiFetch(`/api/v1/sessoes/${encodeURIComponent(sessaoId)}/series/${encodeURIComponent(serieId)}`, { method: "DELETE" });
+
+export const reordenarSessao = (id: string, ordem: string[]): Promise<SessaoExecucao> =>
+  apiFetch<SessaoExecucao>(`/api/v1/sessoes/${encodeURIComponent(id)}/ordem`, { method: "PATCH", body: { ordem } });

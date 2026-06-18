@@ -76,7 +76,7 @@ t("enfileirarRemocao: série do servidor entra em remocoes e dropa PATCH pendent
     removeItem: (k: string) => { delete store[k]; }, clear: () => {}, key: () => null, length: 0,
   } as Storage;
   limpar();
-  salvar(null, new Map(), [], new Map([["s1", { peso: 50 }]]), null); // NOVA assinatura: (criar, novasSeries, remocoes, series, concluir)
+  salvar(null, new Map(), [], null, new Map([["s1", { peso: 50 }]]), null); // (criar, novasSeries, remocoes, ordem, series, concluir)
   enfileirarRemocao("s1");
   const f = carregar();
   assert.deepEqual(f.remocoes, ["s1"]);

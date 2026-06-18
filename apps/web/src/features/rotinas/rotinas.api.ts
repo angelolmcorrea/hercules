@@ -17,3 +17,6 @@ export const atualizarVinculo = (
 ): Promise<void> => apiFetch(`/api/v1/rotina-exercicios/${encodeURIComponent(id)}`, { method: "PATCH", body });
 export const removerVinculo = (id: string): Promise<void> =>
   apiFetch(`/api/v1/rotina-exercicios/${encodeURIComponent(id)}`, { method: "DELETE" });
+
+export const reordenarRotina = (rotinaId: string, ordem: string[]): Promise<void> =>
+  apiFetch(`/api/v1/rotinas/${encodeURIComponent(rotinaId)}/ordem`, { method: "PATCH", body: { ordem } });

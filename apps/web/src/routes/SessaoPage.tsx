@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import type { ResumoTreino, SerieRegistrada, SessaoExecucao, NovaSerieInput } from "@hercules/shared";
-import { buscarSessao, registrarSerie, concluirSessao, descartarSessao, sincronizarSessao, adicionarSerie, removerSerie } from "../features/sessao/sessao.api.ts";
+import { buscarSessao, registrarSerie, concluirSessao, descartarSessao, sincronizarSessao, adicionarSerie, removerSerie, reordenarSessao } from "../features/sessao/sessao.api.ts";
 import { aplicarPatchSerie, aplicarPatchSerieLocal, adicionarSerieNaSessao, adicionarSerieLocal, removerSerieDaSessao, removerSerieLocal } from "../features/sessao/sessao-local.ts";
 import { atualizarVinculo } from "../features/rotinas/rotinas.api.ts";
 import { useFilaSalvamento } from "../features/sessao/useFilaSalvamento.ts";
@@ -109,6 +109,7 @@ export function SessaoPage() {
     concluirSessao,
     adicionarSerie: (input: NovaSerieInput) => adicionarSerie(id, input),
     removerSerie: (serieId: string) => removerSerie(id, serieId),
+    reordenarSessao: (ordem: string[]) => reordenarSessao(id, ordem),
     onConcluido: (r) => setResumo(r),
     onErroFatal: (m) => setErro(m),
   });

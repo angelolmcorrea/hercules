@@ -93,6 +93,23 @@ export function removerSerieLocal(sessaoId: string, rotinaExercicioId: string, s
   }
 }
 
+// PURA: reordena os exercícios da sessão segundo `ordem` (rotinaExercicioId), imutável.
+export function reordenarExerciciosNaSessao(sessao: SessaoExecucao, ordem: string[]): SessaoExecucao {
+  const pos = new Map(ordem.map((id, i) => [id, i]));
+  const exercicios = [...sessao.exercicios].sort(
+    (a, b) => (pos.get(a.rotinaExercicioId ?? "") ?? 0) - (pos.get(b.rotinaExercicioId ?? "") ?? 0),
+  );
+  return { ...sessao, exercicios };
+}
+
+// Reflete a reordenação na sessão local persistida (offline, não-sincronizada).
+export function reordenarExerciciosLocal(sessaoId: string, ordem: string[]): void {
+  const local = carregarLocal();
+  if (local && local.sessao.id === sessaoId && !local.sincronizada) {
+    salvarLocal(reordenarExerciciosNaSessao(local.sessao, ordem), false);
+  }
+}
+
 // Reflete a nova série na sessão local persistida (offline, não-sincronizada).
 export function adicionarSerieLocal(sessaoId: string, rotinaExercicioId: string, serie: SerieRegistrada): void {
   const local = carregarLocal();

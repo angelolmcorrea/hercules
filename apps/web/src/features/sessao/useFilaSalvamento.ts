@@ -19,6 +19,7 @@ interface Deps {
   sincronizarSessao: (id: string, input: CriarPend["input"]) => Promise<SessaoExecucao>;
   adicionarSerie: (input: NovaSerieInput) => Promise<SessaoExecucao>;
   removerSerie: (serieId: string) => Promise<SessaoExecucao>;
+  reordenarSessao: (ordem: string[]) => Promise<SessaoExecucao>;
   registrarSerie: (serieId: string, patch: SeriePatch) => Promise<void>;
   concluirSessao: (sessaoId: string) => Promise<ResumoTreino>;
   onConcluido: (resumo: ResumoTreino) => void;
@@ -29,6 +30,7 @@ interface Fila {
   enfileirarSerie: (serieId: string, patch: SeriePatch) => void;
   enfileirarNovaSerie: (input: NovaSerieInput) => void;
   enfileirarRemocao: (serieId: string) => void;
+  enfileirarOrdem: (ordem: string[]) => void;
   enfileirarConcluir: (sessaoId: string) => void;
   status: StatusFila;
 }
@@ -39,6 +41,7 @@ export function useFilaSalvamento(deps: Deps): Fila {
   const criarPend = useRef<CriarPend | null>(null);
   const novasSeriesPend = useRef<Map<string, NovaSerieInput>>(new Map());
   const remocoesPend = useRef<string[]>([]);
+  const ordemPend = useRef<string[] | null>(null);
   const tentativa = useRef(0);
   const enviando = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -47,11 +50,11 @@ export function useFilaSalvamento(deps: Deps): Fila {
 
   const [status, setStatus] = useState<StatusFila>("ok");
 
-  const persistir = useCallback(() => salvar(criarPend.current, novasSeriesPend.current, remocoesPend.current, pendentes.current, concluirPend.current), []);
+  const persistir = useCallback(() => salvar(criarPend.current, novasSeriesPend.current, remocoesPend.current, ordemPend.current, pendentes.current, concluirPend.current), []);
 
   const recomputarStatus = useCallback(() => {
     if (enviando.current) return setStatus("salvando");
-    const temPendencia = criarPend.current !== null || novasSeriesPend.current.size > 0 || remocoesPend.current.length > 0 || pendentes.current.size > 0 || concluirPend.current !== null;
+    const temPendencia = criarPend.current !== null || novasSeriesPend.current.size > 0 || remocoesPend.current.length > 0 || ordemPend.current !== null || pendentes.current.size > 0 || concluirPend.current !== null;
     setStatus(temPendencia ? "pendente" : "ok");
   }, []);
 
@@ -130,6 +133,22 @@ export function useFilaSalvamento(deps: Deps): Fila {
         remocoesPend.current = remocoesPend.current.filter((x) => x !== serieId);
         persistir();
         onErroFatal(`Não foi possível remover a série (erro ${err instanceof ApiError ? err.status : "de rede"})`);
+        enviando.current = false; recomputarStatus(); return;
+      }
+    }
+
+    // (0.7) Reordenação (depois que os blocos existem; antes dos PATCHes/concluir).
+    if (ordemPend.current) {
+      try {
+        await depsRef.current.reordenarSessao(ordemPend.current);
+        ordemPend.current = null;
+        persistir();
+        tentativa.current = 0;
+      } catch (err) {
+        if (ehRetentavel(err)) { enviando.current = false; recomputarStatus(); agendarRetry(); return; }
+        ordemPend.current = null;
+        persistir();
+        depsRef.current.onErroFatal(`Não foi possível reordenar (erro ${err instanceof ApiError ? err.status : "de rede"})`);
         enviando.current = false; recomputarStatus(); return;
       }
     }
@@ -224,11 +243,19 @@ export function useFilaSalvamento(deps: Deps): Fila {
     void flush();
   }, [flush, persistir, recomputarStatus]);
 
+  const enfileirarOrdem = useCallback((ordem: string[]) => {
+    ordemPend.current = ordem;
+    persistir();
+    recomputarStatus();
+    void flush();
+  }, [flush, persistir, recomputarStatus]);
+
   useEffect(() => {
     const p = carregar();
     criarPend.current = p.criar;
     novasSeriesPend.current = new Map(Object.entries(p.novasSeries));
     remocoesPend.current = p.remocoes;
+    ordemPend.current = p.ordem;
     pendentes.current = new Map(Object.entries(p.series));
     concluirPend.current = p.concluir;
     recomputarStatus();
@@ -249,5 +276,5 @@ export function useFilaSalvamento(deps: Deps): Fila {
     };
   }, [flush, recomputarStatus]);
 
-  return { enfileirarSerie, enfileirarNovaSerie, enfileirarRemocao, enfileirarConcluir, status };
+  return { enfileirarSerie, enfileirarNovaSerie, enfileirarRemocao, enfileirarOrdem, enfileirarConcluir, status };
 }
