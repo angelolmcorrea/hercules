@@ -232,3 +232,33 @@ export async function removerExercicio(usuarioId: string, id: string): Promise<b
   );
   return (rowCount ?? 0) > 0;
 }
+
+// Reescreve posicao dos vínculos da rotina segundo `ordem` (lista de ids). Em
+// transação; só se a rotina for do usuário e `ordem` contiver exatamente os vínculos.
+export async function reordenar(usuarioId: string, rotinaId: string, ordem: string[]): Promise<boolean> {
+  const client = await db().connect();
+  try {
+    await client.query("BEGIN");
+    const { rows } = await client.query<{ id: string }>(
+      `SELECT re.id FROM rotina_exercicios re
+         JOIN rotinas r ON r.id = re.rotina_id
+        WHERE re.rotina_id = $1 AND r.usuario_id = $2 AND r.deleted_at IS NULL`,
+      [rotinaId, usuarioId],
+    );
+    const atuais = rows.map((r) => r.id);
+    if (atuais.length !== ordem.length || !atuais.every((id) => ordem.includes(id))) {
+      await client.query("ROLLBACK");
+      return false;
+    }
+    for (let i = 0; i < ordem.length; i++) {
+      await client.query(`UPDATE rotina_exercicios SET posicao = $2 WHERE id = $1`, [ordem[i], i]);
+    }
+    await client.query("COMMIT");
+    return true;
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    client.release();
+  }
+}

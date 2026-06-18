@@ -101,4 +101,15 @@ export async function rotinasRoutes(app: FastifyInstance): Promise<void> {
     if (!(await rotinasDb.removerExercicio(req.usuario!.id, id))) return reply.code(404).send({ error: "vínculo não encontrado" });
     return reply.code(204).send();
   });
+
+  app.patch("/api/v1/rotinas/:id/ordem", async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const ordem = (req.body as { ordem?: unknown }).ordem;
+    if (!Array.isArray(ordem) || ordem.some((x) => typeof x !== "string")) {
+      return reply.code(400).send({ error: "ordem deve ser uma lista de ids" });
+    }
+    const ok = await rotinasDb.reordenar(req.usuario!.id, id, ordem as string[]);
+    if (!ok) return reply.code(404).send({ error: "rotina não encontrada ou ordem inválida" });
+    return reply.code(204).send();
+  });
 }
