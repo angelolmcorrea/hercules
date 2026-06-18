@@ -33,6 +33,12 @@ check("GET por id => 200", um.statusCode === 200, um.statusCode);
 const nf = await app.inject({ method: "GET", url: "/api/v1/exercicios/__inexistente__", headers: { cookie } });
 check("id inexistente => 404", nf.statusCode === 404, nf.statusCode);
 
+// Busca ignora acento/cedilha: com e sem acento devem dar o mesmo resultado.
+const comAcento = (await app.inject({ method: "GET", url: "/api/v1/exercicios?q=tr%C3%ADceps", headers: { cookie } })).json() as unknown[];
+const semAcento = (await app.inject({ method: "GET", url: "/api/v1/exercicios?q=triceps", headers: { cookie } })).json() as unknown[];
+check("'tríceps' retorna itens (catálogo tem)", Array.isArray(comAcento) && comAcento.length > 0, comAcento.length);
+check("busca acento-insensível: 'triceps' == 'tríceps'", semAcento.length === comAcento.length && semAcento.length > 0, { semAcento: semAcento.length, comAcento: comAcento.length });
+
 console.log(falhas === 0 ? "\nTODOS OS CHECKS PASSARAM" : `\n${falhas} FALHAS`);
 await app.close();
 await pool!.end();

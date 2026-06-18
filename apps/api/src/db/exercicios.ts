@@ -39,7 +39,8 @@ export async function listar(usuarioId: string, busca?: string): Promise<Exercic
   if (busca) {
     const { rows } = await db().query<ExercicioRow>(
       `SELECT ${COLS} FROM exercicios
-        WHERE deleted_at IS NULL AND (usuario_id = $1 OR usuario_id IS NULL) AND nome ILIKE $2 ORDER BY nome`,
+        WHERE deleted_at IS NULL AND (usuario_id = $1 OR usuario_id IS NULL)
+          AND unaccent(nome) ILIKE unaccent($2) ORDER BY nome`,
       [usuarioId, `%${busca}%`],
     );
     return rows.map(toExercicio);

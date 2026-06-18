@@ -35,14 +35,14 @@ export function ExerciciosPage() {
           <li key={ex.id}>
             <Link
               to={`/exercicios/${encodeURIComponent(ex.id)}`}
-              className={`${cardClicavel} flex items-center gap-3 p-3`}
+              className={`${cardClicavel} flex items-center gap-4 p-4`}
             >
               {ex.thumbUrl ? (
-                <img src={ex.thumbUrl} alt="" className="h-14 w-14 rounded-xl bg-white object-contain" />
+                <img src={ex.thumbUrl} alt="" className="h-24 w-24 shrink-0 rounded-xl bg-white object-contain" />
               ) : (
-                <div className="h-14 w-14 rounded-xl bg-neutral-800" />
+                <div className="h-24 w-24 shrink-0 rounded-xl bg-neutral-800" />
               )}
-              <span className="text-sm">{ex.nome}</span>
+              <span className="text-lg font-medium">{ex.nome}</span>
             </Link>
           </li>
         ))}
