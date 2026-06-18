@@ -571,6 +571,18 @@ export async function reordenarSessao(
       [sessaoId, usuarioId],
     );
     if (dono.rowCount === 0) { await client.query("ROLLBACK"); return null; }
+    // `ordem` tem que conter exatamente os exercícios (rotina_exercicio_id) da sessão —
+    // senão uma lista parcial (ex.: vinda da fila offline) deixaria posicao_ex incoerente.
+    const { rows: blocos } = await client.query<{ reid: string }>(
+      `SELECT DISTINCT rotina_exercicio_id AS reid FROM series_registradas
+        WHERE sessao_id = $1 AND rotina_exercicio_id IS NOT NULL`,
+      [sessaoId],
+    );
+    const atuais = blocos.map((b) => b.reid);
+    if (atuais.length !== ordem.length || !atuais.every((reid) => ordem.includes(reid))) {
+      await client.query("ROLLBACK");
+      return null;
+    }
     for (let i = 0; i < ordem.length; i++) {
       const reId = ordem[i]!;
       await client.query(
