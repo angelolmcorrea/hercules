@@ -94,10 +94,16 @@ export function removerSerieLocal(sessaoId: string, rotinaExercicioId: string, s
 }
 
 // PURA: reordena os exercícios da sessão segundo `ordem` (rotinaExercicioId), imutável.
+// Defensiva: se `ordem` não cobre exatamente todos os exercícios (algum sem
+// rotinaExercicioId ou faltando na lista), devolve a sessão inalterada — evita uma
+// reordenação parcial/não-determinística.
 export function reordenarExerciciosNaSessao(sessao: SessaoExecucao, ordem: string[]): SessaoExecucao {
   const pos = new Map(ordem.map((id, i) => [id, i]));
+  if (sessao.exercicios.some((e) => e.rotinaExercicioId == null || !pos.has(e.rotinaExercicioId))) {
+    return sessao;
+  }
   const exercicios = [...sessao.exercicios].sort(
-    (a, b) => (pos.get(a.rotinaExercicioId ?? "") ?? 0) - (pos.get(b.rotinaExercicioId ?? "") ?? 0),
+    (a, b) => pos.get(a.rotinaExercicioId!)! - pos.get(b.rotinaExercicioId!)!,
   );
   return { ...sessao, exercicios };
 }

@@ -21,3 +21,8 @@ test("reordenarExerciciosNaSessao: não muta o original", () => {
   reordenarExerciciosNaSessao(base, ["b", "a", "c"]);
   assert.deepEqual(base.exercicios.map((e) => e.rotinaExercicioId), ["a", "b", "c"]);
 });
+
+test("reordenarExerciciosNaSessao: ordem incompleta => sessão inalterada", () => {
+  const out = reordenarExerciciosNaSessao(base, ["b", "a"]); // falta "c"
+  assert.deepEqual(out.exercicios.map((e) => e.rotinaExercicioId), ["a", "b", "c"]);
+});
