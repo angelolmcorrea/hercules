@@ -1,5 +1,8 @@
+import { lazy, Suspense, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
+import { ArteCorrida } from "../features/share/ArteCorrida.tsx";
+const CompartilharModal = lazy(() => import("../features/share/CompartilharModal.tsx").then((m) => ({ default: m.CompartilharModal })));
 import { formatarPace } from "@hercules/shared";
 import { buscarCorrida, removerCorrida } from "../features/corrida/corrida.api.ts";
 import { fmtKm, fmtTempo } from "../lib/formato.ts";
@@ -11,6 +14,7 @@ export function CorridaDetalhePage() {
   const nav = useNavigate();
   const qc = useQueryClient();
   const { data: corrida, isLoading } = useQuery({ queryKey: ["corrida", id], queryFn: () => buscarCorrida(id) });
+  const [compartilhar, setCompartilhar] = useState(false);
 
   const remover = useMutation({
     mutationFn: () => removerCorrida(id),
@@ -50,9 +54,21 @@ export function CorridaDetalhePage() {
           : <div className="flex h-full items-center justify-center bg-neutral-900 text-sm text-neutral-500">Sem trajeto registrado.</div>}
       </div>
 
-      <div className="fixed inset-x-4 bottom-4 z-20 mx-auto max-w-md">
+      <div className="fixed inset-x-4 bottom-4 z-20 mx-auto flex max-w-md flex-col gap-2">
+        <button type="button" onClick={() => setCompartilhar(true)} className="w-full rounded-full bg-acento py-4 font-bold text-black">Compartilhar</button>
         <button type="button" onClick={() => { if (window.confirm("Remover esta corrida do histórico?")) remover.mutate(); }} disabled={remover.isPending} className="w-full rounded-full border border-red-900 bg-neutral-900 py-4 font-semibold text-red-300 disabled:opacity-50">Remover corrida</button>
       </div>
+
+      {compartilhar && (
+        <Suspense fallback={null}>
+          <CompartilharModal
+            arte={<ArteCorrida d={{ dataISO: corrida.concluidaEm ?? new Date().toISOString(), distanciaM: corrida.distanciaM, duracaoSeg: corrida.duracaoSeg, paceSegKm: corrida.paceSegKm ?? 0, pontos: corrida.pontos }} />}
+            nome="corrida-hercules.png"
+            titulo="Minha corrida no Hércules"
+            onFechar={() => setCompartilhar(false)}
+          />
+        </Suspense>
+      )}
     </main>
   );
 }
