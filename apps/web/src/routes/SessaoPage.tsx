@@ -1,4 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, lazy, Suspense } from "react";
+import { ArteTreino } from "../features/share/ArteTreino.tsx";
+const CompartilharModal = lazy(() => import("../features/share/CompartilharModal.tsx").then((m) => ({ default: m.CompartilharModal })));
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import type { ResumoTreino, SerieRegistrada, SessaoExecucao, NovaSerieInput } from "@hercules/shared";
@@ -90,6 +92,7 @@ export function SessaoPage() {
   const [erro, setErro] = useState<string | null>(null);
   const [descanso, setDescanso] = useState<Descanso | null>(null);
   const [resumo, setResumo] = useState<ResumoTreino | null>(null);
+  const [compartilhar, setCompartilhar] = useState(false);
   const { data: sessao, isLoading } = useQuery({ queryKey: ["sessao", id], queryFn: () => buscarSessao(id), staleTime: Infinity });
   const [agora, setAgora] = useState(() => Date.now());
   useEffect(() => { const t = setInterval(() => setAgora(Date.now()), 1000); return () => clearInterval(t); }, []);
@@ -291,28 +294,42 @@ export function SessaoPage() {
       {descanso && <TimerDescanso fimEm={descanso.fimEm} onFim={fimDescanso} onPular={fimDescanso} onAjustar={ajustarDescanso} />}
 
       {resumo && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-6">
-          <div className="w-full max-w-sm rounded-3xl bg-neutral-900 p-6 text-center">
-            <p className="text-5xl" aria-hidden>🎉</p>
-            <h2 className="mt-2 font-display text-3xl uppercase tracking-wide text-acento">Treino concluído!</h2>
-            <p className="mt-1 text-neutral-400">Mandou bem. Bora pro próximo.</p>
-            <div className="mt-6 grid grid-cols-3 gap-2">
-              <div className="rounded-2xl bg-neutral-800 p-3">
-                <p className="font-display text-2xl tabular-nums">{hms(resumo.duracaoSeg)}</p>
-                <p className="mt-1 text-xs text-neutral-500">Tempo</p>
+        <>
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-6">
+            <div className="w-full max-w-sm rounded-3xl bg-neutral-900 p-6 text-center">
+              <p className="text-5xl" aria-hidden>🎉</p>
+              <h2 className="mt-2 font-display text-3xl uppercase tracking-wide text-acento">Treino concluído!</h2>
+              <p className="mt-1 text-neutral-400">Mandou bem. Bora pro próximo.</p>
+              <div className="mt-6 grid grid-cols-3 gap-2">
+                <div className="rounded-2xl bg-neutral-800 p-3">
+                  <p className="font-display text-2xl tabular-nums">{hms(resumo.duracaoSeg)}</p>
+                  <p className="mt-1 text-xs text-neutral-500">Tempo</p>
+                </div>
+                <div className="rounded-2xl bg-neutral-800 p-3">
+                  <p className="font-display text-2xl tabular-nums">{resumo.seriesConcluidas}</p>
+                  <p className="mt-1 text-xs text-neutral-500">Séries</p>
+                </div>
+                <div className="rounded-2xl bg-neutral-800 p-3">
+                  <p className="font-display text-2xl tabular-nums">{Math.round(resumo.volumeKg).toLocaleString("pt-BR")}</p>
+                  <p className="mt-1 text-xs text-neutral-500">Volume (kg)</p>
+                </div>
               </div>
-              <div className="rounded-2xl bg-neutral-800 p-3">
-                <p className="font-display text-2xl tabular-nums">{resumo.seriesConcluidas}</p>
-                <p className="mt-1 text-xs text-neutral-500">Séries</p>
-              </div>
-              <div className="rounded-2xl bg-neutral-800 p-3">
-                <p className="font-display text-2xl tabular-nums">{Math.round(resumo.volumeKg).toLocaleString("pt-BR")}</p>
-                <p className="mt-1 text-xs text-neutral-500">Volume (kg)</p>
-              </div>
+              <button type="button" onClick={() => nav("/", { replace: true })} className={`${btnPrimario} mt-6`}>Voltar ao início</button>
+              <button type="button" onClick={() => setCompartilhar(true)} className="mt-3 w-full rounded-full border border-acento py-3 font-bold text-acento">Compartilhar</button>
             </div>
-            <button type="button" onClick={() => nav("/", { replace: true })} className={`${btnPrimario} mt-6`}>Voltar ao início</button>
           </div>
-        </div>
+
+          {compartilhar && (
+            <Suspense fallback={null}>
+              <CompartilharModal
+                arte={<ArteTreino d={{ rotinaNome: sessao.rotinaNome, dataISO: new Date().toISOString(), duracaoSeg: resumo.duracaoSeg, series: resumo.seriesConcluidas, volumeKg: resumo.volumeKg }} />}
+                nome="treino-hercules.png"
+                titulo="Meu treino no Hércules"
+                onFechar={() => setCompartilhar(false)}
+              />
+            </Suspense>
+          )}
+        </>
       )}
 
       <div className="fixed inset-x-4 bottom-4 z-20 mx-auto flex max-w-md gap-2">
