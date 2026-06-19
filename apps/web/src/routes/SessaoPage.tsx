@@ -32,7 +32,7 @@ function hms(seg: number): string {
 // Descanso persistido (id + instante de fim absoluto). Sobrevive a reload da página
 // — no iOS o app em segundo plano pode ser descartado e recarregado; sem isso o
 // timer some, embora o aviso por push (agendado no servidor) ainda dispare.
-type Descanso = { id: string; fimEm: number };
+type Descanso = { id: string; fimEm: number; avancarPara?: number | null; corpo?: string };
 const CHAVE_DESCANSO = "hercules.descanso";
 function salvarDescanso(d: Descanso): void {
   try { localStorage.setItem(CHAVE_DESCANSO, JSON.stringify(d)); } catch { /* quota/privado: ignora */ }
@@ -42,14 +42,16 @@ function carregarDescanso(): Descanso | null {
     const raw = localStorage.getItem(CHAVE_DESCANSO);
     if (!raw) return null;
     const d = JSON.parse(raw) as Partial<Descanso>;
-    return typeof d.id === "string" && typeof d.fimEm === "number" ? { id: d.id, fimEm: d.fimEm } : null;
+    return typeof d.id === "string" && typeof d.fimEm === "number"
+      ? { id: d.id, fimEm: d.fimEm, avancarPara: d.avancarPara ?? null, corpo: d.corpo }
+      : null;
   } catch { return null; }
 }
 function limparDescanso(): void {
   try { localStorage.removeItem(CHAVE_DESCANSO); } catch { /* ignora */ }
 }
 
-function SerieRow({ s, feita, enfileirar, onToggleFeita, onConcluir, podeRemover, onRemover }: { s: SerieRegistrada; feita: boolean; enfileirar: (id: string, p: SeriePatch) => void; onToggleFeita: (id: string, feita: boolean) => void; onConcluir: () => void; podeRemover: boolean; onRemover: () => void }) {
+function SerieRow({ s, feita, enfileirar, onToggleFeita, onConcluir, podeRemover, onRemover }: { s: SerieRegistrada; feita: boolean; enfileirar: (id: string, p: SeriePatch) => void; onToggleFeita: (id: string, feita: boolean) => void; onConcluir: (serieId: string) => void; podeRemover: boolean; onRemover: () => void }) {
   const [reps, setReps] = useState(s.reps?.toString() ?? "");
   const [peso, setPeso] = useState(s.peso?.toString() ?? "");
   const [rpe, setRpe] = useState(s.rpe?.toString() ?? "");
@@ -67,7 +69,7 @@ function SerieRow({ s, feita, enfileirar, onToggleFeita, onConcluir, podeRemover
       <td className="px-1 py-1.5"><input value={peso} onChange={(e) => setPeso(e.target.value)} onBlur={() => enfileirar(s.id, { peso: num(peso) })} inputMode="decimal" placeholder="kg" className={cel} /></td>
       <td className="px-1 py-1.5"><input value={rpe} onChange={(e) => setRpe(e.target.value)} onBlur={() => enfileirar(s.id, { rpe: num(rpe) })} inputMode="decimal" placeholder="–" className={cel} /></td>
       <td className="py-1.5 text-center">
-        <button type="button" onClick={() => { const nv = !feita; enfileirar(s.id, { peso: num(peso), reps: num(reps), rpe: num(rpe), aquecimento: aq, concluida: nv }); onToggleFeita(s.id, nv); if (nv) onConcluir(); }} className={`mx-auto flex h-9 w-9 items-center justify-center rounded-full text-lg ${feita ? "bg-acento text-black" : "bg-neutral-700 text-neutral-300"}`} aria-label="concluir série">
+        <button type="button" onClick={() => { const nv = !feita; enfileirar(s.id, { peso: num(peso), reps: num(reps), rpe: num(rpe), aquecimento: aq, concluida: nv }); onToggleFeita(s.id, nv); if (nv) onConcluir(s.id); }} className={`mx-auto flex h-9 w-9 items-center justify-center rounded-full text-lg ${feita ? "bg-acento text-black" : "bg-neutral-700 text-neutral-300"}`} aria-label="concluir série">
           {feita ? "✓" : "○"}
         </button>
       </td>
@@ -151,27 +153,31 @@ export function SessaoPage() {
     fila.enfileirarRemocao(serieId);
   }
 
-  function iniciarDescanso(seg: number, nome: string) {
-    if (!seg || seg <= 0) return;
+  function iniciarDescanso(seg: number, corpo: string, avancarPara: number | null = null) {
+    if (!seg || seg <= 0) { if (avancarPara != null) setIdx(avancarPara); return; }
     destravarAudio();
     const d = novoId();
-    const novo: Descanso = { id: d, fimEm: Date.now() + seg * 1000 };
+    const novo: Descanso = { id: d, fimEm: Date.now() + seg * 1000, avancarPara, corpo };
     setDescanso(novo);
     salvarDescanso(novo);
-    void agendarDescanso(d, seg, "Descanso acabou", `Próxima série — ${nome}`).catch(() => {});
+    void agendarDescanso(d, seg, "Descanso acabou", corpo).catch(() => {});
   }
   function fimDescanso() {
-    setDescanso((d) => { if (d) void cancelarDescanso(d.id).catch(() => {}); return null; });
+    if (descanso) {
+      void cancelarDescanso(descanso.id).catch(() => {});
+      if (descanso.avancarPara != null) setIdx(descanso.avancarPara);
+    }
+    setDescanso(null);
     limparDescanso();
   }
-  // ±15s: move o instante de fim (soma/subtrai ao RESTANTE, não reinicia) e re-agenda
-  // o push pro novo restante, mantendo timer e aviso em sincronia.
+  // ±15s: move o instante de fim e re-agenda o push pro novo restante, preservando
+  // o corpo (próxima série / próximo exercício) e o destino de avanço.
   function ajustarDescanso(delta: number) {
     setDescanso((d) => {
       if (!d) return d;
       const fimEm = Math.max(Date.now() + 5000, d.fimEm + delta * 1000);
       const restante = Math.max(1, Math.round((fimEm - Date.now()) / 1000));
-      void agendarDescanso(d.id, restante, "Descanso acabou", "Próxima série").catch(() => {});
+      void agendarDescanso(d.id, restante, "Descanso acabou", d.corpo ?? "Próxima série").catch(() => {});
       const novo: Descanso = { ...d, fimEm };
       salvarDescanso(novo);
       return novo;
@@ -191,6 +197,18 @@ export function SessaoPage() {
     const novo = Math.max(0, descansoAtual + delta);
     setDescansoEx((m) => ({ ...m, [reId]: novo }));
     void atualizarVinculo(reId, { descansoSeg: novo }).catch(() => {});
+  }
+  // Decide a notificação e se avança: se todas as séries do exercício ficaram feitas,
+  // é o "descanso de transição" — anuncia o próximo exercício (ou "concluir" no último).
+  function descansarApos(feitasAgora: Record<string, boolean>): void {
+    if (!ex) return;
+    const todasFeitas = ex.series.every((s) => feitasAgora[s.id] ?? s.concluida);
+    const temProximo = idx < total - 1;
+    const avancarPara = todasFeitas && temProximo ? idx + 1 : null;
+    const corpo = todasFeitas
+      ? (temProximo ? `Próximo: ${sessao!.exercicios[idx + 1]!.exercicio.nome}` : "Última série! Bora concluir")
+      : `Próxima série — ${ex.exercicio.nome}`;
+    iniciarDescanso(descansoAtual, corpo, avancarPara);
   }
   const statusTxt =fila.status === "salvando" ? "Salvando…" : fila.status === "pendente" ? "Sem conexão — salva sozinho quando voltar" : "Tudo salvo";
 
@@ -223,7 +241,7 @@ export function SessaoPage() {
                 </tr>
               </thead>
               <tbody>
-                {ex.series.map((s) => <SerieRow key={s.id} s={s} feita={feitas[s.id] ?? s.concluida} enfileirar={enfileirarSerieComCache} onToggleFeita={(sid, f) => setFeitas((m) => ({ ...m, [sid]: f }))} onConcluir={() => iniciarDescanso(descansoAtual, ex.exercicio.nome)} podeRemover={ex.series.length > 1} onRemover={() => removerSerieNova(s.id)} />)}
+                {ex.series.map((s) => <SerieRow key={s.id} s={s} feita={feitas[s.id] ?? s.concluida} enfileirar={enfileirarSerieComCache} onToggleFeita={(sid, f) => setFeitas((m) => ({ ...m, [sid]: f }))} onConcluir={(serieId) => descansarApos({ ...feitas, [serieId]: true })} podeRemover={ex.series.length > 1} onRemover={() => removerSerieNova(s.id)} />)}
               </tbody>
             </table>
 
@@ -235,10 +253,14 @@ export function SessaoPage() {
                 <button type="button" onClick={() => mudarDescanso(15)} className="h-8 w-8 rounded-full bg-neutral-800 text-lg text-neutral-300" aria-label="mais 15 segundos">+</button>
               </div>
               <button type="button" onClick={() => {
-                // marca a próxima série ainda não feita (com os valores já salvos via onBlur) e descansa
                 const proxima = ex.series.find((s) => !(feitas[s.id] ?? s.concluida));
-                if (proxima) { setFeitas((m) => ({ ...m, [proxima.id]: true })); enfileirarSerieComCache(proxima.id, { concluida: true }); }
-                iniciarDescanso(descansoAtual, ex.exercicio.nome);
+                let feitasAgora = feitas;
+                if (proxima) {
+                  setFeitas((m) => ({ ...m, [proxima.id]: true }));
+                  enfileirarSerieComCache(proxima.id, { concluida: true });
+                  feitasAgora = { ...feitas, [proxima.id]: true };
+                }
+                descansarApos(feitasAgora);
               }} className="rounded-full bg-acento px-4 py-1.5 text-sm font-bold text-black hover:bg-acento-escuro">Iniciar</button>
             </div>
 
