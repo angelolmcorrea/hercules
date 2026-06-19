@@ -4,6 +4,8 @@ import { useNavigate, useParams } from "react-router-dom";
 import type { SerieRegistrada } from "@hercules/shared";
 import { buscarSessao, registrarSerie, removerTreinoHistorico } from "../features/sessao/sessao.api.ts";
 import { telaSimples } from "../lib/ui.ts";
+import { resumirTreino } from "../features/historico/resumo.ts";
+import { fmtTempo } from "../lib/formato.ts";
 
 const cel = "w-full rounded-lg border border-neutral-700 bg-neutral-800 px-1 py-2 text-center text-neutral-100 outline-none placeholder-neutral-600 focus:border-acento";
 
@@ -25,6 +27,15 @@ function LinhaSerie({ s }: { s: SerieRegistrada }) {
   );
 }
 
+function StatBox({ valor, rotulo }: { valor: string; rotulo: string }) {
+  return (
+    <div className="rounded-2xl bg-neutral-900 py-3 text-center">
+      <p className="font-display text-2xl tabular-nums leading-none">{valor}</p>
+      <p className="mt-1 text-xs text-neutral-500">{rotulo}</p>
+    </div>
+  );
+}
+
 export function SessaoDetalhePage() {
   const { id = "" } = useParams();
   const nav = useNavigate();
@@ -36,8 +47,15 @@ export function SessaoDetalhePage() {
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ["sessoes"] }); nav("/historico", { replace: true }); },
   });
 
+  const [completo, setCompleto] = useState(false);
+
   if (isLoading) return <main className={`${telaSimples} p-5`}>Carregando...</main>;
   if (!sessao) return <main className={`${telaSimples} p-5`}>Treino não encontrado.</main>;
+
+  const resumo = resumirTreino(sessao.exercicios);
+  const duracaoSeg = sessao.concluidaEm
+    ? Math.max(0, Math.round((new Date(sessao.concluidaEm).getTime() - new Date(sessao.iniciadaEm).getTime()) / 1000))
+    : null;
 
   const data = new Date(sessao.iniciadaEm).toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long", year: "numeric" });
 
@@ -51,22 +69,54 @@ export function SessaoDetalhePage() {
         <p className="mt-1 text-sm text-acento">{data}</p>
       </header>
 
-      <div className="flex flex-col gap-6 px-5 pt-5">
-        {sessao.exercicios.map((ex) => (
-          <section key={`${ex.exercicioId}-${ex.rotinaExercicioId ?? ""}`}>
-            <h2 className="text-lg font-bold">{ex.exercicio.nome}</h2>
-            <table className="mt-2 w-full">
-              <thead>
-                <tr className="text-xs text-neutral-500">
-                  <th className="py-1 font-normal">Série</th><th className="py-1 font-normal">Reps</th><th className="py-1 font-normal">Peso</th><th className="py-1 font-normal">RPE</th>
-                </tr>
-              </thead>
-              <tbody>{ex.series.map((s) => <LinhaSerie key={s.id} s={s} />)}</tbody>
-            </table>
-          </section>
-        ))}
-        {sessao.exercicios.length === 0 && <p className="text-neutral-400">Sem séries registradas neste treino.</p>}
+      {/* Stats topo */}
+      <div className="grid grid-cols-3 gap-2 px-5 pt-5">
+        {duracaoSeg != null && <StatBox valor={fmtTempo(duracaoSeg)} rotulo="tempo" />}
+        <StatBox valor={String(resumo.series)} rotulo="séries" />
+        <StatBox valor={Math.round(resumo.volume).toLocaleString("pt-BR")} rotulo="volume (kg)" />
       </div>
+
+      {!completo ? (
+        <>
+          <div className="flex flex-col gap-3 px-5 pt-6">
+            {resumo.exercicios.map((ex, i) => (
+              <div key={i} className="border-b border-neutral-800 pb-3 last:border-0">
+                <div className="flex items-baseline justify-between">
+                  <span className="text-lg font-bold">{ex.nome}</span>
+                  <span className="text-sm text-neutral-400">{ex.nSeries} série{ex.nSeries === 1 ? "" : "s"}</span>
+                </div>
+                {ex.melhor && <p className="mt-1 text-sm font-semibold text-acento">Melhor: {ex.melhor.peso} kg × {ex.melhor.reps}</p>}
+              </div>
+            ))}
+            {resumo.exercicios.length === 0 && <p className="text-neutral-400">Sem séries registradas neste treino.</p>}
+          </div>
+          <div className="px-5 pt-6">
+            <button type="button" onClick={() => setCompleto(true)} className="w-full rounded-full border border-acento py-3 font-semibold text-acento">Ver versão completa</button>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="flex flex-col gap-6 px-5 pt-6">
+            {sessao.exercicios.map((ex) => (
+              <section key={`${ex.exercicioId}-${ex.rotinaExercicioId ?? ""}`}>
+                <h2 className="text-lg font-bold">{ex.exercicio.nome}</h2>
+                <table className="mt-2 w-full">
+                  <thead>
+                    <tr className="text-xs text-neutral-500">
+                      <th className="py-1 font-normal">Série</th><th className="py-1 font-normal">Reps</th><th className="py-1 font-normal">Peso</th><th className="py-1 font-normal">RPE</th>
+                    </tr>
+                  </thead>
+                  <tbody>{ex.series.map((s) => <LinhaSerie key={s.id} s={s} />)}</tbody>
+                </table>
+              </section>
+            ))}
+            {sessao.exercicios.length === 0 && <p className="text-neutral-400">Sem séries registradas neste treino.</p>}
+          </div>
+          <div className="px-5 pt-6">
+            <button type="button" onClick={() => setCompleto(false)} className="w-full rounded-full border border-neutral-700 py-3 font-semibold text-neutral-300">Ver resumo</button>
+          </div>
+        </>
+      )}
 
       <div className="fixed inset-x-4 bottom-4 z-20 mx-auto max-w-md">
         <button type="button" onClick={() => { if (window.confirm("Remover este treino do histórico?")) remover.mutate(); }} disabled={remover.isPending} className="w-full rounded-full border border-red-900 bg-neutral-900 py-4 font-semibold text-red-300 disabled:opacity-50">Remover treino</button>
