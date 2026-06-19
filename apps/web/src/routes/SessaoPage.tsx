@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import type { ResumoTreino, SerieRegistrada, SessaoExecucao, NovaSerieInput } from "@hercules/shared";
 import { buscarSessao, registrarSerie, concluirSessao, descartarSessao, sincronizarSessao, adicionarSerie, removerSerie, reordenarSessao } from "../features/sessao/sessao.api.ts";
-import { aplicarPatchSerie, aplicarPatchSerieLocal, adicionarSerieNaSessao, adicionarSerieLocal, removerSerieDaSessao, removerSerieLocal } from "../features/sessao/sessao-local.ts";
+import { aplicarPatchSerie, aplicarPatchSerieLocal, adicionarSerieNaSessao, adicionarSerieLocal, removerSerieDaSessao, removerSerieLocal, reordenarExerciciosNaSessao, reordenarExerciciosLocal } from "../features/sessao/sessao-local.ts";
 import { atualizarVinculo } from "../features/rotinas/rotinas.api.ts";
 import { useFilaSalvamento } from "../features/sessao/useFilaSalvamento.ts";
 import type { SeriePatch } from "../features/sessao/fila-salvamento.ts";
@@ -210,6 +210,18 @@ export function SessaoPage() {
       : `Próxima série — ${ex.exercicio.nome}`;
     iniciarDescanso(descansoAtual, corpo, avancarPara);
   }
+  function moverExercicioAtual(dir: -1 | 1): void {
+    const j = idx + dir;
+    if (j < 0 || j >= total) return;
+    const nova = [...sessao!.exercicios];
+    [nova[idx], nova[j]] = [nova[j]!, nova[idx]!];
+    const ordem = nova.map((e) => e.rotinaExercicioId).filter((x): x is string => x != null);
+    if (ordem.length !== nova.length) return; // não reordena se houver bloco sem vínculo
+    qc.setQueryData<SessaoExecucao>(["sessao", id], (old) => (old ? reordenarExerciciosNaSessao(old, ordem) : old));
+    reordenarExerciciosLocal(id, ordem);
+    fila.enfileirarOrdem(ordem);
+    setIdx(j); // segue o exercício movido
+  }
   const statusTxt =fila.status === "salvando" ? "Salvando…" : fila.status === "pendente" ? "Sem conexão — salva sozinho quando voltar" : "Tudo salvo";
 
   return (
@@ -231,6 +243,10 @@ export function SessaoPage() {
           <div className="px-5 pt-4">
             <h1 className="text-2xl font-bold">{ex.exercicio.nome}</h1>
             {ex.ultimaVez.length > 0 && <p className="mt-1 text-sm text-acento">Última vez: {ex.ultimaVez.join(" · ")} kg</p>}
+            <div className="mt-2 flex gap-2">
+              <button type="button" onClick={() => moverExercicioAtual(-1)} disabled={idx === 0} className="rounded-full bg-neutral-800 px-3 py-1 text-xs text-neutral-300 disabled:opacity-30">▲ Mover acima</button>
+              <button type="button" onClick={() => moverExercicioAtual(1)} disabled={idx >= total - 1} className="rounded-full bg-neutral-800 px-3 py-1 text-xs text-neutral-300 disabled:opacity-30">▼ Mover abaixo</button>
+            </div>
           </div>
 
           <div className="px-5 pt-4">
