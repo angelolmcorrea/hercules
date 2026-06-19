@@ -129,6 +129,7 @@ export interface SessaoExecucao {
   rotinaNome: string;
   status: StatusSessao;
   iniciadaEm: string;
+  concluidaEm?: string | null; // ISO; preenchido só em sessão concluída (histórico)
   exercicios: ExercicioSessao[];
 }
 

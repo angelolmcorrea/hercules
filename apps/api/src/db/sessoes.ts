@@ -83,6 +83,7 @@ interface SessaoRow {
   rotina_nome: string;
   status: StatusSessao;
   iniciada_em: Date;
+  concluida_em: Date | null;
 }
 
 async function montarSessao(usuarioId: string, sessaoRow: SessaoRow): Promise<SessaoExecucao> {
@@ -112,6 +113,7 @@ async function montarSessao(usuarioId: string, sessaoRow: SessaoRow): Promise<Se
     rotinaNome: sessaoRow.rotina_nome,
     status: sessaoRow.status,
     iniciadaEm: sessaoRow.iniciada_em.toISOString(),
+    concluidaEm: null,
     exercicios,
   };
 }
@@ -166,13 +168,14 @@ async function montarConcluida(usuarioId: string, sessaoRow: SessaoRow): Promise
     rotinaNome: sessaoRow.rotina_nome,
     status: sessaoRow.status,
     iniciadaEm: sessaoRow.iniciada_em.toISOString(),
+    concluidaEm: sessaoRow.concluida_em ? sessaoRow.concluida_em.toISOString() : null,
     exercicios,
   };
 }
 
 async function buscarSessaoRow(usuarioId: string, id: string): Promise<SessaoRow | null> {
   const { rows } = await db().query<SessaoRow>(
-    `SELECT id, rotina_id, rotina_nome, status, iniciada_em FROM sessoes WHERE id = $1 AND usuario_id = $2`,
+    `SELECT id, rotina_id, rotina_nome, status, iniciada_em, concluida_em FROM sessoes WHERE id = $1 AND usuario_id = $2`,
     [id, usuarioId],
   );
   return rows[0] ?? null;
@@ -184,7 +187,7 @@ export async function iniciarOuRetomar(usuarioId: string, sessaoId: string, roti
   if (!rotina) return null;
 
   const emAndamento = await db().query<SessaoRow>(
-    `SELECT id, rotina_id, rotina_nome, status, iniciada_em FROM sessoes WHERE status = 'em_andamento' AND usuario_id = $1`,
+    `SELECT id, rotina_id, rotina_nome, status, iniciada_em, concluida_em FROM sessoes WHERE status = 'em_andamento' AND usuario_id = $1`,
     [usuarioId],
   );
   const existenteDaRotina = emAndamento.rows.find((s) => s.rotina_id === rotinaId);
@@ -287,7 +290,7 @@ export async function removerDoHistorico(usuarioId: string, id: string): Promise
 
 export async function buscarAtiva(usuarioId: string): Promise<SessaoExecucao | null> {
   const { rows } = await db().query<SessaoRow>(
-    `SELECT id, rotina_id, rotina_nome, status, iniciada_em FROM sessoes WHERE status = 'em_andamento' AND usuario_id = $1 ORDER BY iniciada_em DESC LIMIT 1`,
+    `SELECT id, rotina_id, rotina_nome, status, iniciada_em, concluida_em FROM sessoes WHERE status = 'em_andamento' AND usuario_id = $1 ORDER BY iniciada_em DESC LIMIT 1`,
     [usuarioId],
   );
   return rows[0] ? montarSessao(usuarioId, rows[0]) : null;
