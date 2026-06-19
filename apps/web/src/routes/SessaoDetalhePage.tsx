@@ -70,7 +70,7 @@ export function SessaoDetalhePage() {
       </header>
 
       {/* Stats topo */}
-      <div className="grid grid-cols-3 gap-2 px-5 pt-5">
+      <div className={`grid gap-2 px-5 pt-5 ${duracaoSeg != null ? "grid-cols-3" : "grid-cols-2"}`}>
         {duracaoSeg != null && <StatBox valor={fmtTempo(duracaoSeg)} rotulo="tempo" />}
         <StatBox valor={String(resumo.series)} rotulo="séries" />
         <StatBox valor={Math.round(resumo.volume).toLocaleString("pt-BR")} rotulo="volume (kg)" />
