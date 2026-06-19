@@ -11,7 +11,7 @@ export default defineConfig({
       strategies: "injectManifest",
       srcDir: "src",
       filename: "sw.ts",
-      registerType: "autoUpdate",
+      registerType: "prompt",
       injectManifest: { globPatterns: ["**/*.{js,css,html,png,svg}"] },
       devOptions: { enabled: true, type: "module" },
       manifest: {

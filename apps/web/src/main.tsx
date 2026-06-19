@@ -5,9 +5,16 @@ import { BrowserRouter } from "react-router-dom";
 import { registerSW } from "virtual:pwa-register";
 import App from "./App.tsx";
 import { AuthGate } from "./features/auth/AuthGate.tsx";
+import { useAtualizacao } from "./features/pwa/useAtualizacao.ts";
 import "./index.css";
 
-registerSW({ immediate: true });
+const updateSW = registerSW({
+  immediate: true,
+  onNeedRefresh() {
+    // Versão nova esperando: mostra o banner; aplicar() ativa o SW novo e recarrega.
+    useAtualizacao.getState().marcar(() => { void updateSW(true); });
+  },
+});
 
 const queryClient = new QueryClient();
 

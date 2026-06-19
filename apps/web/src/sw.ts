@@ -8,6 +8,12 @@ declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: unknown[] };
 
 precacheAndRoute(self.__WB_MANIFEST);
 
+// Atualização sob demanda: o SW novo fica em "waiting" até o app pedir (banner
+// "Atualizar"). Aí o registerSW manda SKIP_WAITING e nós assumimos + recarregamos.
+self.addEventListener("message", (event) => {
+  if ((event.data as { type?: string } | null)?.type === "SKIP_WAITING") void self.skipWaiting();
+});
+
 // /auth/check nunca é cacheado: offline ele falha de propósito e o app usa a sessão local.
 registerRoute(({ url }) => url.pathname === "/api/v1/auth/check", new NetworkOnly());
 
