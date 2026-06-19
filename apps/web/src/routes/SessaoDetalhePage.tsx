@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, lazy, Suspense } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import type { SerieRegistrada } from "@hercules/shared";
@@ -6,6 +6,8 @@ import { buscarSessao, registrarSerie, removerTreinoHistorico } from "../feature
 import { telaSimples } from "../lib/ui.ts";
 import { resumirTreino } from "../features/historico/resumo.ts";
 import { fmtTempo } from "../lib/formato.ts";
+import { ArteTreino } from "../features/share/ArteTreino.tsx";
+const CompartilharModal = lazy(() => import("../features/share/CompartilharModal.tsx").then((m) => ({ default: m.CompartilharModal })));
 
 const cel = "w-full rounded-lg border border-neutral-700 bg-neutral-800 px-1 py-2 text-center text-neutral-100 outline-none placeholder-neutral-600 focus:border-acento";
 
@@ -48,6 +50,7 @@ export function SessaoDetalhePage() {
   });
 
   const [completo, setCompleto] = useState(false);
+  const [compartilhar, setCompartilhar] = useState(false);
 
   if (isLoading) return <main className={`${telaSimples} p-5`}>Carregando...</main>;
   if (!sessao) return <main className={`${telaSimples} p-5`}>Treino não encontrado.</main>;
@@ -118,9 +121,21 @@ export function SessaoDetalhePage() {
         </>
       )}
 
-      <div className="fixed inset-x-4 bottom-4 z-20 mx-auto max-w-md">
+      <div className="fixed inset-x-4 bottom-4 z-20 mx-auto flex max-w-md flex-col gap-2">
+        <button type="button" onClick={() => setCompartilhar(true)} className="w-full rounded-full bg-acento py-4 font-bold text-black">Compartilhar</button>
         <button type="button" onClick={() => { if (window.confirm("Remover este treino do histórico?")) remover.mutate(); }} disabled={remover.isPending} className="w-full rounded-full border border-red-900 bg-neutral-900 py-4 font-semibold text-red-300 disabled:opacity-50">Remover treino</button>
       </div>
+
+      {compartilhar && (
+        <Suspense fallback={null}>
+          <CompartilharModal
+            arte={<ArteTreino d={{ rotinaNome: sessao.rotinaNome, dataISO: sessao.concluidaEm ?? sessao.iniciadaEm, duracaoSeg: duracaoSeg ?? 0, series: resumo.series, volumeKg: resumo.volume }} />}
+            nome="treino-hercules.png"
+            titulo="Meu treino no Hércules"
+            onFechar={() => setCompartilhar(false)}
+          />
+        </Suspense>
+      )}
     </main>
   );
 }
