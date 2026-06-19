@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import type { Corrida, SessaoConcluida } from "@hercules/shared";
 import { formatarPace } from "@hercules/shared";
-import { listarSessoesConcluidas, criarTreinoHistorico } from "../features/sessao/sessao.api.ts";
+import { listarSessoesConcluidas, criarTreinoHistorico, buscarSessao } from "../features/sessao/sessao.api.ts";
+import { resumirTreino } from "../features/historico/resumo.ts";
+import { ArteDia } from "../features/share/ArteDia.tsx";
 import { listarCorridas } from "../features/corrida/corrida.api.ts";
+const CompartilharModal = lazy(() => import("../features/share/CompartilharModal.tsx").then((m) => ({ default: m.CompartilharModal })));
 import { listarRotinas } from "../features/rotinas/rotinas.api.ts";
 import { novoId } from "../lib/id.ts";
 import { fmtKm, fmtTempo } from "../lib/formato.ts";
@@ -25,6 +28,8 @@ export function HistoricoPage() {
   const { data: rotinas } = useQuery({ queryKey: ["rotinas"], queryFn: listarRotinas });
   const [diaAberto, setDiaAberto] = useState<string | null>(null);
   const [escolhendo, setEscolhendo] = useState(false);
+  const [dia, setDia] = useState<{ treinos: { nome: string; series: number; volumeKg: number }[]; corridas: { distanciaM: number; duracaoSeg: number; paceSegKm: number }[] } | null>(null);
+  const [carregandoDia, setCarregandoDia] = useState(false);
 
   const porDia = new Map<string, SessaoConcluida[]>();
   for (const s of sessoes ?? []) {
@@ -56,6 +61,21 @@ export function HistoricoPage() {
       nav(`/historico/${s.id}`);
     },
   });
+
+  async function abrirCompartilharDia(): Promise<void> {
+    setCarregandoDia(true);
+    try {
+      const treinos = await Promise.all(treinosDoDia.map(async (s) => {
+        const det = await buscarSessao(s.id);
+        const r = resumirTreino(det.exercicios);
+        return { nome: s.rotinaNome || "Treino", series: r.series, volumeKg: r.volume };
+      }));
+      const corridasDia = corridasDoDia.map((c) => ({ distanciaM: c.distanciaM, duracaoSeg: c.duracaoSeg, paceSegKm: c.paceSegKm ?? 0 }));
+      setDia({ treinos, corridas: corridasDia });
+    } finally {
+      setCarregandoDia(false);
+    }
+  }
 
   function fechar(): void { setDiaAberto(null); setEscolhendo(false); }
 
@@ -100,6 +120,10 @@ export function HistoricoPage() {
               </ul>
             )}
 
+            {(treinosDoDia.length > 0 || corridasDoDia.length > 0) && (
+              <button type="button" disabled={carregandoDia} onClick={() => void abrirCompartilharDia()} className="mt-3 w-full rounded-full border border-acento py-3 font-bold text-acento disabled:opacity-50">{carregandoDia ? "Gerando..." : "Compartilhar o dia"}</button>
+            )}
+
             {escolhendo ? (
               <div className="mt-4">
                 <p className="mb-2 text-sm text-neutral-400">Adicionar com qual ficha?</p>
@@ -117,6 +141,17 @@ export function HistoricoPage() {
             )}
           </div>
         </>
+      )}
+
+      {dia && diaAberto && (
+        <Suspense fallback={null}>
+          <CompartilharModal
+            arte={<ArteDia d={{ dataISO: new Date(`${diaAberto}T12:00:00`).toISOString(), treinos: dia.treinos, corridas: dia.corridas }} />}
+            nome="dia-hercules.png"
+            titulo="Meu dia no Hércules"
+            onFechar={() => setDia(null)}
+          />
+        </Suspense>
       )}
 
       <BottomNav />
