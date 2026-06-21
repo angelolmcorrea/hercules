@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import { listarRotinas, criarRotina } from "../features/rotinas/rotinas.api.ts";
 import { buscarSessaoAtiva, listarSessoesConcluidas } from "../features/sessao/sessao.api.ts";
-import { proximaFicha, rotulosDias } from "../lib/proxima-ficha.ts";
+import { proximasFichas, rotulosDias } from "../lib/proxima-ficha.ts";
 import { novoId } from "../lib/id.ts";
 import { BottomNav } from "../components/BottomNav.tsx";
 import { tela, card, cardClicavel, tituloPagina } from "../lib/ui.ts";
@@ -19,7 +19,7 @@ export function FichasPage() {
     onSuccess: (r) => { void qc.invalidateQueries({ queryKey: ["rotinas"] }); nav(`/rotinas/${r.id}`); },
   });
 
-  const proxima = proximaFicha(rotinas ?? [], concluidas ?? [], new Date().getDay());
+  const proximas = proximasFichas(rotinas ?? [], concluidas ?? [], new Date().getDay());
 
   return (
     <main className={tela}>
@@ -35,21 +35,23 @@ export function FichasPage() {
             <p className="mt-1 text-sm text-black/70">{ativa.rotinaNome} — em andamento</p>
           </Link>
         ) : (
-          <button type="button" onClick={() => { if (proxima) nav(`/rotinas/${proxima.id}`); }} disabled={!proxima} className="block w-full rounded-3xl bg-acento p-5 text-left text-black shadow-lg shadow-black/50 disabled:opacity-50">
+          <button type="button" onClick={() => { const p = proximas[0]; if (p) nav(`/rotinas/${p.id}`); }} disabled={proximas.length === 0} className="block w-full rounded-3xl bg-acento p-5 text-left text-black shadow-lg shadow-black/50 disabled:opacity-50">
             <p className="text-2xl font-bold">Iniciar Treino</p>
             <p className="mt-1 text-sm text-black/70">Acompanhe a duração, registre séries e muito mais.</p>
           </button>
         )}
       </section>
 
-      {proxima && !ativa && (
-        <section className="px-5 pt-5">
-          <Link to={`/rotinas/${proxima.id}`} className={`${card} block p-5`}>
-            <p className="text-sm font-semibold text-acento">PROXIMA FICHA</p>
-            <p className="mt-2 font-display text-4xl">{String((proxima.posicao ?? 0) + 1).padStart(2, "0")}</p>
-            <p className="mt-1 text-neutral-300">{proxima.nome}</p>
-            {proxima.diasSemana.length > 0 && <p className="text-sm text-neutral-500">{rotulosDias(proxima.diasSemana)}</p>}
-          </Link>
+      {proximas.length > 0 && !ativa && (
+        <section className="flex flex-col gap-2 px-5 pt-5">
+          {proximas.map((p) => (
+            <Link key={p.id} to={`/rotinas/${p.id}`} className={`${card} block p-5`}>
+              <p className="text-sm font-semibold text-acento">PROXIMA FICHA</p>
+              <p className="mt-2 font-display text-4xl">{String((p.posicao ?? 0) + 1).padStart(2, "0")}</p>
+              <p className="mt-1 text-neutral-300">{p.nome}</p>
+              {p.diasSemana.length > 0 && <p className="text-sm text-neutral-500">{rotulosDias(p.diasSemana)}</p>}
+            </Link>
+          ))}
         </section>
       )}
 
