@@ -130,6 +130,7 @@ export function SessaoPage() {
 
   function adicionarSerieNova() {
     if (!ex || ex.rotinaExercicioId == null) return;
+    if (ex.series.length >= 12) return; // teto de 12 séries (igual ao editor e ao servidor)
     const serieId = novoId();
     const ultima = ex.series[ex.series.length - 1];
     const nova: SerieRegistrada = {
@@ -283,7 +284,7 @@ export function SessaoPage() {
               }} className="rounded-full bg-acento px-4 py-1.5 text-sm font-bold text-black hover:bg-acento-escuro">Iniciar</button>
             </div>
 
-            <button type="button" onClick={adicionarSerieNova} className="mt-3 w-full rounded-2xl border border-neutral-700 py-3 text-sm font-semibold text-neutral-300 hover:border-acento hover:text-acento">+ Adicionar série</button>
+            <button type="button" onClick={adicionarSerieNova} disabled={ex.series.length >= 12} className="mt-3 w-full rounded-2xl border border-neutral-700 py-3 text-sm font-semibold text-neutral-300 hover:border-acento hover:text-acento disabled:opacity-40">+ Adicionar série</button>
           </div>
         </>
       )}
