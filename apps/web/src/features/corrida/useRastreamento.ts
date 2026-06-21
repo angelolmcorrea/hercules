@@ -2,6 +2,27 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { CorridaPonto } from "@hercules/shared";
 import { distanciaTotalM, haversineM, paceSegPorKm } from "@hercules/shared";
 
+// Dois beeps ascendentes (A5 → C6) ao cruzar cada marco de 1 km.
+function tocarBeepKm(): void {
+  try {
+    const ctx = new AudioContext();
+    const beep = (t: number, freq: number, dur: number) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.3, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.start(t);
+      osc.stop(t + dur);
+    };
+    beep(ctx.currentTime, 880, 0.15);        // A5
+    beep(ctx.currentTime + 0.18, 1046, 0.2); // C6
+    setTimeout(() => void ctx.close(), 600);
+  } catch { /* sem suporte / autoplay bloqueado: ignora silenciosamente */ }
+}
+
 // Limiares de qualidade do sinal (metros / m/s / ms).
 const MAX_ACCURACY_M = 30; // descarta fix impreciso
 const MIN_DESLOCAMENTO_M = 3; // ignora micro-jitter parado
@@ -34,6 +55,7 @@ export function useRastreamento(corridaId: string, iniciadaEm: string): EstadoRa
   const seqRef = useRef(0);
   const segmentoRef = useRef(0);
   const distanciaRef = useRef(0);
+  const kmSonadoRef = useRef(0);
   const voltouDeBackground = useRef(false);
   const wakeRef = useRef<WakeLockLike | null>(null);
   const watchId = useRef<number | null>(null);
@@ -79,6 +101,7 @@ export function useRastreamento(corridaId: string, iniciadaEm: string): EstadoRa
           seqRef.current = salvo.pontos[salvo.pontos.length - 1]!.seq + 1;
           segmentoRef.current = salvo.segmento ?? salvo.pontos[salvo.pontos.length - 1]!.segmento;
           distanciaRef.current = distanciaTotalM(salvo.pontos);
+          kmSonadoRef.current = Math.floor(distanciaRef.current / 1000);
           setPontos([...salvo.pontos]);
           setDistanciaM(distanciaRef.current);
           setSemSinal(false);
@@ -115,6 +138,11 @@ export function useRastreamento(corridaId: string, iniciadaEm: string): EstadoRa
         if (d < MIN_DESLOCAMENTO_M) { setSemSinal(false); return; } // parado
         if (dt > 0 && d / dt > MAX_VELOCIDADE_MS) return; // spike
         distanciaRef.current += d;
+        const kmAtual = Math.floor(distanciaRef.current / 1000);
+        if (kmAtual > kmSonadoRef.current) {
+          kmSonadoRef.current = kmAtual;
+          tocarBeepKm();
+        }
       }
 
       const ponto: CorridaPonto = {
