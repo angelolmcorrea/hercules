@@ -19,6 +19,25 @@ const rid = `smk_rot_${t}`, reid = `smk_re_${t}`, sid = `smk_ses_${t}`;
 const cat = (await app.inject({ method: "GET", url: "/api/v1/exercicios", headers: { cookie } })).json() as Array<{ id: string }>;
 const exId = cat[0]!.id;
 
+// Teto de 12 séries (igual ao editor): adicionar série pela execução não empurra a prescrição além de 12.
+// Isolado, com rotina/sessão próprias (o índice único só permite 1 sessão em andamento), derrubadas ao fim.
+{
+  const ridC = `smk_cap_rot_${t}`, reidC = `smk_cap_re_${t}`, sidC = `smk_cap_ses_${t}`;
+  await app.inject({ method: "POST", url: "/api/v1/rotinas", headers: { cookie }, payload: { id: ridC, nome: "Cap" } });
+  await app.inject({ method: "POST", url: `/api/v1/rotinas/${ridC}/exercicios`, headers: { cookie }, payload: { id: reidC, exercicioId: exId, seriesAlvo: 3, repsAlvo: "10", posicao: 0 } });
+  await app.inject({ method: "POST", url: "/api/v1/sessoes", headers: { cookie }, payload: { id: sidC, rotinaId: ridC } }); // montado com 3 séries
+  let ultimoCap: Awaited<ReturnType<typeof app.inject>> | undefined;
+  for (let k = 0; k < 10; k++) { // 3 montadas + 9 adds = 12; a 10ª (13ª série) tem que ser capada
+    ultimoCap = await app.inject({ method: "POST", url: `/api/v1/sessoes/${sidC}/series`, headers: { cookie }, payload: { serieId: `smk_caps_${t}_${k}`, rotinaExercicioId: reidC, exercicioId: exId, exercicioNome: "X", repsAlvo: "10", peso: null } });
+  }
+  const fC = (await app.inject({ method: "GET", url: `/api/v1/rotinas/${ridC}`, headers: { cookie } })).json() as { exercicios: Array<{ seriesAlvo: number | null; series: unknown[] }> };
+  check("ficha capa em 12 séries (não passa do teto)", fC.exercicios[0]?.series.length === 12 && fC.exercicios[0]?.seriesAlvo === 12, { n: fC.exercicios[0]?.series.length, alvo: fC.exercicios[0]?.seriesAlvo });
+  const sC = ultimoCap!.json() as { exercicios: Array<{ series: unknown[] }> };
+  check("execução também capa em 12 séries", sC.exercicios[0]?.series.length === 12, sC.exercicios[0]?.series.length);
+  await pool!.query("DELETE FROM sessoes WHERE id = $1", [sidC]);
+  await pool!.query("DELETE FROM rotinas WHERE id = $1", [ridC]);
+}
+
 await app.inject({ method: "POST", url: "/api/v1/rotinas", headers: { cookie }, payload: { id: rid, nome: "Smoke Sessão" } });
 await app.inject({ method: "POST", url: `/api/v1/rotinas/${rid}/exercicios`, headers: { cookie }, payload: { id: reid, exercicioId: exId, seriesAlvo: 3, repsAlvo: "10", posicao: 0 } });
 

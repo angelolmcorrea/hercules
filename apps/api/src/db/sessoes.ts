@@ -514,6 +514,8 @@ export async function adicionarSerie(
            FROM series_registradas WHERE sessao_id = $1 AND rotina_exercicio_id = $2`,
         [sessaoId, input.rotinaExercicioId],
       );
+      // Teto de 12 séries por exercício (igual ao editor): a 13ª vira no-op idempotente.
+      if ((meta.rows[0]?.maxn ?? 0) >= 12) { await client.query("COMMIT"); return buscar(usuarioId, sessaoId); }
       let posicaoEx = meta.rows[0]?.pos ?? null;
       if (posicaoEx === null) {
         const re = await client.query<{ posicao: number }>(
