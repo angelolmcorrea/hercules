@@ -93,3 +93,22 @@ export function formatarPace(segPorKm: number | null): string {
     .padStart(2, "0");
   return `${m}:${s}`;
 }
+
+// Pace instantâneo (s/km) entre dois pontos consecutivos.
+// null se gap de segmento, distância < 1m ou sem variação de tempo.
+export function paceEntrePontos(a: CorridaPonto, b: CorridaPonto): number | null {
+  if (a.segmento !== b.segmento) return null;
+  const distM = haversineM(a.lat, a.lng, b.lat, b.lng);
+  const dtS = (b.tMs - a.tMs) / 1000;
+  if (distM < 1 || dtS <= 0) return null;
+  return (dtS / distM) * 1000;
+}
+
+// Cor hex para um pace (s/km). Verde escuro → verde → amarelo → laranja → vermelho.
+export function corDoPace(segPorKm: number): string {
+  if (segPorKm < 270) return "#15803d"; // < 4:30
+  if (segPorKm < 330) return "#22c55e"; // 4:30–5:30
+  if (segPorKm < 390) return "#eab308"; // 5:30–6:30
+  if (segPorKm < 480) return "#f97316"; // 6:30–8:00
+  return "#ef4444";                      // ≥ 8:00
+}

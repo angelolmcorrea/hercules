@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { CorridaPonto } from "@hercules/shared";
+import { paceEntrePontos, corDoPace } from "@hercules/shared";
 
 // Desenha o trajeto da corrida sobre o mapa (OpenStreetMap). Uma polyline por
 // segmento — gaps de tela bloqueada NÃO viram linha reta. Marcadores de início/fim
@@ -38,16 +39,15 @@ export function MapaTrajeto({ pontos, seguir = false }: { pontos: CorridaPonto[]
     camadas.clearLayers();
     if (pontos.length === 0) return;
 
-    const segmentos = new Map<number, L.LatLngTuple[]>();
-    for (const p of pontos) {
-      const arr = segmentos.get(p.segmento) ?? [];
-      arr.push([p.lat, p.lng]);
-      segmentos.set(p.segmento, arr);
-    }
-    const todas: L.LatLngTuple[] = [];
-    for (const latlngs of segmentos.values()) {
-      if (latlngs.length >= 2) L.polyline(latlngs, { color: "#c2f53b", weight: 5, opacity: 0.9 }).addTo(camadas);
-      todas.push(...latlngs);
+    const todas: L.LatLngTuple[] = pontos.map((p) => [p.lat, p.lng]);
+
+    for (let i = 1; i < pontos.length; i++) {
+      const a = pontos[i - 1]!;
+      const b = pontos[i]!;
+      if (a.segmento !== b.segmento) continue;
+      const pace = paceEntrePontos(a, b);
+      const cor = pace != null ? corDoPace(pace) : "#94a3b8";
+      L.polyline([[a.lat, a.lng], [b.lat, b.lng]], { color: cor, weight: 5, opacity: 0.9 }).addTo(camadas);
     }
     const inicio = todas[0];
     const fim = todas[todas.length - 1];
