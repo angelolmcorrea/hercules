@@ -533,9 +533,11 @@ export async function adicionarSerie(
       );
       // Sincroniza a ficha: adiciona a série à prescrição (mesma reps/carga) e
       // realinha series_alvo com a contagem real. Só se a rotina for do usuário.
+      // FOR UPDATE serializa com o full-replace do editor na mesma rotina_exercicio_id.
       const ehDoUsuario = await client.query(
         `SELECT 1 FROM rotina_exercicios re
-          WHERE re.id = $1 AND EXISTS (SELECT 1 FROM rotinas r WHERE r.id = re.rotina_id AND r.usuario_id = $2)`,
+          WHERE re.id = $1 AND EXISTS (SELECT 1 FROM rotinas r WHERE r.id = re.rotina_id AND r.usuario_id = $2)
+          FOR UPDATE OF re`,
         [input.rotinaExercicioId, usuarioId],
       );
       if ((ehDoUsuario.rowCount ?? 0) > 0) {
@@ -644,9 +646,11 @@ export async function removerSerie(
       );
       // Sincroniza a ficha: remove a última série da prescrição (mín. 1) e
       // realinha series_alvo. Só se a rotina for do usuário.
+      // FOR UPDATE serializa com o full-replace do editor na mesma rotina_exercicio_id.
       const ehDoUsuario = await client.query(
         `SELECT 1 FROM rotina_exercicios re
-          WHERE re.id = $1 AND EXISTS (SELECT 1 FROM rotinas r WHERE r.id = re.rotina_id AND r.usuario_id = $2)`,
+          WHERE re.id = $1 AND EXISTS (SELECT 1 FROM rotinas r WHERE r.id = re.rotina_id AND r.usuario_id = $2)
+          FOR UPDATE OF re`,
         [reId, usuarioId],
       );
       if ((ehDoUsuario.rowCount ?? 0) > 0) {

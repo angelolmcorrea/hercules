@@ -149,6 +149,9 @@ function seriesOuDefault(series: SerieInput[] | undefined): SerieInput[] {
 
 // Substitui todas as séries do vínculo (delete + insert), dentro de um client em transação.
 async function gravarSeries(client: import("pg").PoolClient, vinculoId: string, series: SerieInput[]): Promise<void> {
+  // Lock do exercício pai: serializa o full-replace com o add/remover série do treino
+  // (mesma rotina_exercicio_id), evitando colisão de num_serie / series_alvo torto.
+  await client.query(`SELECT 1 FROM rotina_exercicios WHERE id = $1 FOR UPDATE`, [vinculoId]);
   await client.query(`DELETE FROM rotina_exercicio_series WHERE rotina_exercicio_id = $1`, [vinculoId]);
   for (let i = 0; i < series.length; i++) {
     await client.query(
