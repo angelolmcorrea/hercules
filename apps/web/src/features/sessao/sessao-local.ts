@@ -1,5 +1,5 @@
 import type { RotinaDetalhe, SessaoExecucao, ExercicioSessao, SerieRegistrada } from "@hercules/shared";
-import { montarSeriesDaFicha, type SerieMontada } from "@hercules/shared";
+import { montarSeriesDaFicha, type SerieMontada, type UltimaVezItem } from "@hercules/shared";
 import { novoId } from "../../lib/id.ts";
 import { enfileirarCriacao, type SeriePatch } from "./fila-salvamento.ts";
 
@@ -134,7 +134,7 @@ export function aplicarPatchSerieLocal(sessaoId: string, serieId: string, patch:
 }
 
 function toSerieRegistrada(s: SerieMontada): SerieRegistrada {
-  return { id: s.id, numSerie: s.numSerie, repsAlvo: s.repsAlvo, reps: null, peso: s.peso, rpe: null, aquecimento: false, concluida: false };
+  return { id: s.id, numSerie: s.numSerie, repsAlvo: s.repsAlvo, reps: s.reps, peso: s.peso, rpe: null, aquecimento: false, concluida: false };
 }
 
 // PURA: monta a SessaoExecucao local a partir da ficha + séries já montadas.
@@ -143,7 +143,7 @@ export function montarSessaoLocal(
   id: string,
   rotina: RotinaDetalhe,
   series: SerieMontada[],
-  cargas: Record<string, number[]>,
+  cargas: Record<string, UltimaVezItem[]>,
 ): SessaoExecucao {
   const exercicios: ExercicioSessao[] = rotina.exercicios.map((re) => ({
     rotinaExercicioId: re.id,
@@ -151,7 +151,7 @@ export function montarSessaoLocal(
     descansoSeg: re.descansoSeg ?? re.exercicio.descansoPadraoSeg ?? DESCANSO_PADRAO_SEG,
     exercicio: re.exercicio,
     series: series.filter((s) => s.rotinaExercicioId === re.id).map(toSerieRegistrada),
-    ultimaVez: cargas[re.exercicioId] ?? [],
+    ultimaVez: (cargas[re.exercicioId] ?? []).map((u) => u.peso).filter((p): p is number => p !== null),
   }));
   return {
     id,
@@ -164,7 +164,7 @@ export function montarSessaoLocal(
 }
 
 // Cria a sessão localmente, persiste como ativa (não sincronizada) e enfileira a criação.
-export function iniciarSessaoOffline(rotina: RotinaDetalhe, cargas: Record<string, number[]>): SessaoExecucao {
+export function iniciarSessaoOffline(rotina: RotinaDetalhe, cargas: Record<string, UltimaVezItem[]>): SessaoExecucao {
   const id = novoId();
   const series = montarSeriesDaFicha(
     rotina.exercicios.map((re) => ({

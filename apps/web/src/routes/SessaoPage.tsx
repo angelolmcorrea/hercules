@@ -277,7 +277,7 @@ export function SessaoPage() {
                 let feitasAgora = feitas;
                 if (proxima) {
                   setFeitas((m) => ({ ...m, [proxima.id]: true }));
-                  enfileirarSerieComCache(proxima.id, { concluida: true });
+                  enfileirarSerieComCache(proxima.id, { peso: proxima.peso, reps: proxima.reps, concluida: true });
                   feitasAgora = { ...feitas, [proxima.id]: true };
                 }
                 descansarApos(feitasAgora);

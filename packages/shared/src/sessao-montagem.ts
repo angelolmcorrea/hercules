@@ -12,6 +12,12 @@ export interface MontarExercicio {
   series: SerieAlvo[];
 }
 
+// Dados do último treino por série de um exercício (peso + reps).
+export interface UltimaVezItem {
+  peso: number | null;
+  reps: number | null;
+}
+
 export interface SerieMontada {
   id: string;
   rotinaExercicioId: string;
@@ -21,22 +27,24 @@ export interface SerieMontada {
   numSerie: number;
   repsAlvo: string;
   peso: number | null;
+  reps: number | null;
 }
 
 /**
  * @param exercicios exercícios da ficha (ordem já definida por `posicao`).
- * @param cargas exercicioId -> última carga por série (sem aquecimento).
+ * @param cargas exercicioId -> última vez por série (peso + reps, sem aquecimento).
  * @param novoId gerador de id (randomUUID no back, ulid no front).
  */
 export function montarSeriesDaFicha(
   exercicios: MontarExercicio[],
-  cargas: Record<string, number[]>,
+  cargas: Record<string, UltimaVezItem[]>,
   novoId: () => string,
 ): SerieMontada[] {
   const series: SerieMontada[] = [];
   for (const re of exercicios) {
-    const pesos = cargas[re.exercicioId] ?? [];
+    const itens = cargas[re.exercicioId] ?? [];
     re.series.forEach((s, i) => {
+      const ultima = itens[i];
       series.push({
         id: novoId(),
         rotinaExercicioId: re.id,
@@ -45,7 +53,8 @@ export function montarSeriesDaFicha(
         posicaoEx: re.posicao,
         numSerie: s.numSerie,
         repsAlvo: s.repsAlvo ?? "",
-        peso: pesos[i] ?? s.pesoAlvo ?? null, // última vez > prescrição
+        peso: ultima?.peso ?? s.pesoAlvo ?? null, // última vez > prescrição
+        reps: ultima?.reps ?? null,
       });
     });
   }

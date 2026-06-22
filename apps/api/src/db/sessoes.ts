@@ -11,7 +11,7 @@ import type {
   SincronizarSessaoInput,
   StatusSessao,
 } from "@hercules/shared";
-import { montarSeriesDaFicha } from "@hercules/shared";
+import { montarSeriesDaFicha, type UltimaVezItem } from "@hercules/shared";
 import { pool } from "./pool.js";
 import { buscarComExercicios } from "./rotinas.js";
 import { buscarPorId as buscarExercicio } from "./exercicios.js";
@@ -50,14 +50,14 @@ function toSerie(r: SerieRow): SerieRegistrada {
   };
 }
 
-// Pesos da última sessão CONCLUÍDA de cada exercício (ignora aquecimento), em lote.
+// Peso e reps da última sessão CONCLUÍDA de cada exercício (ignora aquecimento), em lote.
 // Considera só as sessões do próprio usuário.
-async function ultimaVezVarios(usuarioId: string, exercicioIds: string[]): Promise<Map<string, number[]>> {
-  const mapa = new Map<string, number[]>();
+async function ultimaVezVarios(usuarioId: string, exercicioIds: string[]): Promise<Map<string, UltimaVezItem[]>> {
+  const mapa = new Map<string, UltimaVezItem[]>();
   if (exercicioIds.length === 0) return mapa;
-  const { rows } = await db().query<{ exercicio_id: string; peso: string | null }>(
-    `SELECT exercicio_id, peso FROM (
-       SELECT sr.exercicio_id, sr.peso, sr.num_serie,
+  const { rows } = await db().query<{ exercicio_id: string; peso: string | null; reps: number | null }>(
+    `SELECT exercicio_id, peso, reps FROM (
+       SELECT sr.exercicio_id, sr.peso, sr.reps, sr.num_serie,
               DENSE_RANK() OVER (PARTITION BY sr.exercicio_id ORDER BY s.concluida_em DESC, s.id DESC) AS rk
        FROM series_registradas sr
        JOIN sessoes s ON s.id = sr.sessao_id
@@ -69,9 +69,8 @@ async function ultimaVezVarios(usuarioId: string, exercicioIds: string[]): Promi
     [exercicioIds, usuarioId],
   );
   for (const r of rows) {
-    if (r.peso === null) continue;
     const lista = mapa.get(r.exercicio_id) ?? [];
-    lista.push(Number(r.peso));
+    lista.push({ peso: r.peso === null ? null : Number(r.peso), reps: r.reps });
     mapa.set(r.exercicio_id, lista);
   }
   return mapa;
@@ -103,7 +102,7 @@ async function montarSessao(usuarioId: string, sessaoRow: SessaoRow): Promise<Se
         descansoSeg: re.descansoSeg ?? re.exercicio.descansoPadraoSeg ?? DESCANSO_PADRAO_SEG,
         exercicio: re.exercicio,
         series: serieRows.filter((r) => r.rotina_exercicio_id === re.id).map(toSerie),
-        ultimaVez: ultima.get(re.exercicioId) ?? [],
+        ultimaVez: (ultima.get(re.exercicioId) ?? []).map((u) => u.peso).filter((p): p is number => p !== null),
       });
     }
   }
@@ -219,9 +218,9 @@ export async function iniciarOuRetomar(usuarioId: string, sessaoId: string, roti
     for (const s of series) {
       await client.query(
         `INSERT INTO series_registradas
-           (id, sessao_id, rotina_exercicio_id, exercicio_id, exercicio_nome, posicao_ex, num_serie, reps_alvo, peso)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-        [s.id, sessaoId, s.rotinaExercicioId, s.exercicioId, s.exercicioNome, s.posicaoEx, s.numSerie, s.repsAlvo, s.peso],
+           (id, sessao_id, rotina_exercicio_id, exercicio_id, exercicio_nome, posicao_ex, num_serie, reps_alvo, peso, reps)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+        [s.id, sessaoId, s.rotinaExercicioId, s.exercicioId, s.exercicioNome, s.posicaoEx, s.numSerie, s.repsAlvo, s.peso, s.reps ?? null],
       );
     }
     await client.query("COMMIT");
@@ -265,9 +264,9 @@ export async function criarConcluida(usuarioId: string, id: string, rotinaId: st
     for (const s of series) {
       await client.query(
         `INSERT INTO series_registradas
-           (id, sessao_id, rotina_exercicio_id, exercicio_id, exercicio_nome, posicao_ex, num_serie, reps_alvo, peso, concluida)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, true)`,
-        [s.id, id, s.rotinaExercicioId, s.exercicioId, s.exercicioNome, s.posicaoEx, s.numSerie, s.repsAlvo, s.peso],
+           (id, sessao_id, rotina_exercicio_id, exercicio_id, exercicio_nome, posicao_ex, num_serie, reps_alvo, peso, reps, concluida)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, true)`,
+        [s.id, id, s.rotinaExercicioId, s.exercicioId, s.exercicioNome, s.posicaoEx, s.numSerie, s.repsAlvo, s.peso, s.reps ?? null],
       );
     }
     await client.query("COMMIT");
@@ -434,9 +433,9 @@ export async function historicoExercicio(usuarioId: string, exercicioId: string)
   return [...porSessao.values()];
 }
 
-// Última carga (sem aquecimento) por exercício, considerando todas as fichas do usuário.
+// Última carga+reps (sem aquecimento) por exercício, considerando todas as fichas do usuário.
 // Reusa ultimaVezVarios. Serve ao cliente pra pré-preencher a sessão criada offline.
-export async function cargasRecentes(usuarioId: string): Promise<Record<string, number[]>> {
+export async function cargasRecentes(usuarioId: string): Promise<Record<string, UltimaVezItem[]>> {
   const { rows } = await db().query<{ exercicio_id: string }>(
     `SELECT DISTINCT re.exercicio_id
        FROM rotina_exercicios re
@@ -471,9 +470,9 @@ export async function sincronizar(
     for (const s of input.series) {
       await client.query(
         `INSERT INTO series_registradas
-           (id, sessao_id, rotina_exercicio_id, exercicio_id, exercicio_nome, posicao_ex, num_serie, reps_alvo, peso)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-        [s.id, id, s.rotinaExercicioId, s.exercicioId, s.exercicioNome, s.posicaoEx, s.numSerie, s.repsAlvo, s.peso],
+           (id, sessao_id, rotina_exercicio_id, exercicio_id, exercicio_nome, posicao_ex, num_serie, reps_alvo, peso, reps)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+        [s.id, id, s.rotinaExercicioId, s.exercicioId, s.exercicioNome, s.posicaoEx, s.numSerie, s.repsAlvo, s.peso, s.reps ?? null],
       );
     }
     await client.query("COMMIT");
