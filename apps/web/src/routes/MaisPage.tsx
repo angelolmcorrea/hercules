@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ativarNotificacoes, desativarNotificacoes, estaInscrito } from "../features/push/push.ts";
+import { ativarNotificacoes, desativarNotificacoes, estaInscrito, testarNotificacao } from "../features/push/push.ts";
 import { BottomNav } from "../components/BottomNav.tsx";
 import { useAuth } from "../features/auth/useAuth.ts";
 import { tela, card, cardClicavel, btnPrimario, tituloPagina } from "../lib/ui.ts";
@@ -9,6 +9,7 @@ export function MaisPage() {
   const admin = useAuth((s) => s.admin);
   const [notif, setNotif] = useState<boolean | null>(null);
   const [notifMsg, setNotifMsg] = useState("");
+  const [testando, setTestando] = useState(false);
 
   useEffect(() => {
     void estaInscrito().then(setNotif);
@@ -26,6 +27,25 @@ export function MaisPage() {
       }
     } catch (e) {
       setNotifMsg((e as Error).message);
+    }
+  }
+
+  // Dispara um push de teste em 5s (tempo de bloquear a tela) pra verificar se a
+  // notificação de fim de descanso chega e emite som — sem simular um treino.
+  async function testarNotif() {
+    setNotifMsg("");
+    setTestando(true);
+    try {
+      const { agendados } = await testarNotificacao(5);
+      setNotifMsg(
+        agendados > 0
+          ? "Teste enviado. Bloqueie a tela — chega em ~5s."
+          : "Nenhum device inscrito neste usuário. Reative as notificações.",
+      );
+    } catch (e) {
+      setNotifMsg((e as Error).message);
+    } finally {
+      setTestando(false);
     }
   }
 
@@ -56,6 +76,16 @@ export function MaisPage() {
                 ? "Desativar notificações"
                 : "Ativar notificações"}
           </button>
+          {notif && (
+            <button
+              type="button"
+              onClick={() => void testarNotif()}
+              disabled={testando}
+              className="mt-2 w-full rounded-full bg-neutral-800 py-3 font-semibold text-neutral-200 disabled:opacity-50"
+            >
+              {testando ? "Enviando..." : "Testar notificação"}
+            </button>
+          )}
           {notifMsg && <p className="mt-2 text-sm text-amber-300">{notifMsg}</p>}
         </div>
       </section>
