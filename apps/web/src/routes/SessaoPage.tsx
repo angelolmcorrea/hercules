@@ -94,6 +94,7 @@ export function SessaoPage() {
   const [descanso, setDescanso] = useState<Descanso | null>(null);
   const [resumo, setResumo] = useState<ResumoTreino | null>(null);
   const [compartilhar, setCompartilhar] = useState(false);
+  const [sugerirConcluir, setSugerirConcluir] = useState(false);
   const [addExOpen, setAddExOpen] = useState(false);
   const [buscaEx, setBuscaEx] = useState("");
   const { data: sessao, isLoading } = useQuery({ queryKey: ["sessao", id], queryFn: () => buscarSessao(id), staleTime: Infinity });
@@ -230,6 +231,10 @@ export function SessaoPage() {
   // é o "descanso de transição" — anuncia o próximo exercício (ou "concluir" no último).
   function descansarApos(feitasAgora: Record<string, boolean>): void {
     if (!ex) return;
+    // Se TODAS as séries de TODOS os exercícios ficaram feitas, não descansa — sugere concluir.
+    const tudoFeito = sessao!.exercicios.length > 0
+      && sessao!.exercicios.every((e) => e.series.length > 0 && e.series.every((s) => feitasAgora[s.id] ?? s.concluida));
+    if (tudoFeito) { setSugerirConcluir(true); return; }
     const todasFeitas = ex.series.every((s) => feitasAgora[s.id] ?? s.concluida);
     const temProximo = idx < total - 1;
     const avancarPara = todasFeitas && temProximo ? idx + 1 : null;
@@ -339,6 +344,18 @@ export function SessaoPage() {
       {erro && <div className="mx-5 mt-2 rounded-lg bg-red-500/15 px-3 py-2 text-center text-sm text-red-300">{erro}</div>}
 
       {descanso && <TimerDescanso fimEm={descanso.fimEm} onFim={fimDescanso} onPular={fimDescanso} onAjustar={ajustarDescanso} />}
+
+      {sugerirConcluir && !resumo && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/80 p-6">
+          <div className="w-full max-w-sm rounded-3xl bg-neutral-900 p-6 text-center">
+            <p className="text-4xl" aria-hidden>💪</p>
+            <h2 className="mt-2 font-display text-2xl uppercase tracking-wide text-acento">Terminou o treino?</h2>
+            <p className="mt-1 text-neutral-400">Você marcou todas as séries.</p>
+            <button type="button" onClick={() => { setSugerirConcluir(false); fila.enfileirarConcluir(id); }} className={`${btnPrimario} mt-6`}>Concluir treino</button>
+            <button type="button" onClick={() => setSugerirConcluir(false)} className="mt-3 w-full rounded-full border border-neutral-700 py-3 font-bold text-neutral-300">Continuar treinando</button>
+          </div>
+        </div>
+      )}
 
       {resumo && (
         <>
