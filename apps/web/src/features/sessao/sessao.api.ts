@@ -1,4 +1,4 @@
-import type { ResumoTreino, SessaoExecucao, SessaoConcluida, SincronizarSessaoInput, NovaSerieInput, UltimaVezItem } from "@hercules/shared";
+import type { ResumoTreino, SessaoExecucao, SessaoConcluida, SincronizarSessaoInput, NovaSerieInput, NovoExercicioSessaoInput, UltimaVezItem } from "@hercules/shared";
 import { apiFetch } from "../../services/api.ts";
 import { carregarLocal, limparLocal } from "./sessao-local.ts";
 import { limparCriacao } from "./fila-salvamento.ts";
@@ -50,6 +50,10 @@ export const buscarCargasRecentes = (): Promise<Record<string, UltimaVezItem[]>>
   apiFetch("/api/v1/cargas-recentes");
 export const adicionarSerie = (sessaoId: string, input: NovaSerieInput): Promise<SessaoExecucao> =>
   apiFetch(`/api/v1/sessoes/${encodeURIComponent(sessaoId)}/series`, { method: "POST", body: input });
+
+// Adiciona um exercício inteiro com a sessão em andamento (só online: o catálogo exige rede).
+export const adicionarExercicioSessao = (sessaoId: string, input: NovoExercicioSessaoInput): Promise<SessaoExecucao> =>
+  apiFetch(`/api/v1/sessoes/${encodeURIComponent(sessaoId)}/exercicios`, { method: "POST", body: input });
 
 export const removerSerie = (sessaoId: string, serieId: string): Promise<SessaoExecucao> =>
   apiFetch(`/api/v1/sessoes/${encodeURIComponent(sessaoId)}/series/${encodeURIComponent(serieId)}`, { method: "DELETE" });

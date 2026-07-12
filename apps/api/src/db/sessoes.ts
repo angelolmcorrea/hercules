@@ -4,6 +4,7 @@ import type {
   ExercicioSessao,
   HistoricoSessao,
   NovaSerieInput,
+  NovoExercicioSessaoInput,
   ResumoTreino,
   SerieRegistrada,
   SessaoConcluida,
@@ -551,6 +552,72 @@ export async function adicionarSerie(
               SET series_alvo = (SELECT count(*) FROM rotina_exercicio_series WHERE rotina_exercicio_id = re.id)
             WHERE re.id = $1`,
           [input.rotinaExercicioId],
+        );
+      }
+    }
+    await client.query("COMMIT");
+  } catch (err) {
+    await client.query("ROLLBACK"); throw err;
+  } finally { client.release(); }
+  return buscar(usuarioId, sessaoId);
+}
+
+// Adiciona um exercício inteiro com a sessão em andamento. Cria o vínculo na FICHA
+// (persiste pras próximas execuções, como o "Adicionar série" faz) no fim da ordem,
+// com 3 séries de 12, e semeia as series_registradas na sessão pra ele já aparecer.
+// Requer ficha viva do usuário (a sessão ativa deriva os exercícios da rotina atual).
+// Idempotente por rotinaExercicioId (retry não duplica).
+const SERIES_PADRAO = 3;
+export async function adicionarExercicioSessao(
+  usuarioId: string,
+  sessaoId: string,
+  input: NovoExercicioSessaoInput,
+): Promise<SessaoExecucao | null> {
+  const client = await db().connect();
+  try {
+    await client.query("BEGIN");
+    const sess = await client.query<{ rotina_id: string | null }>(
+      `SELECT rotina_id FROM sessoes WHERE id = $1 AND usuario_id = $2 AND status = 'em_andamento'`,
+      [sessaoId, usuarioId],
+    );
+    if (sess.rowCount === 0) { await client.query("ROLLBACK"); return null; }
+    const rotinaId = sess.rows[0]!.rotina_id;
+    if (!rotinaId) { await client.query("ROLLBACK"); return null; } // sessão sem ficha viva
+
+    const jaExiste = await client.query(`SELECT 1 FROM rotina_exercicios WHERE id = $1`, [input.rotinaExercicioId]);
+    if (jaExiste.rowCount === 0) {
+      const exRow = await client.query<{ nome: string }>(`SELECT nome FROM exercicios WHERE id = $1`, [input.exercicioId]);
+      if (exRow.rowCount === 0) { await client.query("ROLLBACK"); return null; } // exercício inexistente
+      const nome = exRow.rows[0]!.nome;
+
+      const posRes = await client.query<{ pos: number }>(
+        `SELECT COALESCE(MAX(posicao), -1) + 1 AS pos FROM rotina_exercicios WHERE rotina_id = $1`,
+        [rotinaId],
+      );
+      const posicao = posRes.rows[0]!.pos;
+
+      // 1) vínculo na ficha — WHERE EXISTS garante posse e ficha não apagada.
+      const ins = await client.query(
+        `INSERT INTO rotina_exercicios (id, rotina_id, exercicio_id, posicao, series_alvo, reps_alvo, descanso_seg, peso_alvo)
+         SELECT $1, $2, $3, $4, $5, $6, $7, $8
+          WHERE EXISTS (SELECT 1 FROM rotinas r WHERE r.id = $2 AND r.usuario_id = $9 AND r.deleted_at IS NULL)`,
+        [input.rotinaExercicioId, rotinaId, input.exercicioId, posicao, SERIES_PADRAO, "12", null, null, usuarioId],
+      );
+      if ((ins.rowCount ?? 0) === 0) { await client.query("ROLLBACK"); return null; } // ficha não é do usuário/apagada
+
+      for (let n = 1; n <= SERIES_PADRAO; n++) {
+        // séries planejadas da ficha
+        await client.query(
+          `INSERT INTO rotina_exercicio_series (id, rotina_exercicio_id, num_serie, reps_alvo, peso_alvo)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [randomUUID(), input.rotinaExercicioId, n, "12", null],
+        );
+        // séries registradas na sessão (fazem o exercício aparecer já na sessão ativa)
+        await client.query(
+          `INSERT INTO series_registradas
+             (id, sessao_id, rotina_exercicio_id, exercicio_id, exercicio_nome, posicao_ex, num_serie, reps_alvo)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+          [randomUUID(), sessaoId, input.rotinaExercicioId, input.exercicioId, nome, posicao, n, "12"],
         );
       }
     }

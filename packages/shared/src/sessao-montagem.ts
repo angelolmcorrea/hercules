@@ -78,3 +78,12 @@ export interface NovaSerieInput {
   repsAlvo: string;
   peso: number | null;
 }
+
+// Exercício adicionado com a ficha em andamento (botão "Adicionar exercício").
+// O cliente gera o rotinaExercicioId (idempotência em retry). O backend cria o
+// vínculo na ficha (persiste pras próximas execuções) e semeia as séries na sessão;
+// posição/nome/séries padrão (3×12) são derivados no backend.
+export interface NovoExercicioSessaoInput {
+  rotinaExercicioId: string;
+  exercicioId: string;
+}

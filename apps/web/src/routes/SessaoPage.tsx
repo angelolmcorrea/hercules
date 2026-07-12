@@ -4,7 +4,8 @@ const CompartilharModal = lazy(() => import("../features/share/CompartilharModal
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import type { ResumoTreino, SerieRegistrada, SessaoExecucao, NovaSerieInput } from "@hercules/shared";
-import { buscarSessao, registrarSerie, concluirSessao, descartarSessao, sincronizarSessao, adicionarSerie, removerSerie, reordenarSessao } from "../features/sessao/sessao.api.ts";
+import { buscarSessao, registrarSerie, concluirSessao, descartarSessao, sincronizarSessao, adicionarSerie, adicionarExercicioSessao, removerSerie, reordenarSessao } from "../features/sessao/sessao.api.ts";
+import { listarExercicios } from "../features/exercicios/exercicios.api.ts";
 import { aplicarPatchSerie, aplicarPatchSerieLocal, adicionarSerieNaSessao, adicionarSerieLocal, removerSerieDaSessao, removerSerieLocal, reordenarExerciciosNaSessao, reordenarExerciciosLocal } from "../features/sessao/sessao-local.ts";
 import { atualizarVinculo } from "../features/rotinas/rotinas.api.ts";
 import { useFilaSalvamento } from "../features/sessao/useFilaSalvamento.ts";
@@ -14,7 +15,7 @@ import { destravarAudio } from "../lib/audio.ts";
 import { agendarDescanso, cancelarDescanso } from "../features/descanso/descanso.api.ts";
 import { TimerDescanso } from "../components/TimerDescanso.tsx";
 import { DemoImagens } from "../components/DemoImagens.tsx";
-import { telaSimples, btnPrimario } from "../lib/ui.ts";
+import { telaSimples, btnPrimario, input as inputCls } from "../lib/ui.ts";
 
 const cel = "w-full rounded-lg border border-neutral-700 bg-neutral-800 px-1 py-2 text-center text-neutral-100 outline-none placeholder-neutral-600 focus:border-acento";
 
@@ -93,7 +94,10 @@ export function SessaoPage() {
   const [descanso, setDescanso] = useState<Descanso | null>(null);
   const [resumo, setResumo] = useState<ResumoTreino | null>(null);
   const [compartilhar, setCompartilhar] = useState(false);
+  const [addExOpen, setAddExOpen] = useState(false);
+  const [buscaEx, setBuscaEx] = useState("");
   const { data: sessao, isLoading } = useQuery({ queryKey: ["sessao", id], queryFn: () => buscarSessao(id), staleTime: Infinity });
+  const { data: candidatos } = useQuery({ queryKey: ["exercicios", buscaEx], queryFn: () => listarExercicios(buscaEx), enabled: addExOpen && buscaEx.length > 0 });
   const [agora, setAgora] = useState(() => Date.now());
   useEffect(() => { const t = setInterval(() => setAgora(Date.now()), 1000); return () => clearInterval(t); }, []);
   const [descansoEx, setDescansoEx] = useState<Record<string, number>>({});
@@ -155,6 +159,22 @@ export function SessaoPage() {
     qc.setQueryData<SessaoExecucao>(["sessao", id], (old) => (old ? removerSerieDaSessao(old, reId, serieId) : old));
     removerSerieLocal(id, reId, serieId);
     fila.enfileirarRemocao(serieId);
+  }
+
+  // Adiciona um exercício inteiro com a sessão em andamento (persiste na ficha).
+  // Só online: a busca no catálogo exige rede. Substitui o cache pela sessão devolvida
+  // e pula pro exercício novo (fim da lista) pra já ficar visível.
+  async function adicionarExercicioAoTreino(exercicioId: string): Promise<void> {
+    try {
+      const atualizada = await adicionarExercicioSessao(id, { rotinaExercicioId: novoId(), exercicioId });
+      qc.setQueryData<SessaoExecucao>(["sessao", id], atualizada);
+      setAddExOpen(false);
+      setBuscaEx("");
+      setErro(null);
+      setIdx(Math.max(0, atualizada.exercicios.length - 1));
+    } catch (e) {
+      setErro((e as Error).message);
+    }
   }
 
   function iniciarDescanso(seg: number, corpo: string, avancarPara: number | null = null) {
@@ -231,6 +251,7 @@ export function SessaoPage() {
     setIdx(j); // segue o exercício movido
   }
   const statusTxt =fila.status === "salvando" ? "Salvando…" : fila.status === "pendente" ? "Sem conexão — salva sozinho quando voltar" : "Tudo salvo";
+  const online = typeof navigator === "undefined" || navigator.onLine !== false;
 
   return (
     <main className={`${telaSimples} pb-40`}>
@@ -289,6 +310,27 @@ export function SessaoPage() {
             </div>
 
             <button type="button" onClick={adicionarSerieNova} disabled={ex.series.length >= 12} className="mt-3 w-full rounded-2xl border border-neutral-700 py-3 text-sm font-semibold text-neutral-300 hover:border-acento hover:text-acento disabled:opacity-40">+ Adicionar série</button>
+
+            {online && (!addExOpen ? (
+              <button type="button" onClick={() => setAddExOpen(true)} className="mt-3 w-full rounded-2xl border border-neutral-700 py-3 text-sm font-semibold text-neutral-300 hover:border-acento hover:text-acento">+ Adicionar exercício ao treino</button>
+            ) : (
+              <div className="mt-3 rounded-2xl bg-neutral-900 p-3">
+                <div className="flex items-center gap-2">
+                  <input value={buscaEx} onChange={(e) => setBuscaEx(e.target.value)} placeholder="Buscar no catálogo..." className={inputCls} autoFocus />
+                  <button type="button" onClick={() => { setAddExOpen(false); setBuscaEx(""); }} className="shrink-0 px-2 text-sm text-neutral-400">Cancelar</button>
+                </div>
+                <ul className="mt-2 flex max-h-64 flex-col gap-1 overflow-y-auto">
+                  {candidatos?.slice(0, 30).map((cand) => (
+                    <li key={cand.id}>
+                      <button type="button" onClick={() => void adicionarExercicioAoTreino(cand.id)} className="flex w-full items-center gap-2 rounded-xl p-1 text-left text-sm hover:bg-neutral-800">
+                        {cand.thumbUrl && <img src={cand.thumbUrl} alt="" className="h-8 w-8 rounded-lg bg-white object-contain" />}{cand.nome}
+                      </button>
+                    </li>
+                  ))}
+                  {buscaEx.length > 0 && candidatos?.length === 0 && <li className="p-1 text-sm text-neutral-500">Nada encontrado.</li>}
+                </ul>
+              </div>
+            ))}
           </div>
         </>
       )}

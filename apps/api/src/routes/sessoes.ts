@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import type { CriarSessaoHistoricoInput, IniciarSessaoInput, NovaSerieInput, SincronizarSessaoInput } from "@hercules/shared";
+import type { CriarSessaoHistoricoInput, IniciarSessaoInput, NovaSerieInput, NovoExercicioSessaoInput, SincronizarSessaoInput } from "@hercules/shared";
 import * as sessoesDb from "../db/sessoes.js";
 
 export async function sessoesRoutes(app: FastifyInstance): Promise<void> {
@@ -62,6 +62,18 @@ export async function sessoesRoutes(app: FastifyInstance): Promise<void> {
     }
     const s = await sessoesDb.adicionarSerie(req.usuario!.id, sessaoId, body as NovaSerieInput);
     if (!s) return reply.code(404).send({ error: "sessão não encontrada ou não está em andamento" });
+    return s;
+  });
+
+  // POST /api/v1/sessoes/:sessaoId/exercicios — adiciona um exercício com a sessão em andamento (persiste na ficha)
+  app.post("/api/v1/sessoes/:sessaoId/exercicios", async (req, reply) => {
+    const { sessaoId } = req.params as { sessaoId: string };
+    const body = req.body as Partial<NovoExercicioSessaoInput>;
+    if (!body?.rotinaExercicioId || !body.exercicioId) {
+      return reply.code(400).send({ error: "rotinaExercicioId e exercicioId são obrigatórios" });
+    }
+    const s = await sessoesDb.adicionarExercicioSessao(req.usuario!.id, sessaoId, body as NovoExercicioSessaoInput);
+    if (!s) return reply.code(404).send({ error: "sessão não encontrada, sem ficha viva, ou exercício inexistente" });
     return s;
   });
 
