@@ -19,7 +19,7 @@ Monorepo **pnpm** (`apps/*`, `packages/*`).
 
 - **Banco de dev local:** `hercules_dev` (com seed; usuário `angelo`).
 - **Gotcha de DNS:** o domínio usa **A record estático na GoDaddy**. Se o IP da VM muda, o domínio cai — ver RUNBOOK antes de mexer em infra.
-- **Deploy:** front via script leve por `vmrun` (`cmd /c powershell -File ...`); deploy full via `%TEMP%\deploy-hercules-host.ps1`.
+- **Deploy:** na VM via `scripts/deploy.ps1` (pull de origin por **SSH deploy key** → build → restart `hercules` → health 3002). Do host, dirigir por `vmrun runProgramInGuest ... powershell -File`. Detalhe e segredos: RUNBOOK_DEPLOY no vault.
 
 ## Como agir (vale pra este repo)
 
