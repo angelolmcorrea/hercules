@@ -42,16 +42,36 @@ export function FichasPage() {
         )}
       </section>
 
-      {proximas.length > 0 && !ativa && (
-        <section className="flex flex-col gap-2 px-5 pt-5">
-          {proximas.map((p) => (
-            <Link key={p.id} to={`/rotinas/${p.id}`} className={`${card} block p-5`}>
-              <p className="text-sm font-semibold text-acento">PROXIMA FICHA</p>
-              <p className="mt-2 font-display text-4xl">{String((p.posicao ?? 0) + 1).padStart(2, "0")}</p>
-              <p className="mt-1 text-neutral-300">{p.nome}</p>
-              {p.diasSemana.length > 0 && <p className="text-sm text-neutral-500">{rotulosDias(p.diasSemana)}</p>}
-            </Link>
-          ))}
+      {proximas.length === 1 && !ativa && (
+        <section className="px-5 pt-5">
+          <Link to={`/rotinas/${proximas[0]!.id}`} className={`${card} block p-5`}>
+            <p className="text-sm font-semibold text-acento">PROXIMA FICHA</p>
+            <p className="mt-2 font-display text-4xl">{String((proximas[0]!.posicao ?? 0) + 1).padStart(2, "0")}</p>
+            <p className="mt-1 text-neutral-300">{proximas[0]!.nome}</p>
+            {proximas[0]!.diasSemana.length > 0 && <p className="text-sm text-neutral-500">{rotulosDias(proximas[0]!.diasSemana)}</p>}
+          </Link>
+        </section>
+      )}
+
+      {proximas.length > 1 && !ativa && (
+        <section className="px-5 pt-5">
+          <div className={`${card} p-5`}>
+            <p className="text-sm font-semibold text-acento">PROXIMAS FICHAS</p>
+            <ul className="mt-3 flex flex-col divide-y divide-neutral-800">
+              {proximas.map((p) => (
+                <li key={p.id}>
+                  <Link to={`/rotinas/${p.id}`} className="flex items-center gap-4 py-3 hover:text-acento">
+                    <span className="font-display text-3xl text-neutral-600">{String((p.posicao ?? 0) + 1).padStart(2, "0")}</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold text-acento">{p.nome}</p>
+                      {p.diasSemana.length > 0 && <p className="text-sm text-neutral-500">{rotulosDias(p.diasSemana)}</p>}
+                    </div>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 text-neutral-600" aria-hidden><path d="m9 18 6-6-6-6" /></svg>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
         </section>
       )}
 
