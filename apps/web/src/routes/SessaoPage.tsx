@@ -158,7 +158,11 @@ export function SessaoPage() {
   }
 
   function iniciarDescanso(seg: number, corpo: string, avancarPara: number | null = null) {
-    if (!seg || seg <= 0) { if (avancarPara != null) setIdx(avancarPara); return; }
+    // Descanso de transição (última série): já mostra o próximo exercício ao INICIAR o
+    // descanso, não só ao fim da contagem. O fimDescanso re-aplica (idempotente; recupera
+    // reload no meio do descanso, onde o idx volta a 0).
+    if (avancarPara != null) setIdx(avancarPara);
+    if (!seg || seg <= 0) return;
     destravarAudio();
     const d = novoId();
     const novo: Descanso = { id: d, fimEm: Date.now() + seg * 1000, avancarPara, corpo };
