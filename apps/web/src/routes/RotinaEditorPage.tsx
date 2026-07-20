@@ -8,10 +8,9 @@ import { iniciarSessao, buscarCargasRecentes } from "../features/sessao/sessao.a
 import { iniciarSessaoOffline } from "../features/sessao/sessao-local.ts";
 import { novoId } from "../lib/id.ts";
 import { telaSimples, card, input } from "../lib/ui.ts";
+import { aplicarCamposAbaixo, type SerieEdit } from "../features/rotinas/series-edit.ts";
 
 const inputMini = "mt-1 w-full rounded-lg border border-neutral-700 bg-neutral-800 px-2 py-1.5 text-center text-neutral-100 outline-none focus:border-acento";
-
-type SerieEdit = { id: string; reps: string; peso: string };
 
 function LinhaExercicio({ ve, aoMudar, onMover, podeSubir, podeDescer }: { ve: RotinaExercicio; aoMudar: () => void; onMover: (dir: -1 | 1) => void; podeSubir: boolean; podeDescer: boolean }) {
   const [aberto, setAberto] = useState(false);
@@ -21,6 +20,8 @@ function LinhaExercicio({ ve, aoMudar, onMover, podeSubir, podeDescer }: { ve: R
       : [{ id: novoId(), reps: "12", peso: "" }],
   );
   const [descanso, setDescanso] = useState(ve.descansoSeg?.toString() ?? "");
+  // Séries que o usuário acabou de editar; controla o link "Aplicar para as próximas séries".
+  const [edicao, setEdicao] = useState<{ i: number; reps: boolean; peso: boolean } | null>(null);
 
   const salvar = useMutation({
     mutationFn: () => atualizarVinculo(ve.id, {
@@ -31,14 +32,23 @@ function LinhaExercicio({ ve, aoMudar, onMover, podeSubir, podeDescer }: { ve: R
         return { repsAlvo: s.reps === "" ? null : s.reps, pesoAlvo: s.peso === "" || !Number.isFinite(p) ? null : p };
       }),
     }),
-    onSuccess: () => { setAberto(false); aoMudar(); },
+    onSuccess: () => { setAberto(false); setEdicao(null); aoMudar(); },
   });
   const remover = useMutation({ mutationFn: () => removerVinculo(ve.id), onSuccess: aoMudar });
 
-  const setSerie = (i: number, campo: "reps" | "peso", valor: string) =>
+  const setSerie = (i: number, campo: "reps" | "peso", valor: string) => {
     setSeries((arr) => arr.map((s, j) => (j === i ? { ...s, [campo]: valor } : s)));
-  const addSerie = () => setSeries((arr) => (arr.length >= 12 ? arr : [...arr, { ...arr[arr.length - 1]!, id: novoId() }]));
-  const removeSerie = (i: number) => setSeries((arr) => (arr.length <= 1 ? arr : arr.filter((_, j) => j !== i)));
+    setEdicao((e) => (e && e.i === i ? { ...e, [campo]: true } : { i, reps: campo === "reps", peso: campo === "peso" }));
+  };
+  const addSerie = () => { setEdicao(null); setSeries((arr) => (arr.length >= 12 ? arr : [...arr, { ...arr[arr.length - 1]!, id: novoId() }])); };
+  const removeSerie = (i: number) => { setEdicao(null); setSeries((arr) => (arr.length <= 1 ? arr : arr.filter((_, j) => j !== i))); };
+  // Aplica os campos que o usuário editou nessa série às séries de baixo.
+  const aplicarProximas = () => {
+    if (!edicao) return;
+    const campos = ([edicao.reps && "reps", edicao.peso && "peso"] as const).filter(Boolean) as Array<"reps" | "peso">;
+    setSeries((arr) => aplicarCamposAbaixo(arr, edicao.i, campos));
+    setEdicao(null);
+  };
 
   const resumo = `${ve.series.length} série${ve.series.length === 1 ? "" : "s"}` +
     (ve.series.some((s) => s.repsAlvo) ? ` · ${ve.series.map((s) => s.repsAlvo ?? "–").join(",")} reps` : "");
@@ -79,6 +89,14 @@ function LinhaExercicio({ ve, aoMudar, onMover, podeSubir, podeDescer }: { ve: R
               ))}
             </tbody>
           </table>
+
+          {edicao && edicao.i < series.length - 1 && (edicao.reps || edicao.peso) && (
+            <button type="button" onClick={aplicarProximas}
+              className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg border border-acento/40 bg-acento/10 py-2 text-sm font-semibold text-acento hover:bg-acento/20">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
+              Aplicar para as próximas séries
+            </button>
+          )}
 
           <div className="mt-2 flex items-center gap-3">
             <button type="button" onClick={addSerie} disabled={series.length >= 12} className="text-sm font-semibold text-acento disabled:opacity-40">+ Adicionar série</button>
