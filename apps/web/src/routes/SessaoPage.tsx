@@ -136,6 +136,10 @@ export function SessaoPage() {
   // Troca de exercício invalida a edição rastreada (índice é relativo ao exercício atual).
   useEffect(() => { setEdicao(null); }, [idx]);
 
+  // Troca de sessão (rota /sessao/:id muda de id sem desmontar) invalida a semeadura —
+  // senão os campos ficariam em branco mostrando dados da sessão anterior.
+  useEffect(() => { valoresSeedados.current = false; }, [id]);
+
   const fila = useFilaSalvamento({
     sincronizarSessao,
     registrarSerie,
