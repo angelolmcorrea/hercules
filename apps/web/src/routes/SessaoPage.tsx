@@ -1,4 +1,4 @@
-import { useState, useEffect, lazy, Suspense } from "react";
+import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { ArteTreino } from "../features/share/ArteTreino.tsx";
 const CompartilharModal = lazy(() => import("../features/share/CompartilharModal.tsx").then((m) => ({ default: m.CompartilharModal })));
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -9,6 +9,8 @@ import { listarExercicios } from "../features/exercicios/exercicios.api.ts";
 import { aplicarPatchSerie, aplicarPatchSerieLocal, adicionarSerieNaSessao, adicionarSerieLocal, removerSerieDaSessao, removerSerieLocal, reordenarExerciciosNaSessao, reordenarExerciciosLocal } from "../features/sessao/sessao-local.ts";
 import { atualizarVinculo } from "../features/rotinas/rotinas.api.ts";
 import { useFilaSalvamento } from "../features/sessao/useFilaSalvamento.ts";
+import { marcarEdicao, podeAplicarAbaixo, aplicarEdicaoAbaixo, textoParaNumero, type EdicaoAtual, type ValorSerie } from "../features/sessao/serie-edicao.ts";
+import type { SerieEdit } from "../features/rotinas/series-edit.ts";
 import type { SeriePatch } from "../features/sessao/fila-salvamento.ts";
 import { novoId } from "../lib/id.ts";
 import { destravarAudio } from "../lib/audio.ts";
@@ -54,12 +56,9 @@ function limparDescanso(): void {
   try { localStorage.removeItem(CHAVE_DESCANSO); } catch { /* ignora */ }
 }
 
-function SerieRow({ s, feita, enfileirar, onToggleFeita, onConcluir, podeRemover, onRemover }: { s: SerieRegistrada; feita: boolean; enfileirar: (id: string, p: SeriePatch) => void; onToggleFeita: (id: string, feita: boolean) => void; onConcluir: (serieId: string) => void; podeRemover: boolean; onRemover: () => void }) {
-  const [reps, setReps] = useState(s.reps?.toString() ?? "");
-  const [peso, setPeso] = useState(s.peso?.toString() ?? "");
-  const [rpe, setRpe] = useState(s.rpe?.toString() ?? "");
+function SerieRow({ s, valor, feita, onCampoChange, enfileirar, onToggleFeita, onConcluir, podeRemover, onRemover }: { s: SerieRegistrada; valor: ValorSerie; feita: boolean; onCampoChange: (campo: "reps" | "peso" | "rpe", valor: string) => void; enfileirar: (id: string, p: SeriePatch) => void; onToggleFeita: (id: string, feita: boolean) => void; onConcluir: (serieId: string) => void; podeRemover: boolean; onRemover: () => void }) {
   const [aq, setAq] = useState(s.aquecimento);
-  const num = (v: string): number | null => (v === "" ? null : Number(v));
+  const { reps, peso, rpe } = valor;
 
   return (
     <tr className={feita ? "bg-acento/10" : ""}>
@@ -68,11 +67,11 @@ function SerieRow({ s, feita, enfileirar, onToggleFeita, onConcluir, podeRemover
           {aq ? "🔥" : s.numSerie}
         </button>
       </td>
-      <td className="px-1 py-1.5"><input value={reps} onChange={(e) => setReps(e.target.value)} onBlur={() => enfileirar(s.id, { reps: num(reps) })} inputMode="numeric" placeholder={s.repsAlvo || "–"} className={cel} /></td>
-      <td className="px-1 py-1.5"><input value={peso} onChange={(e) => setPeso(e.target.value)} onBlur={() => enfileirar(s.id, { peso: num(peso) })} inputMode="decimal" placeholder="kg" className={cel} /></td>
-      <td className="px-1 py-1.5"><input value={rpe} onChange={(e) => setRpe(e.target.value)} onBlur={() => enfileirar(s.id, { rpe: num(rpe) })} inputMode="decimal" placeholder="–" className={cel} /></td>
+      <td className="px-1 py-1.5"><input value={reps} onChange={(e) => onCampoChange("reps", e.target.value)} onBlur={() => enfileirar(s.id, { reps: textoParaNumero(reps) })} inputMode="numeric" placeholder={s.repsAlvo || "–"} className={cel} /></td>
+      <td className="px-1 py-1.5"><input value={peso} onChange={(e) => onCampoChange("peso", e.target.value)} onBlur={() => enfileirar(s.id, { peso: textoParaNumero(peso) })} inputMode="decimal" placeholder="kg" className={cel} /></td>
+      <td className="px-1 py-1.5"><input value={rpe} onChange={(e) => onCampoChange("rpe", e.target.value)} onBlur={() => enfileirar(s.id, { rpe: textoParaNumero(rpe) })} inputMode="decimal" placeholder="–" className={cel} /></td>
       <td className="py-1.5 text-center">
-        <button type="button" onClick={() => { const nv = !feita; enfileirar(s.id, { peso: num(peso), reps: num(reps), rpe: num(rpe), aquecimento: aq, concluida: nv }); onToggleFeita(s.id, nv); if (nv) onConcluir(s.id); }} className={`mx-auto flex h-9 w-9 items-center justify-center rounded-full text-lg ${feita ? "bg-acento text-black" : "bg-neutral-700 text-neutral-300"}`} aria-label="concluir série">
+        <button type="button" onClick={() => { const nv = !feita; enfileirar(s.id, { peso: textoParaNumero(peso), reps: textoParaNumero(reps), rpe: textoParaNumero(rpe), aquecimento: aq, concluida: nv }); onToggleFeita(s.id, nv); if (nv) onConcluir(s.id); }} className={`mx-auto flex h-9 w-9 items-center justify-center rounded-full text-lg ${feita ? "bg-acento text-black" : "bg-neutral-700 text-neutral-300"}`} aria-label="concluir série">
           {feita ? "✓" : "○"}
         </button>
       </td>
@@ -105,6 +104,13 @@ export function SessaoPage() {
   // Quais séries estão marcadas como feitas nesta sessão (fallback: o que veio do servidor).
   // Vive no pai pra o botão "Iniciar" poder marcar a próxima série pendente.
   const [feitas, setFeitas] = useState<Record<string, boolean>>({});
+  // Texto dos campos reps/peso/rpe por série, controlado aqui (não em cada SerieRow) —
+  // é o que permite "aplicar pra baixo" ler/escrever o valor de séries irmãs.
+  const [valores, setValores] = useState<Record<string, ValorSerie>>({});
+  const valoresSeedados = useRef(false);
+  // Série + campos editados desde a última troca de série/exercício; controla o botão
+  // "Aplicar para as próximas séries".
+  const [edicao, setEdicao] = useState<EdicaoAtual>(null);
 
   // Restaura um descanso em andamento após reload (página descartada em segundo plano).
   useEffect(() => {
@@ -112,6 +118,23 @@ export function SessaoPage() {
     if (d && d.fimEm > Date.now()) setDescanso(d);
     else limparDescanso();
   }, []);
+
+  // Semeia `valores` uma única vez, quando a sessão chega do servidor (staleTime
+  // Infinity — depois disso o cache só muda por escrita nossa, já refletida em `valores`).
+  useEffect(() => {
+    if (valoresSeedados.current || !sessao) return;
+    valoresSeedados.current = true;
+    const inicial: Record<string, ValorSerie> = {};
+    for (const exSessao of sessao.exercicios) {
+      for (const serie of exSessao.series) {
+        inicial[serie.id] = { reps: serie.reps?.toString() ?? "", peso: serie.peso?.toString() ?? "", rpe: serie.rpe?.toString() ?? "" };
+      }
+    }
+    setValores(inicial);
+  }, [sessao]);
+
+  // Troca de exercício invalida a edição rastreada (índice é relativo ao exercício atual).
+  useEffect(() => { setEdicao(null); }, [idx]);
 
   const fila = useFilaSalvamento({
     sincronizarSessao,
@@ -133,6 +156,11 @@ export function SessaoPage() {
     fila.enfileirarSerie(serieId, patch);
   }
 
+  function mudarCampo(i: number, serieId: string, campo: "reps" | "peso" | "rpe", valor: string) {
+    setValores((v) => ({ ...v, [serieId]: { ...(v[serieId] ?? { reps: "", peso: "", rpe: "" }), [campo]: valor } }));
+    if (campo === "reps" || campo === "peso") setEdicao((e) => marcarEdicao(e, i, campo));
+  }
+
   function adicionarSerieNova() {
     if (!ex || ex.rotinaExercicioId == null) return;
     if (ex.series.length >= 12) return; // teto de 12 séries (igual ao editor e ao servidor)
@@ -151,6 +179,8 @@ export function SessaoPage() {
     const reId = ex.rotinaExercicioId;
     qc.setQueryData<SessaoExecucao>(["sessao", id], (old) => (old ? adicionarSerieNaSessao(old, reId, nova) : old));
     adicionarSerieLocal(id, reId, nova);
+    setValores((v) => ({ ...v, [serieId]: { reps: "", peso: nova.peso?.toString() ?? "", rpe: "" } }));
+    setEdicao(null);
     fila.enfileirarNovaSerie({ serieId, rotinaExercicioId: reId, exercicioId: ex.exercicioId, exercicioNome: ex.exercicio.nome, repsAlvo: nova.repsAlvo, peso: nova.peso });
   }
 
@@ -159,6 +189,7 @@ export function SessaoPage() {
     const reId = ex.rotinaExercicioId;
     qc.setQueryData<SessaoExecucao>(["sessao", id], (old) => (old ? removerSerieDaSessao(old, reId, serieId) : old));
     removerSerieLocal(id, reId, serieId);
+    setEdicao(null);
     fila.enfileirarRemocao(serieId);
   }
 
@@ -243,6 +274,23 @@ export function SessaoPage() {
       : `Próxima série — ${ex.exercicio.nome}`;
     iniciarDescanso(descansoAtual, corpo, avancarPara);
   }
+  // Aplica os campos que o usuário editou na série `edicao.i` às séries de baixo do
+  // MESMO exercício, atualiza a tela e enfileira o salvamento de cada uma afetada.
+  function aplicarProximasNaSessao(): void {
+    if (!ex || !edicao) return;
+    const arr: SerieEdit[] = ex.series.map((s) => {
+      const v = valores[s.id] ?? { reps: "", peso: "", rpe: "" };
+      return { id: s.id, reps: v.reps, peso: v.peso };
+    });
+    const { series: novo, patches } = aplicarEdicaoAbaixo(arr, edicao);
+    setValores((v) => {
+      const copia = { ...v };
+      for (const s of novo) copia[s.id] = { ...(copia[s.id] ?? { reps: "", peso: "", rpe: "" }), reps: s.reps, peso: s.peso };
+      return copia;
+    });
+    for (const { id: serieId, patch } of patches) enfileirarSerieComCache(serieId, patch);
+    setEdicao(null);
+  }
   function moverExercicioAtual(dir: -1 | 1): void {
     const j = idx + dir;
     if (j < 0 || j >= total) return;
@@ -291,9 +339,17 @@ export function SessaoPage() {
                 </tr>
               </thead>
               <tbody>
-                {ex.series.map((s) => <SerieRow key={s.id} s={s} feita={feitas[s.id] ?? s.concluida} enfileirar={enfileirarSerieComCache} onToggleFeita={(sid, f) => setFeitas((m) => ({ ...m, [sid]: f }))} onConcluir={(serieId) => descansarApos({ ...feitas, [serieId]: true })} podeRemover={ex.series.length > 1} onRemover={() => removerSerieNova(s.id)} />)}
+                {ex.series.map((s, i) => <SerieRow key={s.id} s={s} valor={valores[s.id] ?? { reps: "", peso: "", rpe: "" }} feita={feitas[s.id] ?? s.concluida} onCampoChange={(campo, valor) => mudarCampo(i, s.id, campo, valor)} enfileirar={enfileirarSerieComCache} onToggleFeita={(sid, f) => setFeitas((m) => ({ ...m, [sid]: f }))} onConcluir={(serieId) => descansarApos({ ...feitas, [serieId]: true })} podeRemover={ex.series.length > 1} onRemover={() => removerSerieNova(s.id)} />)}
               </tbody>
             </table>
+
+            {podeAplicarAbaixo(edicao, ex.series.length) && (
+              <button type="button" onClick={aplicarProximasNaSessao}
+                className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg border border-acento/40 bg-acento/10 py-2 text-sm font-semibold text-acento hover:bg-acento/20">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
+                Aplicar para as próximas séries
+              </button>
+            )}
 
             <div className="mt-4 flex items-center justify-between rounded-2xl bg-neutral-900 px-4 py-3">
               <span className="text-neutral-400">Intervalo</span>

@@ -8,6 +8,9 @@ import type { SeriePatch } from "./fila-salvamento.ts";
 export type CampoEditavel = "reps" | "peso";
 
 // Índice da série + quais campos foram editados desde a última troca de série/exercício.
+// `i` só é válido contra o array de séries na MESMA ordem em que estava quando foi
+// registrado — quem usa isso precisa resetar `edicao` sempre que a lista de séries
+// mudar de ordem/tamanho (troca de exercício, adicionar/remover série).
 export type EdicaoAtual = { i: number; reps: boolean; peso: boolean } | null;
 
 // Texto do input de uma série (reps/peso/rpe), por id — estado controlado pelo pai.
