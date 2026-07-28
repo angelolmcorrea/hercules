@@ -11,3 +11,4 @@ dev-dist/
 .DS_Store
 Thumbs.db
 .superpowers/
+.worktrees/
