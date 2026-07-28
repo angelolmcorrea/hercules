@@ -425,7 +425,7 @@ export function SessaoPage() {
           <div className="w-full max-w-sm rounded-3xl bg-neutral-900 p-6 text-center">
             <p className="text-4xl" aria-hidden>🏁</p>
             <h2 className="mt-2 font-display text-2xl uppercase tracking-wide text-acento">Encerrar o treino?</h2>
-            {pendentes > 0 && <p className="mt-1 text-neutral-400">Faltam {pendentes} séries.</p>}
+            {pendentes > 0 && <p className="mt-1 text-neutral-400">{pendentes === 1 ? "Falta 1 série." : `Faltam ${pendentes} séries.`}</p>}
             <button type="button" onClick={() => { setConfirmarEncerrar(false); fila.enfileirarConcluir(id); }} className={`${btnPrimario} mt-6`}>Encerrar treino</button>
             <button type="button" onClick={() => setConfirmarEncerrar(false)} className="mt-3 w-full rounded-full border border-neutral-700 py-3 font-bold text-neutral-300">Continuar treinando</button>
           </div>
