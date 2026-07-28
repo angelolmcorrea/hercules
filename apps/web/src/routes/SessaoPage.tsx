@@ -10,6 +10,7 @@ import { aplicarPatchSerie, aplicarPatchSerieLocal, adicionarSerieNaSessao, adic
 import { atualizarVinculo } from "../features/rotinas/rotinas.api.ts";
 import { useFilaSalvamento } from "../features/sessao/useFilaSalvamento.ts";
 import { marcarEdicao, podeAplicarAbaixo, aplicarEdicaoAbaixo, textoParaNumero, type EdicaoAtual, type ValorSerie } from "../features/sessao/serie-edicao.ts";
+import { contarSeriesPendentes } from "../features/sessao/series-pendentes.ts";
 import type { SerieEdit } from "../features/rotinas/series-edit.ts";
 import type { SeriePatch } from "../features/sessao/fila-salvamento.ts";
 import { novoId } from "../lib/id.ts";
@@ -94,6 +95,7 @@ export function SessaoPage() {
   const [resumo, setResumo] = useState<ResumoTreino | null>(null);
   const [compartilhar, setCompartilhar] = useState(false);
   const [sugerirConcluir, setSugerirConcluir] = useState(false);
+  const [confirmarEncerrar, setConfirmarEncerrar] = useState(false);
   const [addExOpen, setAddExOpen] = useState(false);
   const [buscaEx, setBuscaEx] = useState("");
   const { data: sessao, isLoading } = useQuery({ queryKey: ["sessao", id], queryFn: () => buscarSessao(id), staleTime: Infinity });
@@ -252,6 +254,7 @@ export function SessaoPage() {
   if (!sessao) return <main className={`${telaSimples} p-5`}>Sessão não encontrada.</main>;
 
   const total = sessao.exercicios.length;
+  const pendentes = contarSeriesPendentes(sessao.exercicios, feitas);
   const ex = sessao.exercicios[Math.min(idx, Math.max(0, total - 1))];
   const decorrido = Math.max(0, Math.floor((agora - new Date(sessao.iniciadaEm).getTime()) / 1000));
   const descansoAtual = ex ? (ex.rotinaExercicioId != null && descansoEx[ex.rotinaExercicioId] != null ? descansoEx[ex.rotinaExercicioId]! : ex.descansoSeg) : 0;
@@ -417,6 +420,18 @@ export function SessaoPage() {
         </div>
       )}
 
+      {confirmarEncerrar && !resumo && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/80 p-6">
+          <div className="w-full max-w-sm rounded-3xl bg-neutral-900 p-6 text-center">
+            <p className="text-4xl" aria-hidden>🏁</p>
+            <h2 className="mt-2 font-display text-2xl uppercase tracking-wide text-acento">Encerrar o treino?</h2>
+            {pendentes > 0 && <p className="mt-1 text-neutral-400">Faltam {pendentes} séries.</p>}
+            <button type="button" onClick={() => { setConfirmarEncerrar(false); fila.enfileirarConcluir(id); }} className={`${btnPrimario} mt-6`}>Encerrar treino</button>
+            <button type="button" onClick={() => setConfirmarEncerrar(false)} className="mt-3 w-full rounded-full border border-neutral-700 py-3 font-bold text-neutral-300">Continuar treinando</button>
+          </div>
+        </div>
+      )}
+
       {resumo && (
         <>
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-6">
@@ -458,7 +473,7 @@ export function SessaoPage() {
 
       <div className="fixed inset-x-4 bottom-4 z-20 mx-auto flex max-w-md gap-2">
         <button type="button" onClick={() => { void descartarSessao(id).finally(() => nav("/", { replace: true })); }} className="rounded-full border border-red-900 bg-neutral-900 px-5 py-4 font-semibold text-red-300">Descartar</button>
-        <button type="button" onClick={() => fila.enfileirarConcluir(id)} className={`${btnPrimario} flex-1`}>Concluir treino</button>
+        <button type="button" onClick={() => setConfirmarEncerrar(true)} className={`${btnPrimario} flex-1`}>Concluir treino</button>
       </div>
     </main>
   );
