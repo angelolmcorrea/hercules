@@ -2,6 +2,7 @@
 // usamos paths relativos; VITE_API_URL sobrescreve em prod se a API morar noutra origem.
 import { ApiError } from "./api-error.ts";
 export { ApiError } from "./api-error.ts";
+import { lerTokenNativo } from "./token-nativo.ts";
 
 const BASE = import.meta.env.VITE_API_URL ?? "";
 
@@ -17,6 +18,10 @@ export async function apiFetch<T>(caminho: string, opts: RequestOptions = {}): P
     headers["Content-Type"] = "application/json";
     corpo = JSON.stringify(opts.body);
   }
+  // App nativo: cookie de sessão não atravessa a origem cruzada, usa Bearer.
+  // No PWA (web) esse token nunca existe, então o header nunca é adicionado.
+  const tokenNativo = lerTokenNativo();
+  if (tokenNativo) headers["Authorization"] = `Bearer ${tokenNativo}`;
   const res = await fetch(`${BASE}${caminho}`, { method: opts.method ?? "GET", headers, body: corpo });
   if (res.status === 204) return undefined as T;
   const texto = await res.text();

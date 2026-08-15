@@ -5,6 +5,11 @@ workflows:
     instance_type: mac_mini_m2
     environment:
       node: 24
+      vars:
+        # O app nativo carrega os arquivos do bundle a partir de uma origem local
+        # do Capacitor (capacitor://localhost), não do domínio real — sem isso,
+        # o fetch relativo (services/api.ts) tenta bater numa origem que não existe.
+        VITE_API_URL: "https://hercules.correainfo.com.br"
     scripts:
       - name: Instalar pnpm via corepack
         script: corepack enable && corepack prepare pnpm@10.18.2 --activate
