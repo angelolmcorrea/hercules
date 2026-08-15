@@ -6,7 +6,7 @@
 
 **Architecture:** Capacitor vive dentro de `apps/web` (mesmo pacote, mesmo build). Uma camada de adaptação por `Capacitor.isNativePlatform()` escolhe em runtime entre a implementação web (já existente, inalterada) e a nativa (novos plugins). Codemagic builda um `.ipa` sem assinatura; o AltServer no Windows do Angelo assina e instala usando um Apple ID grátis.
 
-**Tech Stack:** Capacitor 7 (`@capacitor/core`, `@capacitor/ios`, `@capacitor/local-notifications`), `@capacitor-community/background-geolocation`, Codemagic (CI, tier grátis), AltStore/AltServer (sideload).
+**Tech Stack:** Capacitor 8.5 (`@capacitor/core`, `@capacitor/ios`, `@capacitor/local-notifications`) — instalado sem pin na Task 1, mais novo que a versão 7 assumida ao escrever este plano; usa Swift Package Manager em vez de CocoaPods, sem `.xcworkspace`, ver nota na Task 2 — `@capacitor-community/background-geolocation`, Codemagic (CI, tier grátis), AltStore/AltServer (sideload).
 
 **Spec:** [[../specs/2026-08-15-app-ios-capacitor-design.md]]
 
@@ -132,7 +132,7 @@ workflows:
       - name: Arquivar sem assinatura
         script: |
           cd apps/web/ios/App
-          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release \
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release \
             -archivePath "$CM_BUILD_DIR/App.xcarchive" -sdk iphoneos \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO archive
       - name: Empacotar .ipa não assinado
@@ -145,6 +145,8 @@ workflows:
 ```
 
 **Nota de verificação:** `instance_type`, o nome exato da chave de artefato e o comportamento de `$CM_BUILD_DIR` são conforme a documentação pública do Codemagic no momento em que este plano foi escrito — não testado nessa combinação exata. Se o build falhar na Step 2 abaixo, o log do Codemagic mostra exatamente qual chave/comando não bate com a versão atual deles; ajustar ali, não é motivo pra redesenhar o resto.
+
+**Correção pós-Task 1:** o plano originalmente previa `-workspace App.xcworkspace`, mas a Task 1 (commit `aba4889`) instalou Capacitor 8.5 (não 7 como o cabeçalho deste plano dizia), que gera o projeto iOS via Swift Package Manager por padrão — não existe `App.xcworkspace`, só `App.xcodeproj`. Já ajustado acima para `-project App.xcodeproj`.
 
 - [ ] **Step 2: Commit**
 

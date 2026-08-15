@@ -31,8 +31,16 @@ export function lerCookie(header: string | undefined, nome: string): string | nu
   }
   return null;
 }
+// App nativo (Capacitor) roda em origem cruzada (capacitor://localhost) — cookie de
+// sessão não é confiável lá (SameSite/ITP do WKWebView). Login devolve o token no
+// corpo também, e o app nativo manda em Authorization: Bearer em vez de cookie.
+export function lerBearer(header: string | undefined): string | null {
+  if (!header?.startsWith("Bearer ")) return null;
+  const token = header.slice("Bearer ".length).trim();
+  return token || null;
+}
 export async function resolverUsuario(req: FastifyRequest): Promise<UsuarioAtual | null> {
-  const token = lerCookie(req.headers.cookie, COOKIE_NOME);
+  const token = lerCookie(req.headers.cookie, COOKIE_NOME) ?? lerBearer(req.headers.authorization);
   if (!token) return null;
   const sessao = await usuariosDb.buscarSessao(token);
   if (!sessao) return null;
