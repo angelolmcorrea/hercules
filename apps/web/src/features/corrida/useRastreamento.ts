@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import type { CorridaPonto } from "@hercules/shared";
 import { distanciaTotalM, haversineM, paceSegPorKm } from "@hercules/shared";
 import { iniciarWatch, type Rastreador } from "./gps-nativo.ts";
@@ -112,7 +113,7 @@ export function useRastreamento(corridaId: string, iniciadaEm: string): EstadoRa
 
     void pedirWakeLock();
 
-    if (!navigator.geolocation) {
+    if (!Capacitor.isNativePlatform() && !navigator.geolocation) {
       setErro("Geolocalização indisponível neste dispositivo.");
       return;
     }
@@ -187,6 +188,7 @@ export function useRastreamento(corridaId: string, iniciadaEm: string): EstadoRa
 
   const finalizar = useCallback(() => {
     rastreadorRef.current?.parar();
+    rastreadorRef.current = null;
     void wakeRef.current?.release().catch(() => {});
     return { duracaoSeg: Math.max(0, Math.floor((Date.now() - tInicioMs) / 1000)), pontos: [...pontosRef.current] };
   }, [tInicioMs]);
