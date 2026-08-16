@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CorridaPonto } from "@hercules/shared";
 import { distanciaTotalM, haversineM, paceSegPorKm } from "@hercules/shared";
+import { iniciarWatch, type Rastreador } from "./gps-nativo.ts";
 
 // Dois beeps ascendentes (A5 → C6) ao cruzar cada marco de 1 km.
 function tocarBeepKm(): void {
@@ -58,7 +59,7 @@ export function useRastreamento(corridaId: string, iniciadaEm: string): EstadoRa
   const kmSonadoRef = useRef(0);
   const voltouDeBackground = useRef(false);
   const wakeRef = useRef<WakeLockLike | null>(null);
-  const watchId = useRef<number | null>(null);
+  const rastreadorRef = useRef<Rastreador | null>(null);
 
   const [pontos, setPontos] = useState<CorridaPonto[]>([]);
   const [distanciaM, setDistanciaM] = useState(0);
@@ -165,11 +166,7 @@ export function useRastreamento(corridaId: string, iniciadaEm: string): EstadoRa
       if (e.code === e.PERMISSION_DENIED) setErro("Permissão de localização negada.");
     }
 
-    watchId.current = navigator.geolocation.watchPosition(onPos, onErr, {
-      enableHighAccuracy: true,
-      maximumAge: 0,
-      timeout: 15000,
-    });
+    rastreadorRef.current = iniciarWatch(onPos, onErr);
 
     function onVisibilidade(): void {
       if (document.hidden) {
@@ -182,14 +179,14 @@ export function useRastreamento(corridaId: string, iniciadaEm: string): EstadoRa
 
     return () => {
       document.removeEventListener("visibilitychange", onVisibilidade);
-      if (watchId.current != null) navigator.geolocation.clearWatch(watchId.current);
+      rastreadorRef.current?.parar();
       void wakeRef.current?.release().catch(() => {});
       wakeRef.current = null;
     };
   }, [corridaId, iniciadaEm, tInicioMs, pedirWakeLock, persistir]);
 
   const finalizar = useCallback(() => {
-    if (watchId.current != null) navigator.geolocation.clearWatch(watchId.current);
+    rastreadorRef.current?.parar();
     void wakeRef.current?.release().catch(() => {});
     return { duracaoSeg: Math.max(0, Math.floor((Date.now() - tInicioMs) / 1000)), pontos: [...pontosRef.current] };
   }, [tInicioMs]);
