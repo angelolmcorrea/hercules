@@ -1,4 +1,4 @@
-# App iOS via Capacitor (GPS em background + aviso de descanso local) Implementation Plan
+﻿# App iOS via Capacitor (GPS em background + aviso de descanso local) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -174,13 +174,13 @@ Sem código nesta task — é o teste real que valida (ou invalida) a premissa d
 
 ## Fase 1 — GPS em background na Corrida
 
-### Task 4: função pura de conversão de fix nativo → `GeolocationPosition`
+### Task 4: função pura de conversão de fix nativo → `GeolocationPosition` — ✅ concluída (commit `9ba02ea`)
 
 **Files:**
 - Create: `apps/web/src/features/corrida/gps-posicao.ts`
 - Test: `apps/web/src/features/corrida/gps-posicao.test.ts`
 
-- [ ] **Step 1: Escrever o teste**
+- [x] **Step 1: Escrever o teste**
 
 ```typescript
 import { test } from "node:test";
@@ -202,12 +202,12 @@ test("comoGeolocationPosition: accuracy/altitude ausentes viram 0/null", () => {
 });
 ```
 
-- [ ] **Step 2: Rodar e confirmar que falha**
+- [x] **Step 2: Rodar e confirmar que falha**
 
 Run: `npx tsx --test apps/web/src/features/corrida/gps-posicao.test.ts`
 Expected: FAIL — `gps-posicao.ts` não existe ainda.
 
-- [ ] **Step 3: Implementar**
+- [x] **Step 3: Implementar**
 
 ```typescript
 // Adapta um fix de GPS nativo (background-geolocation) pro mesmo formato que
@@ -233,12 +233,12 @@ export function comoGeolocationPosition(
 }
 ```
 
-- [ ] **Step 4: Rodar e confirmar que passa**
+- [x] **Step 4: Rodar e confirmar que passa**
 
 Run: `npx tsx --test apps/web/src/features/corrida/gps-posicao.test.ts`
 Expected: PASS, 2 testes.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/web/src/features/corrida/gps-posicao.ts apps/web/src/features/corrida/gps-posicao.test.ts
@@ -247,20 +247,20 @@ git commit -m "feat: conversao de fix nativo de GPS para GeolocationPosition"
 
 ---
 
-### Task 5: plugin de background geolocation + permissões no `Info.plist`
+### Task 5: plugin de background geolocation + permissões no `Info.plist` — concluída (commits `ee5236b`, fix `764df2d`)
 
 **Files:**
 - Modify: `apps/web/package.json`
 - Create: `apps/web/src/features/corrida/gps-nativo.ts`
 - Modify: `apps/web/ios/App/App/Info.plist`
 
-- [ ] **Step 1: Instalar o plugin**
+- [x] **Step 1: Instalar o plugin**
 
 Run: `corepack pnpm --filter @hercules/web add @capacitor-community/background-geolocation`
 
 **Nota de verificação:** a API abaixo (`addWatcher`/`removeWatcher`, formato do callback `(location, error) => ...`, campos `backgroundMessage`/`distanceFilter`) é conforme a documentação pública do plugin. Conferir o `README.md` dentro de `node_modules/@capacitor-community/background-geolocation` contra o que está aqui antes de seguir — se algum nome de método/campo mudou de versão, ajustar só isso, a estrutura do resto do arquivo continua válida.
 
-- [ ] **Step 2: Criar `gps-nativo.ts`**
+- [x] **Step 2: Criar `gps-nativo.ts`**
 
 ```typescript
 import { Capacitor } from "@capacitor/core";
@@ -308,7 +308,7 @@ export function iniciarWatch(onPos: CallbackPosicao, onErr: CallbackErro): Rastr
 }
 ```
 
-- [ ] **Step 3: Adicionar as permissões de localização no `Info.plist`**
+- [x] **Step 3: Adicionar as permissões de localização no `Info.plist`**
 
 Abrir `apps/web/ios/App/App/Info.plist` (existe desde a Task 1) e adicionar estas chaves dentro do `<dict>` principal, antes do `</dict>` de fechamento:
 
@@ -323,7 +323,7 @@ Abrir `apps/web/ios/App/App/Info.plist` (existe desde a Task 1) e adicionar esta
 </array>
 ```
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add apps/web/package.json apps/web/src/features/corrida/gps-nativo.ts apps/web/ios/App/App/Info.plist
@@ -332,12 +332,12 @@ git commit -m "feat: plugin de background geolocation e permissoes de localizaca
 
 ---
 
-### Task 6: ligar `useRastreamento.ts` no `iniciarWatch`
+### Task 6: ligar `useRastreamento.ts` no `iniciarWatch` — concluída (commits `73c4337`, fix `17b45eb`)
 
 **Files:**
 - Modify: `apps/web/src/features/corrida/useRastreamento.ts:1-3` (imports), `:61` (ref), `:168-172` (watch), `:185` (cleanup), `:192` (finalizar)
 
-- [ ] **Step 1: Import**
+- [x] **Step 1: Import**
 
 No topo do arquivo (`apps/web/src/features/corrida/useRastreamento.ts`, junto dos outros imports):
 
@@ -345,7 +345,7 @@ No topo do arquivo (`apps/web/src/features/corrida/useRastreamento.ts`, junto do
 import { iniciarWatch, type Rastreador } from "./gps-nativo.ts";
 ```
 
-- [ ] **Step 2: Trocar a ref**
+- [x] **Step 2: Trocar a ref**
 
 Linha 61, de:
 
@@ -359,7 +359,7 @@ para:
 const rastreadorRef = useRef<Rastreador | null>(null);
 ```
 
-- [ ] **Step 3: Trocar a criação do watch**
+- [x] **Step 3: Trocar a criação do watch**
 
 Linhas 168-172, de:
 
@@ -377,7 +377,7 @@ para:
     rastreadorRef.current = iniciarWatch(onPos, onErr);
 ```
 
-- [ ] **Step 4: Trocar a limpeza no cleanup do efeito**
+- [x] **Step 4: Trocar a limpeza no cleanup do efeito**
 
 Linha 185, de:
 
@@ -391,7 +391,7 @@ para:
       rastreadorRef.current?.parar();
 ```
 
-- [ ] **Step 5: Trocar a limpeza em `finalizar()`**
+- [x] **Step 5: Trocar a limpeza em `finalizar()`**
 
 Linha 192, de:
 
@@ -405,12 +405,12 @@ para:
     rastreadorRef.current?.parar();
 ```
 
-- [ ] **Step 6: Typecheck**
+- [x] **Step 6: Typecheck**
 
 Run: `corepack pnpm --filter @hercules/web typecheck`
 Expected: sem erro.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add apps/web/src/features/corrida/useRastreamento.ts
