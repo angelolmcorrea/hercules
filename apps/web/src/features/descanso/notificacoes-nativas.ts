@@ -1,5 +1,6 @@
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { idParaNumero } from "./id-numerico.ts";
+import { useNotificacao } from "./useNotificacao.ts";
 
 let permissaoPedida = false;
 
@@ -8,7 +9,20 @@ let permissaoPedida = false;
 export async function pedirPermissaoNotificacao(): Promise<void> {
   if (permissaoPedida) return;
   permissaoPedida = true;
-  await LocalNotifications.requestPermissions();
+  try {
+    const status = await LocalNotifications.requestPermissions();
+    // "granted" é o único estado em que a notificação de fato chega; qualquer
+    // outro (em especial "denied", que é o caso real no iOS após um dialogo
+    // respondido) precisa acender o banner, senao o agendamento segue
+    // "funcionando" silenciosamente sem nunca disparar.
+    useNotificacao.getState().marcarNegada(status.display !== "granted");
+  } catch (e) {
+    // Se a chamada em si falhar, não dá pra saber o estado real da permissão —
+    // desfaz o latch pra um boot seguinte poder tentar de novo, em vez de ficar
+    // marcado como "já pedida" pra sempre.
+    permissaoPedida = false;
+    throw e;
+  }
 }
 
 export async function agendarDescansoNativo(id: string, atrasoSeg: number, titulo: string, corpo: string): Promise<void> {
