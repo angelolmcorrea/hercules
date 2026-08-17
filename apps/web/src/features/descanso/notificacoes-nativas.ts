@@ -4,7 +4,7 @@ import { idParaNumero } from "./id-numerico.ts";
 import { useNotificacao } from "./useNotificacao.ts";
 
 let permissaoPedida = false;
-let listenerVisibilidadeRegistrado = false;
+let listenerRetornoRegistrado = false;
 
 // O iOS não mata o processo (nem a heap JS) quando o app só vai pro segundo
 // plano — abrir os Ajustes do sistema e voltar é exatamente esse caso. Sem
@@ -15,7 +15,6 @@ let listenerVisibilidadeRegistrado = false;
 // dialogo do sistema, por isso pode ser chamado toda vez que o app volta ao
 // primeiro plano.
 async function reavaliarPermissaoAoVoltar(): Promise<void> {
-  if (document.visibilityState !== "visible") return;
   try {
     const status = await LocalNotifications.checkPermissions();
     useNotificacao.getState().marcarNegada(status.display !== "granted");
@@ -29,10 +28,34 @@ async function reavaliarPermissaoAoVoltar(): Promise<void> {
 // é Web Push, via descanso.api.ts). Guardado por flag de módulo pra registrar
 // uma única vez mesmo se pedirPermissaoNotificacao for chamada mais de uma
 // vez — não empilha listener por chamada.
-function registrarListenerVisibilidade(): void {
-  if (listenerVisibilidadeRegistrado || !Capacitor.isNativePlatform()) return;
-  listenerVisibilidadeRegistrado = true;
+//
+// Dois eventos, não um: dentro da WKWebView embutida pelo Capacitor, a Page
+// Visibility API padrão ("visibilitychange") não tem garantia de disparar
+// quando é o *app hospedeiro* que vai pro segundo/primeiro plano (botão home,
+// app switcher, abrir os Ajustes) — só quando é a página/aba em si que muda
+// de visibilidade, o que não é bem o caso aqui. Por isso a bridge nativa do
+// Capacitor dispara o próprio evento DOM "resume" nessa transição (visto
+// direto no source: CapacitorBridge.swift observa
+// UIScene.willEnterForegroundNotification e chama
+// triggerDocumentJSEvent("resume")) — é o sinal confiável. "visibilitychange"
+// fica como reforço: não custa nada, cobre o caso em que a WebView reportar
+// visibilidade normalmente, e mantém o comportamento são se esse contrato do
+// Capacitor mudar.
+function registrarListenersRetornoAoPrimeiroPlano(): void {
+  if (listenerRetornoRegistrado || !Capacitor.isNativePlatform()) return;
+  listenerRetornoRegistrado = true;
+  document.addEventListener("resume", () => {
+    // "resume" só dispara ao voltar pro primeiro plano (nunca ao sair) — sem
+    // guarda de visibilityState aqui: nesse ponto do ciclo de vida da
+    // WKWebView, document.visibilityState pode ainda não ter virado "visible"
+    // (a ordem entre "resume" e "visibilitychange" não é garantida), e uma
+    // guarda checando "visible" reintroduziria o bug original nesse caminho.
+    void reavaliarPermissaoAoVoltar();
+  });
   document.addEventListener("visibilitychange", () => {
+    // Aqui sim a guarda faz sentido: "visibilitychange" dispara nas duas
+    // direções (indo e voltando), e só a volta ("visible") interessa.
+    if (document.visibilityState !== "visible") return;
     void reavaliarPermissaoAoVoltar();
   });
 }
@@ -40,7 +63,7 @@ function registrarListenerVisibilidade(): void {
 // Chamar uma vez, cedo (no boot do app nativo). O proprio iOS mostra o dialogo
 // do sistema; nao precisa de gesto do usuario como o Web Push exige.
 export async function pedirPermissaoNotificacao(): Promise<void> {
-  registrarListenerVisibilidade();
+  registrarListenersRetornoAoPrimeiroPlano();
   if (permissaoPedida) return;
   permissaoPedida = true;
   try {
