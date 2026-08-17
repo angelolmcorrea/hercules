@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { urlMidia } from "../services/api.ts";
 
 export function DemoImagens({ imagens, alt }: { imagens: string[]; alt: string }) {
   const [frame, setFrame] = useState(0);
@@ -12,7 +13,7 @@ export function DemoImagens({ imagens, alt }: { imagens: string[]; alt: string }
   }
   return (
     <div className="relative">
-      <img src={imagens[frame]} alt={alt} className="aspect-video w-full bg-white object-contain" />
+      <img src={urlMidia(imagens[frame]!)} alt={alt} className="aspect-video w-full bg-white object-contain" />
       <span className="absolute bottom-3 right-3 rounded-full bg-black/50 px-3 py-1 text-xs text-white">
         demonstração
       </span>

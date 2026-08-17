@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import type { RotinaDetalhe, RotinaExercicio } from "@hercules/shared";
 import { buscarRotina, adicionarExercicio, atualizarVinculo, removerVinculo, atualizarRotina, excluirRotina, reordenarRotina } from "../features/rotinas/rotinas.api.ts";
 import { listarExercicios } from "../features/exercicios/exercicios.api.ts";
+import { urlMidia } from "../services/api.ts";
 import { iniciarSessao, buscarCargasRecentes } from "../features/sessao/sessao.api.ts";
 import { iniciarSessaoOffline } from "../features/sessao/sessao-local.ts";
 import { novoId } from "../lib/id.ts";
@@ -57,7 +58,7 @@ function LinhaExercicio({ ve, aoMudar, onMover, podeSubir, podeDescer }: { ve: R
     <li className="border-b border-neutral-800 last:border-0">
       <div className="flex items-center gap-3 py-3">
         <button type="button" onClick={() => setAberto((e) => !e)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
-          {ve.exercicio.thumbUrl ? <img src={ve.exercicio.thumbUrl} alt="" className="h-14 w-14 shrink-0 rounded-xl bg-white object-contain" /> : <div className="h-14 w-14 shrink-0 rounded-xl bg-neutral-800" />}
+          {ve.exercicio.thumbUrl ? <img src={urlMidia(ve.exercicio.thumbUrl)} alt="" className="h-14 w-14 shrink-0 rounded-xl bg-white object-contain" /> : <div className="h-14 w-14 shrink-0 rounded-xl bg-neutral-800" />}
           <div className="min-w-0 flex-1">
             <p className="font-semibold">{ve.exercicio.nome}</p>
             <p className="text-sm text-neutral-500">{ve.series.length ? resumo : "toque pra configurar"}</p>
@@ -224,7 +225,7 @@ export function RotinaEditorPage() {
                   {candidatos?.slice(0, 30).map((ex) => (
                     <li key={ex.id}>
                       <button type="button" onClick={() => adicionar.mutate(ex.id)} className="flex w-full items-center gap-2 rounded-xl p-1 text-left text-sm hover:bg-neutral-800">
-                        {ex.thumbUrl && <img src={ex.thumbUrl} alt="" className="h-8 w-8 rounded-lg bg-white object-contain" />}{ex.nome}
+                        {ex.thumbUrl && <img src={urlMidia(ex.thumbUrl)} alt="" className="h-8 w-8 rounded-lg bg-white object-contain" />}{ex.nome}
                       </button>
                     </li>
                   ))}

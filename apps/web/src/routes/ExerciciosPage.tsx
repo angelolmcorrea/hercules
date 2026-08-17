@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { listarExercicios } from "../features/exercicios/exercicios.api.ts";
+import { urlMidia } from "../services/api.ts";
 import { BottomNav } from "../components/BottomNav.tsx";
 import { tela, cardClicavel, input, tituloPagina } from "../lib/ui.ts";
 
@@ -38,7 +39,7 @@ export function ExerciciosPage() {
               className={`${cardClicavel} flex items-center gap-4 p-4`}
             >
               {ex.thumbUrl ? (
-                <img src={ex.thumbUrl} alt="" className="h-24 w-24 shrink-0 rounded-xl bg-white object-contain" />
+                <img src={urlMidia(ex.thumbUrl)} alt="" className="h-24 w-24 shrink-0 rounded-xl bg-white object-contain" />
               ) : (
                 <div className="h-24 w-24 shrink-0 rounded-xl bg-neutral-800" />
               )}
