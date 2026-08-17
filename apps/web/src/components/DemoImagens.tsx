@@ -13,7 +13,10 @@ export function DemoImagens({ imagens, alt }: { imagens: string[]; alt: string }
   }
   return (
     <div className="relative">
-      <img src={urlMidia(imagens[frame]!)} alt={alt} className="aspect-video w-full bg-white object-contain" />
+      {/* Modulo tambem aqui: o componente nao tem key nas chamadas, entao trocar de
+          exercicio reaproveita a instancia e o frame sobrevive apontando pra um indice
+          que pode nao existir no array novo ate o proximo tick do intervalo. */}
+      <img src={urlMidia(imagens[frame % imagens.length]!)} alt={alt} className="aspect-video w-full bg-white object-contain" />
       <span className="absolute bottom-3 right-3 rounded-full bg-black/50 px-3 py-1 text-xs text-white">
         demonstração
       </span>
