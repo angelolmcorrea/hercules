@@ -23,7 +23,11 @@ export function buildApp(): FastifyInstance {
       : { transport: { target: "pino-pretty", options: { translateTime: "HH:MM:ss", ignore: "pid,hostname" } } },
   });
 
-  app.register(cors, { origin: config.corsOrigin, credentials: true });
+  // methods explícito: o default do @fastify/cors é "GET,HEAD,POST" — PUT/PATCH/DELETE
+  // ficam de fora do preflight. Isso é invisível na PWA (mesma origem, sem preflight),
+  // mas o app nativo (capacitor://localhost -> domínio da API) é sempre cross-origin e
+  // o navegador bloqueia esses métodos antes de saírem do device.
+  app.register(cors, { origin: config.corsOrigin, credentials: true, methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"] });
 
   // Auth por sessão (multiusuário): libera SPA/assets/mídia, login e check.
   app.addHook("onRequest", async (req, reply) => {
