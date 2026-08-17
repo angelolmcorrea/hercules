@@ -15,7 +15,7 @@ import type { SerieEdit } from "../features/rotinas/series-edit.ts";
 import type { SeriePatch } from "../features/sessao/fila-salvamento.ts";
 import { novoId } from "../lib/id.ts";
 import { destravarAudio } from "../lib/audio.ts";
-import { agendarDescanso, cancelarDescanso } from "../features/descanso/descanso.api.ts";
+import { agendarDescanso, cancelarDescanso } from "../features/descanso/descanso-dispatch.ts";
 import { TimerDescanso } from "../components/TimerDescanso.tsx";
 import { DemoImagens } from "../components/DemoImagens.tsx";
 import { telaSimples, btnPrimario, input as inputCls } from "../lib/ui.ts";
