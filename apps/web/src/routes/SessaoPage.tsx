@@ -473,7 +473,7 @@ export function SessaoPage() {
       )}
 
       <div className="fixed inset-x-4 bottom-4 z-20 mx-auto flex max-w-md gap-2">
-        <button type="button" onClick={() => { void descartarSessao(id).finally(() => nav("/", { replace: true })); }} className="rounded-full border border-red-900 bg-neutral-900 px-5 py-4 font-semibold text-red-300">Descartar</button>
+        <button type="button" onClick={() => { setErro(null); void descartarSessao(id).then(() => nav("/", { replace: true })).catch((e) => setErro((e as Error).message)); }} className="rounded-full border border-red-900 bg-neutral-900 px-5 py-4 font-semibold text-red-300">Descartar</button>
         <button type="button" onClick={() => setConfirmarEncerrar(true)} className={`${btnPrimario} flex-1`}>Concluir treino</button>
       </div>
     </main>
