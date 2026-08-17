@@ -18,6 +18,11 @@ export async function agendarDescansoNativo(id: string, atrasoSeg: number, titul
       title: titulo,
       body: corpo,
       schedule: { at: new Date(Date.now() + atrasoSeg * 1000) },
+      // No iOS, sem "sound" a notificacao chega muda (nao ha som padrao implicito
+      // como no Android). O plugin nao expoe o som padrao real da Apple; qualquer
+      // nome que nao seja um arquivo empacotado (caso de "default") cai no fallback
+      // do iOS pro som padrao do sistema.
+      sound: "default",
     }],
   });
 }
