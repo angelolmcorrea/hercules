@@ -33,7 +33,7 @@ export function CorridaDetalhePage() {
     : "";
 
   return (
-    <main className={`${telaSimples} pb-32`}>
+    <main className={`${telaSimples} pb-[calc(8rem_+_env(safe-area-inset-bottom))]`}>
       <div className="px-5 pt-10">
         <button type="button" onClick={() => nav(-1)} className="text-sm text-neutral-400" aria-label="Voltar">‹ Voltar</button>
       </div>
@@ -54,7 +54,7 @@ export function CorridaDetalhePage() {
           : <div className="flex h-full items-center justify-center bg-neutral-900 text-sm text-neutral-500">Sem trajeto registrado.</div>}
       </div>
 
-      <div className="fixed inset-x-4 bottom-4 z-20 mx-auto flex max-w-md flex-col gap-2">
+      <div className="fixed inset-x-4 bottom-[calc(1rem_+_env(safe-area-inset-bottom))] z-20 mx-auto flex max-w-md flex-col gap-2">
         <button type="button" onClick={() => setCompartilhar(true)} className="w-full rounded-full bg-acento py-4 font-bold text-black">Compartilhar</button>
         <button type="button" onClick={() => { if (window.confirm("Remover esta corrida do histórico?")) remover.mutate(); }} disabled={remover.isPending} className="w-full rounded-full border border-red-900 bg-neutral-900 py-4 font-semibold text-red-300 disabled:opacity-50">Remover corrida</button>
       </div>

@@ -10,7 +10,7 @@ const ITENS = [
 
 export function BottomNav() {
   return (
-    <nav className="fixed inset-x-3 bottom-4 z-20 mx-auto flex max-w-md items-center justify-around rounded-full bg-neutral-900/95 px-1 py-2 shadow-lg shadow-black/50 backdrop-blur">
+    <nav className="fixed inset-x-3 bottom-[calc(1rem_+_env(safe-area-inset-bottom))] z-20 mx-auto flex max-w-md items-center justify-around rounded-full bg-neutral-900/95 px-1 py-2 shadow-lg shadow-black/50 backdrop-blur">
       {ITENS.map(({ para, rotulo, fim, icone: Icone }) => (
         <NavLink
           key={para}

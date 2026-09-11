@@ -63,7 +63,7 @@ export function SessaoDetalhePage() {
   const data = new Date(sessao.iniciadaEm).toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long", year: "numeric" });
 
   return (
-    <main className={`${telaSimples} pb-32`}>
+    <main className={`${telaSimples} pb-[calc(8rem_+_env(safe-area-inset-bottom))]`}>
       <div className="px-5 pt-10">
         <button type="button" onClick={() => nav("/historico")} className="text-sm text-neutral-400" aria-label="Voltar">‹ Voltar</button>
       </div>
@@ -121,7 +121,7 @@ export function SessaoDetalhePage() {
         </>
       )}
 
-      <div className="fixed inset-x-4 bottom-4 z-20 mx-auto flex max-w-md flex-col gap-2">
+      <div className="fixed inset-x-4 bottom-[calc(1rem_+_env(safe-area-inset-bottom))] z-20 mx-auto flex max-w-md flex-col gap-2">
         <button type="button" onClick={() => setCompartilhar(true)} className="w-full rounded-full bg-acento py-4 font-bold text-black">Compartilhar</button>
         <button type="button" onClick={() => { if (window.confirm("Remover este treino do histórico?")) remover.mutate(); }} disabled={remover.isPending} className="w-full rounded-full border border-red-900 bg-neutral-900 py-4 font-semibold text-red-300 disabled:opacity-50">Remover treino</button>
       </div>

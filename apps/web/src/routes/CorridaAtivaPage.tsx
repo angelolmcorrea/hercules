@@ -55,7 +55,7 @@ function CorridaAtiva({ id, iniciadaEm, onSair }: { id: string; iniciadaEm: stri
   }
 
   return (
-    <main className={`${telaSimples} flex h-dvh flex-col`}>
+    <main className={`${telaSimples} flex h-tela flex-col`}>
       <div className="grid grid-cols-3 gap-2 px-5 pt-8 pb-3">
         <Stat valor={fmtKm(distanciaM)} rotulo="km" />
         <Stat valor={fmtTempo(duracaoSeg)} rotulo="tempo" />

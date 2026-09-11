@@ -50,7 +50,7 @@ export function TimerDescanso({
   const ss = (restante % 60).toString().padStart(2, "0");
 
   return (
-    <div className="fixed inset-x-4 bottom-24 z-30 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-acento px-4 py-3 text-black shadow-lg shadow-black/50">
+    <div className="fixed inset-x-4 bottom-[calc(6rem_+_env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-acento px-4 py-3 text-black shadow-lg shadow-black/50">
       <button type="button" onClick={() => onAjustar(-15)} className="rounded-full bg-black/15 px-3 py-1.5 text-sm font-bold">−15s</button>
       <div className="text-center">
         <p className="text-xs text-black/70">Descanso</p>

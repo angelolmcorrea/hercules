@@ -159,7 +159,7 @@ export function RotinaEditorPage() {
   });
 
   return (
-    <main className={`${telaSimples} pb-28`}>
+    <main className={`${telaSimples} pb-[calc(7rem_+_env(safe-area-inset-bottom))]`}>
       <div className="px-5 pt-6"><Link to="/" className="text-sm text-acento">&larr; Fichas</Link></div>
       {isLoading && <p className="px-5 pt-4 text-neutral-400">Carregando...</p>}
       {rotina && (

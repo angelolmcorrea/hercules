@@ -95,7 +95,7 @@ export function HistoricoPage() {
       {diaAberto && (
         <>
           <button type="button" aria-label="Fechar" onClick={fechar} className="fixed inset-0 z-30 bg-black/60" />
-          <div className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-md rounded-t-3xl bg-neutral-900 p-5 pb-8">
+          <div className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-md rounded-t-3xl bg-neutral-900 p-5 pb-[calc(2rem_+_env(safe-area-inset-bottom))]">
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-neutral-700" />
             <p className="font-display text-xl uppercase tracking-wide">{formatarDia(diaAberto)}</p>
 
