@@ -7,3 +7,25 @@
   --color-acento: #c2f53b;
   --color-acento-escuro: #a9dd1f;
 }
+
+/* Área segura do iOS. O index.html declara viewport-fit=cover e a WKWebView do
+   Capacitor ocupa a tela inteira, inclusive a faixa da status bar / Dynamic
+   Island — faixa em que o toque não chega ao conteúdo da página. Sem este recuo
+   os controles do topo (sair, avançar/voltar exercício) ficam sob a status bar
+   e simplesmente não respondem. O recuo vive no body para não colidir com os
+   utilitários de padding de cada página; em tela sem recorte env() vale 0, então
+   a web não muda. Elementos `fixed` se posicionam pelo viewport e ignoram este
+   padding — cada um carrega o próprio recuo. */
+body {
+  padding-top: env(safe-area-inset-top);
+  background-color: var(--color-neutral-950);
+}
+
+/* Altura de tela já descontada do recuo do topo; substitui dvh nas páginas,
+   senão o body rola o tamanho do recuo. */
+@utility min-h-tela {
+  min-height: calc(100dvh - env(safe-area-inset-top));
+}
+@utility h-tela {
+  height: calc(100dvh - env(safe-area-inset-top));
+}

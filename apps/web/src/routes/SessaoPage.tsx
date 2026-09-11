@@ -314,7 +314,7 @@ export function SessaoPage() {
   const online = typeof navigator === "undefined" || navigator.onLine !== false;
 
   return (
-    <main className={`${telaSimples} ${descanso ? "pb-56" : "pb-40"}`}>
+    <main className={`${telaSimples} ${descanso ? "pb-[calc(14rem_+_env(safe-area-inset-bottom))]" : "pb-[calc(10rem_+_env(safe-area-inset-bottom))]"}`}>
       <div className="flex items-center justify-between px-5 pt-6">
         <button type="button" onClick={() => nav("/")} className="text-xl text-neutral-400" aria-label="Sair">✕</button>
         <span className="font-display text-2xl tabular-nums" aria-label="tempo de treino">{hms(decorrido)}</span>

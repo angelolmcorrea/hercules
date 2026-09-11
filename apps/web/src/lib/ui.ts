@@ -1,6 +1,6 @@
 // Primitivos de estilo do Hércules. Acento verde-limão (#c2f53b).
-export const tela = "min-h-dvh bg-neutral-950 pb-28 text-neutral-100";
-export const telaSimples = "min-h-dvh bg-neutral-950 text-neutral-100";
+export const tela = "min-h-tela bg-neutral-950 pb-[calc(7rem_+_env(safe-area-inset-bottom))] text-neutral-100";
+export const telaSimples = "min-h-tela bg-neutral-950 text-neutral-100";
 export const card = "rounded-2xl bg-neutral-900";
 export const cardClicavel = "rounded-2xl bg-neutral-900 hover:bg-neutral-800 active:bg-neutral-800";
 export const btnPrimario =
