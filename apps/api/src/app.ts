@@ -30,10 +30,13 @@ export function buildApp(): FastifyInstance {
   app.register(cors, { origin: config.corsOrigin, credentials: true, methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"] });
 
   // Auth por sessão (multiusuário): libera SPA/assets/mídia, login e check.
+  // A decisão usa a rota casada pelo router (já decodificada), nunca req.url cru:
+  // "/%61pi/..." chega na rota /api/... e não pode escapar do gate.
+  // Rota não casada (undefined) segue para o 404.
   app.addHook("onRequest", async (req, reply) => {
     if (req.method === "OPTIONS") return;
-    const url = req.url.split("?")[0]!;
-    const aberto = !url.startsWith("/api/") || url === "/api/v1/login" || url === "/api/v1/auth/check";
+    const rota = req.routeOptions.url;
+    const aberto = !rota?.startsWith("/api/") || rota === "/api/v1/login" || rota === "/api/v1/auth/check";
     const usuario = await resolverUsuario(req);
     if (usuario) req.usuario = usuario;
     if (aberto) return;
