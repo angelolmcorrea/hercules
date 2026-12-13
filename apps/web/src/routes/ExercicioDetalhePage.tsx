@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { buscarExercicio } from "../features/exercicios/exercicios.api.ts";
-import { DemoImagens } from "../components/DemoImagens.tsx";
+import { DemoMidia } from "../components/DemoMidia.tsx";
 import { telaSimples } from "../lib/ui.ts";
 
 export function ExercicioDetalhePage() {
@@ -20,7 +20,7 @@ export function ExercicioDetalhePage() {
       {isError && <p className="px-5 pt-4 text-red-300">Exercício não encontrado.</p>}
       {ex && (
         <>
-          <DemoImagens imagens={ex.demoImagens} alt={`Demonstração: ${ex.nome}`} />
+          <DemoMidia videoUrl={ex.demoVideoUrl} imagens={ex.demoImagens} alt={`Demonstração: ${ex.nome}`} />
           <h1 className="px-5 pt-4 text-2xl font-bold">{ex.nome}</h1>
           <p className="whitespace-pre-line text-sm text-neutral-300 px-5 pt-2 pb-4">{ex.descricao}</p>
           <div className="px-5 pb-10">

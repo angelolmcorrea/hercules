@@ -16,7 +16,7 @@ const rotina = {
     {
       id: "re1", rotinaId: "r1", exercicioId: "ex1", posicao: 0,
       seriesAlvo: 2, repsAlvo: "8", descansoSeg: 120, pesoAlvo: 40,
-      exercicio: { id: "ex1", nome: "Supino", grupoMuscular: null, descricao: "", demoImagens: [], thumbUrl: null, descansoPadraoSeg: 60, origem: "catalogo", criadoEm: "" },
+      exercicio: { id: "ex1", nome: "Supino", grupoMuscular: null, descricao: "", demoImagens: [], demoVideoUrl: null, thumbUrl: null, descansoPadraoSeg: 60, origem: "catalogo", criadoEm: "" },
     },
   ],
 } satisfies RotinaDetalhe;

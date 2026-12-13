@@ -6,9 +6,9 @@ import type { SessaoExecucao } from "@hercules/shared";
 const base: SessaoExecucao = {
   id: "s1", rotinaId: "r1", rotinaNome: "T", status: "em_andamento", iniciadaEm: "2026-06-18T10:00:00Z",
   exercicios: [
-    { rotinaExercicioId: "a", exercicioId: "ea", descansoSeg: 90, exercicio: { id: "ea", nome: "A", grupoMuscular: null, descricao: "", demoImagens: [], thumbUrl: null, descansoPadraoSeg: 90, origem: "catalogo", criadoEm: "" }, series: [], ultimaVez: [] },
-    { rotinaExercicioId: "b", exercicioId: "eb", descansoSeg: 90, exercicio: { id: "eb", nome: "B", grupoMuscular: null, descricao: "", demoImagens: [], thumbUrl: null, descansoPadraoSeg: 90, origem: "catalogo", criadoEm: "" }, series: [], ultimaVez: [] },
-    { rotinaExercicioId: "c", exercicioId: "ec", descansoSeg: 90, exercicio: { id: "ec", nome: "C", grupoMuscular: null, descricao: "", demoImagens: [], thumbUrl: null, descansoPadraoSeg: 90, origem: "catalogo", criadoEm: "" }, series: [], ultimaVez: [] },
+    { rotinaExercicioId: "a", exercicioId: "ea", descansoSeg: 90, exercicio: { id: "ea", nome: "A", grupoMuscular: null, descricao: "", demoImagens: [], demoVideoUrl: null, thumbUrl: null, descansoPadraoSeg: 90, origem: "catalogo", criadoEm: "" }, series: [], ultimaVez: [] },
+    { rotinaExercicioId: "b", exercicioId: "eb", descansoSeg: 90, exercicio: { id: "eb", nome: "B", grupoMuscular: null, descricao: "", demoImagens: [], demoVideoUrl: null, thumbUrl: null, descansoPadraoSeg: 90, origem: "catalogo", criadoEm: "" }, series: [], ultimaVez: [] },
+    { rotinaExercicioId: "c", exercicioId: "ec", descansoSeg: 90, exercicio: { id: "ec", nome: "C", grupoMuscular: null, descricao: "", demoImagens: [], demoVideoUrl: null, thumbUrl: null, descansoPadraoSeg: 90, origem: "catalogo", criadoEm: "" }, series: [], ultimaVez: [] },
   ],
 };
 

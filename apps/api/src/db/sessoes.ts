@@ -126,6 +126,7 @@ function exercicioSintetico(id: string, nome: string): Exercicio {
     grupoMuscular: null,
     descricao: "",
     demoImagens: [],
+    demoVideoUrl: null,
     thumbUrl: null,
     descansoPadraoSeg: DESCANSO_PADRAO_SEG,
     origem: "catalogo",

@@ -8,7 +8,7 @@ const S = (p: Partial<SerieRegistrada>): SerieRegistrada => ({
 });
 const EX = (nome: string, series: SerieRegistrada[]): ExercicioSessao => ({
   rotinaExercicioId: "re", exercicioId: "e", descansoSeg: 90,
-  exercicio: { id: "e", nome, grupoMuscular: null, descricao: "", demoImagens: [], thumbUrl: null, descansoPadraoSeg: 90, origem: "catalogo", criadoEm: "" },
+  exercicio: { id: "e", nome, grupoMuscular: null, descricao: "", demoImagens: [], demoVideoUrl: null, thumbUrl: null, descansoPadraoSeg: 90, origem: "catalogo", criadoEm: "" },
   series, ultimaVez: [],
 });
 

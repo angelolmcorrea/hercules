@@ -17,7 +17,7 @@ import { novoId } from "../lib/id.ts";
 import { destravarAudio } from "../lib/audio.ts";
 import { agendarDescanso, cancelarDescanso } from "../features/descanso/descanso.api.ts";
 import { TimerDescanso } from "../components/TimerDescanso.tsx";
-import { DemoImagens } from "../components/DemoImagens.tsx";
+import { DemoMidia } from "../components/DemoMidia.tsx";
 import { telaSimples, btnPrimario, input as inputCls } from "../lib/ui.ts";
 
 const cel = "w-full rounded-lg border border-neutral-700 bg-neutral-800 px-1 py-2 text-center text-neutral-100 outline-none placeholder-neutral-600 focus:border-acento";
@@ -328,7 +328,7 @@ export function SessaoPage() {
 
       {ex && (
         <>
-          <div className="mt-2"><DemoImagens imagens={ex.exercicio.demoImagens} alt={ex.exercicio.nome} /></div>
+          <div className="mt-2"><DemoMidia videoUrl={ex.exercicio.demoVideoUrl} imagens={ex.exercicio.demoImagens} alt={ex.exercicio.nome} /></div>
           <div className="px-5 pt-4">
             <h1 className="text-2xl font-bold">{ex.exercicio.nome}</h1>
             {ex.ultimaVez.length > 0 && <p className="mt-1 text-sm text-acento">Última vez: {ex.ultimaVez.join(" · ")} kg</p>}

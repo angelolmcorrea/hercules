@@ -12,7 +12,7 @@ function exercicio(series: SerieRegistrada[]): ExercicioSessao {
     rotinaExercicioId: "re1",
     exercicioId: "ex1",
     descansoSeg: 90,
-    exercicio: { id: "ex1", nome: "Supino", grupoMuscular: null, descricao: "", demoImagens: [], thumbUrl: null, descansoPadraoSeg: 90, origem: "catalogo", criadoEm: "" },
+    exercicio: { id: "ex1", nome: "Supino", grupoMuscular: null, descricao: "", demoImagens: [], demoVideoUrl: null, thumbUrl: null, descansoPadraoSeg: 90, origem: "catalogo", criadoEm: "" },
     series,
     ultimaVez: [],
   };

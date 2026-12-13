@@ -34,6 +34,7 @@ export interface Exercicio {
   grupoMuscular: string | null;
   descricao: string;
   demoImagens: string[];
+  demoVideoUrl: string | null;
   thumbUrl: string | null;
   descansoPadraoSeg: number;
   origem: OrigemExercicio;

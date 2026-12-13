@@ -12,13 +12,14 @@ interface ExercicioRow {
   grupo_muscular: string | null;
   descricao: string;
   demo_imagens: string[];
+  demo_video_url: string | null;
   thumb_url: string | null;
   descanso_padrao_seg: number;
   origem: "catalogo" | "proprio";
   criado_em: Date;
 }
 
-const COLS = "id, nome, grupo_muscular, descricao, demo_imagens, thumb_url, descanso_padrao_seg, origem, criado_em";
+const COLS = "id, nome, grupo_muscular, descricao, demo_imagens, demo_video_url, thumb_url, descanso_padrao_seg, origem, criado_em";
 
 function toExercicio(r: ExercicioRow): Exercicio {
   return {
@@ -27,6 +28,7 @@ function toExercicio(r: ExercicioRow): Exercicio {
     grupoMuscular: r.grupo_muscular,
     descricao: r.descricao,
     demoImagens: r.demo_imagens ?? [],
+    demoVideoUrl: r.demo_video_url,
     thumbUrl: r.thumb_url,
     descansoPadraoSeg: r.descanso_padrao_seg,
     origem: r.origem,

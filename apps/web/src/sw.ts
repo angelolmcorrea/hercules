@@ -24,8 +24,11 @@ registerRoute(
 );
 
 // Imagens dos exercícios -> CacheFirst, sob demanda, com limite/expiração.
+// Vídeo (.mp4) fica de fora de propósito: o <video> pede por Range (206) e o Safari/iOS
+// só toca se a resposta honrar o Range; o CacheFirst devolveria o arquivo inteiro (200) e
+// a Cache API nem aceita guardar 206. O MP4 vai direto à rede (cache HTTP do navegador).
 registerRoute(
-  ({ url }) => url.pathname.startsWith("/exercicios-media/"),
+  ({ url }) => url.pathname.startsWith("/exercicios-media/") && !url.pathname.endsWith(".mp4"),
   new CacheFirst({
     cacheName: "hercules-midia",
     plugins: [new ExpirationPlugin({ maxEntries: 300, maxAgeSeconds: 30 * 24 * 60 * 60 })],
