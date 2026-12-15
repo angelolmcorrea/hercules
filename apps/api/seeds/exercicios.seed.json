@@ -315,6 +315,339 @@
     "thumbUrl": "/exercicios-media/3d/rosca-concentrada-com-cabo_thumb.webp"
   },
   {
+    "id": "rosca-concentrada-com-pegada-fechada-sentado",
+    "nome": "Rosca Concentrada com Pegada Fechada Sentado",
+    "grupoMuscular": "Bíceps",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/rosca-concentrada-com-pegada-fechada-sentado.mp4",
+    "thumbUrl": "/exercicios-media/3d/rosca-concentrada-com-pegada-fechada-sentado_thumb.webp"
+  },
+  {
+    "id": "rosca-concentrada-unilateral-com-cabo",
+    "nome": "Rosca concentrada unilateral com cabo",
+    "grupoMuscular": "Bíceps",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/rosca-concentrada-unilateral-com-cabo.mp4",
+    "thumbUrl": "/exercicios-media/3d/rosca-concentrada-unilateral-com-cabo_thumb.webp"
+  },
+  {
+    "id": "rosca-concentrada",
+    "nome": "Rosca concentrada",
+    "grupoMuscular": "Bíceps",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/rosca-concentrada.mp4",
+    "thumbUrl": "/exercicios-media/3d/rosca-concentrada_thumb.webp"
+  },
+  {
+    "id": "rosca-de-biceps-com-alavanca",
+    "nome": "Rosca de bíceps com alavanca",
+    "grupoMuscular": "Bíceps",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/rosca-de-biceps-com-alavanca.mp4",
+    "thumbUrl": "/exercicios-media/3d/rosca-de-biceps-com-alavanca_thumb.webp"
+  },
+  {
+    "id": "rosca-de-biceps-com-halteres-no-banco-scott",
+    "nome": "Rosca de Bíceps com Halteres no Banco Scott",
+    "grupoMuscular": "Bíceps",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/rosca-de-biceps-com-halteres-no-banco-scott.mp4",
+    "thumbUrl": "/exercicios-media/3d/rosca-de-biceps-com-halteres-no-banco-scott_thumb.webp"
+  },
+  {
+    "id": "rosca-de-biceps-com-puxada-de-cabo",
+    "nome": "Rosca de Bíceps com Puxada de Cabo",
+    "grupoMuscular": "Bíceps",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/rosca-de-biceps-com-puxada-de-cabo.mp4",
+    "thumbUrl": "/exercicios-media/3d/rosca-de-biceps-com-puxada-de-cabo_thumb.webp"
+  },
+  {
+    "id": "rosca-direta-com-barra-deitado-em-banco-alto",
+    "nome": "Rosca Direta com Barra deitado em Banco Alto",
+    "grupoMuscular": "Bíceps",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/rosca-direta-com-barra-deitado-em-banco-alto.mp4",
+    "thumbUrl": "/exercicios-media/3d/rosca-direta-com-barra-deitado-em-banco-alto_thumb.webp"
+  },
+  {
+    "id": "rosca-direta-com-barra-em-pegada-fechada",
+    "nome": "Rosca Direta com Barra em Pegada Fechada",
+    "grupoMuscular": "Bíceps",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/rosca-direta-com-barra-em-pegada-fechada.mp4",
+    "thumbUrl": "/exercicios-media/3d/rosca-direta-com-barra-em-pegada-fechada_thumb.webp"
+  },
+  {
+    "id": "rosca-direta-com-barra-no-colete-scott",
+    "nome": "Rosca Direta com Barra no colete scott",
+    "grupoMuscular": "Bíceps",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/rosca-direta-com-barra-no-colete-scott.mp4",
+    "thumbUrl": "/exercicios-media/3d/rosca-direta-com-barra-no-colete-scott_thumb.webp"
+  },
+  {
+    "id": "rosca-direta-com-barra-w",
+    "nome": "Rosca direta com barra w",
+    "grupoMuscular": "Bíceps",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/rosca-direta-com-barra-w.mp4",
+    "thumbUrl": "/exercicios-media/3d/rosca-direta-com-barra-w_thumb.webp"
+  },
+  {
+    "id": "rosca-direta-com-barra",
+    "nome": "Rosca Direta com Barra",
+    "grupoMuscular": "Bíceps",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/rosca-direta-com-barra.mp4",
+    "thumbUrl": "/exercicios-media/3d/rosca-direta-com-barra_thumb.webp"
+  },
+  {
+    "id": "rosca-direta-com-cabo-deitado",
+    "nome": "Rosca Direta com Cabo deitado",
+    "grupoMuscular": "Bíceps",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/rosca-direta-com-cabo-deitado.mp4",
+    "thumbUrl": "/exercicios-media/3d/rosca-direta-com-cabo-deitado_thumb.webp"
+  },
+  {
+    "id": "rosca-inversa-com-barra-w",
+    "nome": "Rosca inversa com barra W",
+    "grupoMuscular": "Bíceps",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/rosca-inversa-com-barra-w.mp4",
+    "thumbUrl": "/exercicios-media/3d/rosca-inversa-com-barra-w_thumb.webp"
+  },
+  {
+    "id": "rosca-inversa-com-halteres",
+    "nome": "Rosca Inversa com Halteres",
+    "grupoMuscular": "Bíceps",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/rosca-inversa-com-halteres.mp4",
+    "thumbUrl": "/exercicios-media/3d/rosca-inversa-com-halteres_thumb.webp"
+  },
+  {
+    "id": "rosca-martelo-com-corda",
+    "nome": "Rosca martelo com corda",
+    "grupoMuscular": "Bíceps",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/rosca-martelo-com-corda.mp4",
+    "thumbUrl": "/exercicios-media/3d/rosca-martelo-com-corda_thumb.webp"
+  },
+  {
+    "id": "rosca-martelo-com-halter-no-colete-scott",
+    "nome": "Rosca martelo com halter no colete scott",
+    "grupoMuscular": "Bíceps",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/rosca-martelo-com-halter-no-colete-scott.mp4",
+    "thumbUrl": "/exercicios-media/3d/rosca-martelo-com-halter-no-colete-scott_thumb.webp"
+  },
+  {
+    "id": "rosca-martelo-com-halteres-no-banco-scott",
+    "nome": "Rosca martelo com halteres no banco scott",
+    "grupoMuscular": "Bíceps",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/rosca-martelo-com-halteres-no-banco-scott.mp4",
+    "thumbUrl": "/exercicios-media/3d/rosca-martelo-com-halteres-no-banco-scott_thumb.webp"
+  },
+  {
+    "id": "rosca-martelo-sentada",
+    "nome": "Rosca martelo sentada",
+    "grupoMuscular": "Bíceps",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/rosca-martelo-sentada.mp4",
+    "thumbUrl": "/exercicios-media/3d/rosca-martelo-sentada_thumb.webp"
+  },
+  {
+    "id": "rosca-martelo",
+    "nome": "Rosca martelo",
+    "grupoMuscular": "Bíceps",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/rosca-martelo.mp4",
+    "thumbUrl": "/exercicios-media/3d/rosca-martelo_thumb.webp"
+  },
+  {
+    "id": "rosca-no-cabo-deitado",
+    "nome": "Rosca no Cabo Deitado",
+    "grupoMuscular": "Bíceps",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/rosca-no-cabo-deitado.mp4",
+    "thumbUrl": "/exercicios-media/3d/rosca-no-cabo-deitado_thumb.webp"
+  },
+  {
+    "id": "rosca-no-cabo",
+    "nome": "Rosca no Cabo",
+    "grupoMuscular": "Bíceps",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/rosca-no-cabo.mp4",
+    "thumbUrl": "/exercicios-media/3d/rosca-no-cabo_thumb.webp"
+  },
+  {
+    "id": "rosca-pronada-no-banco-inclinado",
+    "nome": "Rosca pronada no banco inclinado",
+    "grupoMuscular": "Bíceps",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/rosca-pronada-no-banco-inclinado.mp4",
+    "thumbUrl": "/exercicios-media/3d/rosca-pronada-no-banco-inclinado_thumb.webp"
+  },
+  {
+    "id": "rosca-scott-alternados-com-halteres",
+    "nome": "Rosca scott alternados com halteres",
+    "grupoMuscular": "Bíceps",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/rosca-scott-alternados-com-halteres.mp4",
+    "thumbUrl": "/exercicios-media/3d/rosca-scott-alternados-com-halteres_thumb.webp"
+  },
+  {
+    "id": "rosca-scott-com-alavanca",
+    "nome": "Rosca Scott com Alavanca",
+    "grupoMuscular": "Bíceps",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/rosca-scott-com-alavanca.mp4",
+    "thumbUrl": "/exercicios-media/3d/rosca-scott-com-alavanca_thumb.webp"
+  },
+  {
+    "id": "rosca-scott-com-barra-w",
+    "nome": "Rosca Scott com Barra W",
+    "grupoMuscular": "Bíceps",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/rosca-scott-com-barra-w.mp4",
+    "thumbUrl": "/exercicios-media/3d/rosca-scott-com-barra-w_thumb.webp"
+  },
+  {
+    "id": "rosca-scott-com-halteres-martelo-no-banco",
+    "nome": "Rosca Scott com Halteres Martelo no Banco",
+    "grupoMuscular": "Bíceps",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/rosca-scott-com-halteres-martelo-no-banco.mp4",
+    "thumbUrl": "/exercicios-media/3d/rosca-scott-com-halteres-martelo-no-banco_thumb.webp"
+  },
+  {
+    "id": "rosca-scott-com-halteres",
+    "nome": "Rosca scott com halteres",
+    "grupoMuscular": "Bíceps",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/rosca-scott-com-halteres.mp4",
+    "thumbUrl": "/exercicios-media/3d/rosca-scott-com-halteres_thumb.webp"
+  },
+  {
+    "id": "rosca-scott-unilateral-com-halteres",
+    "nome": "Rosca scott unilateral com halteres",
+    "grupoMuscular": "Bíceps",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/rosca-scott-unilateral-com-halteres.mp4",
+    "thumbUrl": "/exercicios-media/3d/rosca-scott-unilateral-com-halteres_thumb.webp"
+  },
+  {
+    "id": "rosca-spider-com-unico-haltere",
+    "nome": "Rosca spider com único haltere",
+    "grupoMuscular": "Bíceps",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/rosca-spider-com-unico-haltere.mp4",
+    "thumbUrl": "/exercicios-media/3d/rosca-spider-com-unico-haltere_thumb.webp"
+  },
+  {
+    "id": "rosca-spider-unilateral",
+    "nome": "Rosca spider unilateral",
+    "grupoMuscular": "Bíceps",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/rosca-spider-unilateral.mp4",
+    "thumbUrl": "/exercicios-media/3d/rosca-spider-unilateral_thumb.webp"
+  },
+  {
+    "id": "rosca-unilateral-com-cabo",
+    "nome": "Rosca Unilateral com Cabo",
+    "grupoMuscular": "Bíceps",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/rosca-unilateral-com-cabo.mp4",
+    "thumbUrl": "/exercicios-media/3d/rosca-unilateral-com-cabo_thumb.webp"
+  },
+  {
+    "id": "rosca-zottman",
+    "nome": "Rosca Zottman",
+    "grupoMuscular": "Bíceps",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/rosca-zottman.mp4",
+    "thumbUrl": "/exercicios-media/3d/rosca-zottman_thumb.webp"
+  },
+  {
+    "id": "airbike",
+    "nome": "Airbike",
+    "grupoMuscular": "Cardio Academia",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/airbike.mp4",
+    "thumbUrl": "/exercicios-media/3d/airbike_thumb.webp"
+  },
+  {
+    "id": "bicicleta-ergometrica-reclinada",
+    "nome": "Bicicleta Ergométrica Reclinada",
+    "grupoMuscular": "Cardio Academia",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/bicicleta-ergometrica-reclinada.mp4",
+    "thumbUrl": "/exercicios-media/3d/bicicleta-ergometrica-reclinada_thumb.webp"
+  },
+  {
+    "id": "bike",
+    "nome": "Bike",
+    "grupoMuscular": "Cardio Academia",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/bike.mp4",
+    "thumbUrl": "/exercicios-media/3d/bike_thumb.webp"
+  },
+  {
+    "id": "corrida-na-bicicleta-ergometrica",
+    "nome": "Corrida na Bicicleta Ergométrica",
+    "grupoMuscular": "Cardio Academia",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/corrida-na-bicicleta-ergometrica.mp4",
+    "thumbUrl": "/exercicios-media/3d/corrida-na-bicicleta-ergometrica_thumb.webp"
+  },
+  {
+    "id": "esteira-com-inclinacao",
+    "nome": "Esteira com Inclinação",
+    "grupoMuscular": "Cardio Academia",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/esteira-com-inclinacao.mp4",
+    "thumbUrl": "/exercicios-media/3d/esteira-com-inclinacao_thumb.webp"
+  },
+  {
     "id": "esteira-ergometrica",
     "nome": "Esteira Ergométrica",
     "grupoMuscular": "Cardio Academia",
@@ -322,6 +655,159 @@
     "demoImagens": [],
     "demoVideoUrl": "/exercicios-media/3d/esteira-ergometrica.mp4",
     "thumbUrl": "/exercicios-media/3d/esteira-ergometrica_thumb.webp"
+  },
+  {
+    "id": "hands-bike",
+    "nome": "Hands Bike",
+    "grupoMuscular": "Cardio Academia",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/hands-bike.mp4",
+    "thumbUrl": "/exercicios-media/3d/hands-bike_thumb.webp"
+  },
+  {
+    "id": "maquina-de-caminhada-ondulatorio",
+    "nome": "Máquina de Caminhada Ondulatório",
+    "grupoMuscular": "Cardio Academia",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/maquina-de-caminhada-ondulatorio.mp4",
+    "thumbUrl": "/exercicios-media/3d/maquina-de-caminhada-ondulatorio_thumb.webp"
+  },
+  {
+    "id": "maquina-eliptica",
+    "nome": "Máquina Elíptica",
+    "grupoMuscular": "Cardio Academia",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/maquina-eliptica.mp4",
+    "thumbUrl": "/exercicios-media/3d/maquina-eliptica_thumb.webp"
+  },
+  {
+    "id": "maquina-simulador-escada",
+    "nome": "Máquina Simulador Escada",
+    "grupoMuscular": "Cardio Academia",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/maquina-simulador-escada.mp4",
+    "thumbUrl": "/exercicios-media/3d/maquina-simulador-escada_thumb.webp"
+  },
+  {
+    "id": "plataforma-vibratoria",
+    "nome": "Plataforma Vibratória",
+    "grupoMuscular": "Cardio Academia",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/plataforma-vibratoria.mp4",
+    "thumbUrl": "/exercicios-media/3d/plataforma-vibratoria_thumb.webp"
+  },
+  {
+    "id": "barra-fixa-assistida",
+    "nome": "Barra Fixa Assistida",
+    "grupoMuscular": "Costas",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/barra-fixa-assistida.mp4",
+    "thumbUrl": "/exercicios-media/3d/barra-fixa-assistida_thumb.webp"
+  },
+  {
+    "id": "barra-fixa",
+    "nome": "Barra fixa",
+    "grupoMuscular": "Costas",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/barra-fixa.mp4",
+    "thumbUrl": "/exercicios-media/3d/barra-fixa_thumb.webp"
+  },
+  {
+    "id": "levantamento-terra-romeno",
+    "nome": "Levantamento Terra Romeno",
+    "grupoMuscular": "Costas",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/levantamento-terra-romeno.mp4",
+    "thumbUrl": "/exercicios-media/3d/levantamento-terra-romeno_thumb.webp"
+  },
+  {
+    "id": "levantamento-terra",
+    "nome": "Levantamento Terra",
+    "grupoMuscular": "Costas",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/levantamento-terra.mp4",
+    "thumbUrl": "/exercicios-media/3d/levantamento-terra_thumb.webp"
+  },
+  {
+    "id": "maquina-de-remo",
+    "nome": "Máquina de remo",
+    "grupoMuscular": "Costas",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/maquina-de-remo.mp4",
+    "thumbUrl": "/exercicios-media/3d/maquina-de-remo_thumb.webp"
+  },
+  {
+    "id": "pull-up",
+    "nome": "Pull Up",
+    "grupoMuscular": "Costas",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/pull-up.mp4",
+    "thumbUrl": "/exercicios-media/3d/pull-up_thumb.webp"
+  },
+  {
+    "id": "pulldown-com-corda",
+    "nome": "Pulldown com corda",
+    "grupoMuscular": "Costas",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/pulldown-com-corda.mp4",
+    "thumbUrl": "/exercicios-media/3d/pulldown-com-corda_thumb.webp"
+  },
+  {
+    "id": "pulldown-inclinado-com-corda",
+    "nome": "Pulldown inclinado com corda",
+    "grupoMuscular": "Costas",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/pulldown-inclinado-com-corda.mp4",
+    "thumbUrl": "/exercicios-media/3d/pulldown-inclinado-com-corda_thumb.webp"
+  },
+  {
+    "id": "pulldown-unilateral-no-cabo",
+    "nome": "Pulldown Unilateral no Cabo",
+    "grupoMuscular": "Costas",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/pulldown-unilateral-no-cabo.mp4",
+    "thumbUrl": "/exercicios-media/3d/pulldown-unilateral-no-cabo_thumb.webp"
+  },
+  {
+    "id": "pullover-com-barra-no-banco-declinado",
+    "nome": "Pullover com barra no banco declinado",
+    "grupoMuscular": "Costas",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/pullover-com-barra-no-banco-declinado.mp4",
+    "thumbUrl": "/exercicios-media/3d/pullover-com-barra-no-banco-declinado_thumb.webp"
+  },
+  {
+    "id": "pullover-com-barra-w-pegada-invertida",
+    "nome": "Pullover com Barra W Pegada invertida",
+    "grupoMuscular": "Costas",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/pullover-com-barra-w-pegada-invertida.mp4",
+    "thumbUrl": "/exercicios-media/3d/pullover-com-barra-w-pegada-invertida_thumb.webp"
+  },
+  {
+    "id": "pullover-com-barra",
+    "nome": "Pullover com Barra",
+    "grupoMuscular": "Costas",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/pullover-com-barra.mp4",
+    "thumbUrl": "/exercicios-media/3d/pullover-com-barra_thumb.webp"
   },
   {
     "id": "puxada-alta",
