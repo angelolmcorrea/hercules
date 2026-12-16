@@ -810,6 +810,105 @@
     "thumbUrl": "/exercicios-media/3d/pullover-com-barra_thumb.webp"
   },
   {
+    "id": "pullover-com-cabo-sentado",
+    "nome": "Pullover com cabo sentado",
+    "grupoMuscular": "Costas",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/pullover-com-cabo-sentado.mp4",
+    "thumbUrl": "/exercicios-media/3d/pullover-com-cabo-sentado_thumb.webp"
+  },
+  {
+    "id": "pullover-com-cabo",
+    "nome": "Pullover com Cabo",
+    "grupoMuscular": "Costas",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/pullover-com-cabo.mp4",
+    "thumbUrl": "/exercicios-media/3d/pullover-com-cabo_thumb.webp"
+  },
+  {
+    "id": "pullover-na-maquina-de-alavanca",
+    "nome": "Pullover na Máquina de Alavanca",
+    "grupoMuscular": "Costas",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/pullover-na-maquina-de-alavanca.mp4",
+    "thumbUrl": "/exercicios-media/3d/pullover-na-maquina-de-alavanca_thumb.webp"
+  },
+  {
+    "id": "puxada-alta-com-alavanca",
+    "nome": "Puxada Alta com Alavanca",
+    "grupoMuscular": "Costas",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/puxada-alta-com-alavanca.mp4",
+    "thumbUrl": "/exercicios-media/3d/puxada-alta-com-alavanca_thumb.webp"
+  },
+  {
+    "id": "puxada-alta-com-triangulo",
+    "nome": "Puxada Alta com Triângulo",
+    "grupoMuscular": "Costas",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/puxada-alta-com-triangulo.mp4",
+    "thumbUrl": "/exercicios-media/3d/puxada-alta-com-triangulo_thumb.webp"
+  },
+  {
+    "id": "puxada-alta-com-um-joelho-apoiado",
+    "nome": "Puxada Alta com Um Joelho Apoiado",
+    "grupoMuscular": "Costas",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/puxada-alta-com-um-joelho-apoiado.mp4",
+    "thumbUrl": "/exercicios-media/3d/puxada-alta-com-um-joelho-apoiado_thumb.webp"
+  },
+  {
+    "id": "puxada-alta-invertida",
+    "nome": "Puxada Alta Invertida",
+    "grupoMuscular": "Costas",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/puxada-alta-invertida.mp4",
+    "thumbUrl": "/exercicios-media/3d/puxada-alta-invertida_thumb.webp"
+  },
+  {
+    "id": "puxada-alta-na-maquina-nuca",
+    "nome": "Puxada alta na Máquina Nuca",
+    "grupoMuscular": "Costas",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/puxada-alta-na-maquina-nuca.mp4",
+    "thumbUrl": "/exercicios-media/3d/puxada-alta-na-maquina-nuca_thumb.webp"
+  },
+  {
+    "id": "puxada-alta-na-polia-nuca",
+    "nome": "Puxada alta na polia nuca",
+    "grupoMuscular": "Costas",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/puxada-alta-na-polia-nuca.mp4",
+    "thumbUrl": "/exercicios-media/3d/puxada-alta-na-polia-nuca_thumb.webp"
+  },
+  {
+    "id": "puxada-alta-neutra-com-cabos-duplos-no-chao",
+    "nome": "Puxada Alta Neutra com Cabos Duplos no Chão",
+    "grupoMuscular": "Costas",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/puxada-alta-neutra-com-cabos-duplos-no-chao.mp4",
+    "thumbUrl": "/exercicios-media/3d/puxada-alta-neutra-com-cabos-duplos-no-chao_thumb.webp"
+  },
+  {
+    "id": "puxada-alta-unilateral-alta-ajoelhada",
+    "nome": "Puxada alta unilateral alta ajoelhada",
+    "grupoMuscular": "Costas",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/puxada-alta-unilateral-alta-ajoelhada.mp4",
+    "thumbUrl": "/exercicios-media/3d/puxada-alta-unilateral-alta-ajoelhada_thumb.webp"
+  },
+  {
     "id": "puxada-alta",
     "nome": "Puxada Alta",
     "grupoMuscular": "Costas",
@@ -817,6 +916,15 @@
     "demoImagens": [],
     "demoVideoUrl": "/exercicios-media/3d/puxada-alta.mp4",
     "thumbUrl": "/exercicios-media/3d/puxada-alta_thumb.webp"
+  },
+  {
+    "id": "puxada-com-um-braco-com-cabo",
+    "nome": "Puxada com Um Braço com Cabo",
+    "grupoMuscular": "Costas",
+    "descricao": "",
+    "demoImagens": [],
+    "demoVideoUrl": "/exercicios-media/3d/puxada-com-um-braco-com-cabo.mp4",
+    "thumbUrl": "/exercicios-media/3d/puxada-com-um-braco-com-cabo_thumb.webp"
   },
   {
     "id": "elevacao-pelvica-com-barra",
