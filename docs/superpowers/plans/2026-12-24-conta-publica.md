@@ -2092,7 +2092,7 @@ Registrar no ADR que a chave de assinatura da Play precisa virar um terceiro cli
 
 **Depende do Angelo:** senha de app da conta `herculesapp.fit@gmail.com` (exige verificação em duas etapas).
 
-- [ ] **Step 1: Descobrir o produto e a conexão**
+- [x] **Step 1: Descobrir o produto e a conexão**
 
 `SMTP_HOST=smtp.gmail.com`. Da VPS, só leitura:
 
@@ -2102,7 +2102,7 @@ ssh -i /c/Cerberus/.secrets/berim_vps_root_ed25519 -p 22022 root@108.174.145.225
 
 Se as duas estiverem bloqueadas, **parar e levar ao Angelo**.
 
-- [ ] **Step 2: Prova de entrega**
+- [x] **Step 2: Prova de entrega**
 
 Com as `SMTP_*` definidas pelo Angelo no próprio terminal, enviar um código para um Gmail e um Outlook dele. Nos cabeçalhos, `SPF` ou `DKIM` precisa passar alinhado.
 
