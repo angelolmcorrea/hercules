@@ -1,6 +1,6 @@
 # Cobrança (etapa 3 de 4 rumo à Play Store): Design
 
-> Desenho aprovado pelo Angelo em 2026-12-24. Depende da etapa 2 (`2026-12-24-conta-publica-design.md`), já em produção com o cadastro fechado.
+> Desenho aprovado pelo Angelo em 2026-12-24. Depende da etapa 2 (`2026-12-24-conta-publica-design.md`), já em produção com o cadastro fechado, e dos treinos (`2026-12-24-treinos-design.md`), que entram antes.
 
 ## Objetivo
 
@@ -11,7 +11,7 @@ Quem baixa o app treina de graça com limites e pode assinar pela Play para libe
 | Tema | Decisão |
 |---|---|
 | Fichas prontas no grátis | 2 exercícios liberados em cada uma; sem edição |
-| Fichas próprias no grátis | 1, sem limite de exercícios |
+| Fichas próprias no grátis | 1 no total, somando todos os treinos, sem limite de exercícios |
 | Livre no grátis | Corrida e histórico |
 | Só na assinatura | Gráficos de evolução; fichas prontas completas e editáveis; mais de 1 ficha própria |
 | Preço | R$ 9,90 por mês ou R$ 99,00 por ano |
@@ -22,7 +22,6 @@ Quem baixa o app treina de graça com limites e pode assinar pela Play para libe
 ## Fora de escopo
 
 - Envio à Play e compra real (etapa 4), iOS, pagamento pelo site, cupom, plano familiar, reembolso pelo app.
-- Trocar o conjunto de fichas prontas depois da primeira entrada.
 - Serviço de terceiros para cobrança (RevenueCat): mandaria dados das pessoas a mais uma empresa. O servidor fala direto com o Google.
 
 ## 1. Acesso
@@ -54,7 +53,7 @@ Uma função no servidor responde se a conta tem **acesso completo**. Todas as r
 
 **Ficha própria (`pronta = false`)**
 
-- Criar é recusado quando já existe 1 ficha própria viva.
+- Criar é recusado quando já existe 1 ficha própria viva, em qualquer treino. Criar, renomear, ativar e apagar treinos é livre.
 - Com 1 só, ela é a liberada. Com mais de 1, vale a `ficha_livre_id`; enquanto a pessoa não escolhe, todas ficam bloqueadas.
 - Ficha bloqueada: pode ser vista e apagada; não pode ser treinada nem editada.
 - A escolha é fixa. Só muda se a ficha escolhida for apagada, ou se a pessoa assinar de novo, o que limpa a escolha.
