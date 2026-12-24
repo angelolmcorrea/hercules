@@ -9,7 +9,7 @@ export function TermosPage() {
       <p>Ao criar uma conta no Hércules, você concorda com estes termos. Versão de {TERMOS_VERSAO.split("-").reverse().join("/")}.</p>
 
       <h2>O que é o Hércules</h2>
-      <p>Um app para montar fichas, registrar treinos e gravar corridas, feito pela Corrêa Info, CNPJ 41.828.726/0001-02.</p>
+      <p>Um app para montar fichas, registrar treinos e gravar corridas, feito por Angelo Luiz de Matos Correa (Corrêa Info), CNPJ 41.828.726/0001-02.</p>
 
       <h2>Saúde</h2>
       <p>O Hércules não é serviço médico nem substitui um profissional de educação física. As fichas prontas são uma sugestão geral para quem está começando, e não consideram sua condição física.</p>

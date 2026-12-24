@@ -9,7 +9,7 @@ export function PrivacidadePage() {
       <p>Esta política explica quais dados o Hércules guarda, para quê, e como você apaga tudo. Versão de {TERMOS_VERSAO.split("-").reverse().join("/")}.</p>
 
       <h2>Quem é o responsável</h2>
-      <p>Corrêa Info, CNPJ 41.828.726/0001-02. Contato para qualquer assunto de privacidade: {contato}.</p>
+      <p>Angelo Luiz de Matos Correa (Corrêa Info), CNPJ 41.828.726/0001-02. Contato para qualquer assunto de privacidade: {contato}.</p>
 
       <h2>O que guardamos</h2>
       <ul>
