@@ -2,6 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Rotina, TreinoComFichas } from "@hercules/shared";
 import { ativoPrimeiro, contarFichas, diasDoTreino, proximaPosicao, treinoAtivo } from "./treinos.ts";
+import { comInternet } from "./treinos.api.ts";
+import { ApiError } from "../../services/api-error.ts";
 import { proximasFichas } from "../../lib/proxima-ficha.ts";
 
 const f = (id: string, posicao: number, diasSemana: number[]): Rotina => ({ id, treinoId: "t", nome: id, posicao, diasSemana, criadoEm: "", atualizadoEm: "" });
@@ -19,4 +21,8 @@ test("quantidade de fichas", () => assert.deepEqual([0, 1, 3].map(contarFichas),
 test("ficha de hoje em treino inativo não aparece nas próximas", () => {
   const treinos = [t("a", true, [f("a1", 0, [2])]), t("b", false, [f("b1", 0, [1])])];
   assert.deepEqual(proximasFichas(treinoAtivo(treinos)!.fichas, [], 1).map((x) => x.id), ["a1"]);
+});
+test("rede caída vira aviso em português; erro do servidor passa como veio", async () => {
+  await assert.rejects(comInternet(() => Promise.reject(new TypeError("Failed to fetch"))), /Sem internet/);
+  await assert.rejects(comInternet(() => Promise.reject(new ApiError(409, "ative outro treino"))), /ative outro treino/);
 });

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { apagarTreino, ativarTreino, listarTreinos, renomearTreino } from "../features/treinos/treinos.api.ts";
+import { apagarTreino, ativarTreino, comInternet, listarTreinos, renomearTreino } from "../features/treinos/treinos.api.ts";
 import { contarFichas, proximaPosicao } from "../features/treinos/treinos.ts";
 import { criarRotina } from "../features/rotinas/rotinas.api.ts";
 import { novoId } from "../lib/id.ts";
@@ -19,7 +19,7 @@ export function TreinoDetalhePage() {
 
   const criar = useMutation({
     networkMode: "always",
-    mutationFn: () => criarRotina({ id: novoId(), nome: "Nova ficha", treinoId: id, posicao: proximaPosicao(treino?.fichas ?? []) }),
+    mutationFn: () => comInternet(() => criarRotina({ id: novoId(), nome: "Nova ficha", treinoId: id, posicao: proximaPosicao(treino?.fichas ?? []) })),
     onSuccess: (r) => { void recarregar(); nav(`/rotinas/${r.id}`, { state: { de: aqui } }); },
   });
   const renomear = useMutation({ networkMode: "always", mutationFn: (nome: string) => renomearTreino(id, nome), onSettled: recarregar });

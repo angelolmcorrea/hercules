@@ -3,9 +3,15 @@ import { apiFetch } from "../../services/api.ts";
 
 const url = (id: string): string => `/api/v1/treinos/${encodeURIComponent(id)}`;
 // Mudar treino não entra em fila: sem internet, avisa na hora em vez de deixar o botão parado.
-async function comInternet<T>(fn: () => Promise<T>): Promise<T> {
-  if (typeof navigator !== "undefined" && navigator.onLine === false) throw new Error("Sem internet. Conecte-se para mudar seus treinos.");
-  return fn();
+// navigator.onLine pode dizer "conectado" sem estar; aí o fetch falha com TypeError.
+export async function comInternet<T>(fn: () => Promise<T>): Promise<T> {
+  const semInternet = new Error("Sem internet. Conecte-se para mudar seus treinos.");
+  if (typeof navigator !== "undefined" && navigator.onLine === false) throw semInternet;
+  try {
+    return await fn();
+  } catch (e) {
+    throw e instanceof TypeError ? semInternet : e;
+  }
 }
 
 export const listarTreinos = (): Promise<TreinoComFichas[]> => apiFetch("/api/v1/treinos");
