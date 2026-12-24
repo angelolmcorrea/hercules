@@ -1,5 +1,16 @@
 apply plugin: 'com.android.application'
 
+def arquivoAssinatura = file(System.getenv('HERCULES_KEYSTORE_PROPS') ?: 'C:/Cerberus/.secrets/hercules-android-keystore.properties')
+def assinatura = new Properties()
+if (arquivoAssinatura.exists()) {
+    arquivoAssinatura.withInputStream { assinatura.load(it) }
+}
+gradle.taskGraph.whenReady { grafo ->
+    if (!arquivoAssinatura.exists() && grafo.allTasks.any { it.name in ['assembleRelease', 'bundleRelease'] }) {
+        throw new GradleException("Release sem assinatura: arquivo não encontrado em ${arquivoAssinatura}")
+    }
+}
+
 android {
     namespace = "com.correainfo.hercules"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -17,8 +28,19 @@ android {
             noCompress 'mp4', 'webp'
         }
     }
+    signingConfigs {
+        release {
+            if (arquivoAssinatura.exists()) {
+                storeFile file(assinatura['storeFile'])
+                storePassword assinatura['storePassword']
+                keyAlias assinatura['keyAlias']
+                keyPassword assinatura['keyPassword']
+            }
+        }
+    }
     buildTypes {
         release {
+            signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
