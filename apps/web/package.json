@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
+    "android:build": "tsx scripts/android/build.ts",
     "test:fila": "tsx scripts/test-fila.ts",
     "test:timer": "tsx scripts/test-timer.ts",
     "test:proxima": "tsx scripts/test-proxima-ficha.ts",

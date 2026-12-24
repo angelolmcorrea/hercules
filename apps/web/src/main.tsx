@@ -10,6 +10,7 @@ import { useAtualizacao } from "./features/pwa/useAtualizacao.ts";
 import { pedirPermissaoNotificacao } from "./features/descanso/notificacoes-nativas.ts";
 import { ehAndroid } from "./lib/plataforma.ts";
 import { registrarBotaoVoltar } from "./lib/botao-voltar.ts";
+import { carregarMidiaEmbarcada } from "./features/midia/midia-embarcada.ts";
 import "./index.css";
 
 if (!Capacitor.isNativePlatform()) {
@@ -31,14 +32,20 @@ const queryClient = new QueryClient();
 const rootEl = document.getElementById("root");
 if (!rootEl) throw new Error("Elemento #root não encontrado");
 
-createRoot(rootEl).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <AuthGate>
-        <BrowserRouter>
-          <App />
-        </BrowserRouter>
-      </AuthGate>
-    </QueryClientProvider>
-  </StrictMode>,
-);
+const raiz = createRoot(rootEl);
+const desenhar = (): void => {
+  raiz.render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <AuthGate>
+          <BrowserRouter>
+            <App />
+          </BrowserRouter>
+        </AuthGate>
+      </QueryClientProvider>
+    </StrictMode>,
+  );
+};
+
+if (ehAndroid()) void carregarMidiaEmbarcada().then(desenhar);
+else desenhar();

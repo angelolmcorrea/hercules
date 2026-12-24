@@ -1,0 +1,45 @@
+// Uso: VITE_API_URL=... pnpm android:build <assembleDebug|installDebug|assembleRelease|bundleRelease>
+import { spawnSync } from "node:child_process";
+import { existsSync, readdirSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { embarcar } from "./embarcar-midia.ts";
+
+const web = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const TAREFAS = ["assembleDebug", "installDebug", "assembleRelease", "bundleRelease"];
+const tarefa = process.argv[2] ?? "";
+if (!TAREFAS.includes(tarefa)) throw new Error(`Tarefa inválida. Use: ${TAREFAS.join(", ")}`);
+
+const api = process.env.VITE_API_URL;
+if (!api) throw new Error("Defina VITE_API_URL: sem ela o app chama a si mesmo.");
+if (tarefa.endsWith("Release") && !api.startsWith("https://")) throw new Error("Release exige VITE_API_URL com https.");
+
+function acharJdk21(): string {
+  const base = "C:/Users/angel/.jdks/hercules-21";
+  const pasta = existsSync(base) ? readdirSync(base).find((n) => n.startsWith("jdk-21")) : undefined;
+  if (!pasta) throw new Error(`JDK 21 não encontrado em ${base}.`);
+  return join(base, pasta);
+}
+
+const env = {
+  ...process.env,
+  JAVA_HOME: process.env.HERCULES_JDK21 ?? acharJdk21(),
+  ANDROID_HOME: process.env.ANDROID_HOME ?? "C:/android-sdk",
+};
+
+function rodar(comando: string, cwd: string): void {
+  const r = spawnSync(comando, { cwd, env, stdio: "inherit", shell: true });
+  if (r.status !== 0) throw new Error(`Falhou (${r.status}): ${comando}`);
+}
+
+rodar("pnpm build", web);
+// O sync recria assets/public, então a mídia entra sempre depois dele.
+rodar("npx cap sync android", web);
+const n = embarcar(
+  process.env.HERCULES_MIDIA_DIR ?? "C:/Cerberus/data/hercules/exercicios-media",
+  join(web, "android/app/src/main/assets/public"),
+  resolve(web, "../api/seeds/exercicios.seed.json"),
+);
+console.log(`Mídia embarcada: ${n} arquivos.`);
+const android = join(web, "android");
+rodar(`"${join(android, "gradlew.bat")}" ${tarefa}`, android);

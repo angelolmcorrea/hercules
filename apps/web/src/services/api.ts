@@ -3,6 +3,9 @@
 import { ApiError } from "./api-error.ts";
 export { ApiError } from "./api-error.ts";
 import { lerTokenNativo } from "./token-nativo.ts";
+import { ehAndroid } from "../lib/plataforma.ts";
+import { estaEmbarcada } from "../features/midia/midia-embarcada.ts";
+import { buscarComCache, guardadorDoNavegador } from "./cache-api.ts";
 
 // `?.` aqui não muda nada em dev/build (Vite sempre injeta import.meta.env);
 // só evita que o módulo quebre ao ser importado fora do Vite (ex.: teste do
@@ -32,6 +35,8 @@ export function prefixarMidia(base: string, caminho: string): string {
 // URLs já absolutas passam direto: um registro futuro pode guardar o caminho
 // já resolvido (ex.: CDN), e prefixar de novo quebraria a URL.
 export function urlMidia(caminho: string): string {
+  // Veio no pacote Android: o caminho relativo abre o arquivo local.
+  if (estaEmbarcada(caminho)) return caminho;
   return prefixarMidia(BASE, caminho);
 }
 
@@ -46,7 +51,13 @@ export async function apiFetch<T>(caminho: string, opts: RequestOptions = {}): P
   // No PWA (web) esse token nunca existe, então o header nunca é adicionado.
   const tokenNativo = lerTokenNativo();
   if (tokenNativo) headers["Authorization"] = `Bearer ${tokenNativo}`;
-  const res = await fetch(`${BASE}${caminho}`, { method: opts.method ?? "GET", headers, body: corpo });
+  const metodo = opts.method ?? "GET";
+  const url = `${BASE}${caminho}`;
+  const buscar = (): Promise<Response> => fetch(url, { method: metodo, headers, body: corpo });
+  // No site quem guarda os GET é o service worker, que não existe no app nativo.
+  // /auth/check fica de fora: offline ele tem de falhar, e o app usa a sessão local.
+  const guardavel = ehAndroid() && metodo === "GET" && caminho !== "/api/v1/auth/check";
+  const res = guardavel ? await buscarComCache(url, buscar, guardadorDoNavegador) : await buscar();
   if (res.status === 204) return undefined as T;
   const texto = await res.text();
   const data: unknown = texto ? JSON.parse(texto) : undefined;
