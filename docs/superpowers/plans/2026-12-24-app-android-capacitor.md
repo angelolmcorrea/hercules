@@ -131,7 +131,7 @@ Expected: nenhuma linha nos dois.
 pnpm install
 pnpm typecheck & 
 (cd apps/web && npx tsx --test "src/**/*.test.ts") &
-(cd packages/shared && npx tsx --test "src/**/*.test.ts") &
+(cd packages/shared && node ../../apps/web/node_modules/tsx/dist/cli.mjs --test "src/**/*.test.ts") &
 (cd apps/web && for t in fila timer proxima auth-offline sessao-local; do pnpm test:$t || exit 1; done) &
 wait
 ```
@@ -1688,7 +1688,7 @@ Atualizar a linha do `CORS_ORIGIN` em `RUNBOOK_DEPLOY.md` do Hércules com a ori
 ```bash
 pnpm typecheck &
 (cd apps/web && npx tsx --test "src/**/*.test.ts" "scripts/android/*.test.ts") &
-(cd packages/shared && npx tsx --test "src/**/*.test.ts") &
+(cd packages/shared && node ../../apps/web/node_modules/tsx/dist/cli.mjs --test "src/**/*.test.ts") &
 (cd apps/web && for t in fila timer proxima auth-offline sessao-local; do pnpm test:$t || exit 1; done) &
 wait
 ```
