@@ -1,6 +1,6 @@
 # Conta pública (etapa 2) Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** qualquer pessoa cria conta no app Android por e-mail ou Google, começa com uma ficha sugerida, recupera a senha e apaga a conta sozinha.
 
@@ -48,7 +48,7 @@
 - Create: `apps/api/migrations/1787000000000_conta-publica.sql`
 - Modify: `apps/api/package.json`
 
-- [ ] **Step 1: Branch e pacotes**
+- [x] **Step 1: Branch e pacotes**
 
 ```bash
 cd /c/Cerberus/repos/hercules/.worktrees/feat-app-android
@@ -57,7 +57,7 @@ pnpm --filter @hercules/api add -E nodemailer@9.0.5 google-auth-library@10.9.1
 pnpm --filter @hercules/api add -DE @types/nodemailer@8.0.1
 ```
 
-- [ ] **Step 2: Migration**
+- [x] **Step 2: Migration**
 
 ```sql
 -- Up Migration
@@ -131,7 +131,7 @@ ALTER TABLE usuarios
   ALTER COLUMN usuario SET NOT NULL, ALTER COLUMN senha_hash SET NOT NULL;
 ```
 
-- [ ] **Step 3: Subir, descer e subir de novo**
+- [x] **Step 3: Subir, descer e subir de novo**
 
 ```bash
 cd apps/api; export DATABASE_URL=postgres://hercules:hercules@localhost:5432/hercules_dev
@@ -141,7 +141,7 @@ npx tsx scripts/smoke-auth.ts
 
 Expected: três "Migrations complete!" e "TODOS OS CHECKS PASSARAM".
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add apps/api pnpm-lock.yaml && git commit -m "feat(api): estrutura de contas por e-mail e Google"
@@ -155,7 +155,7 @@ git add apps/api pnpm-lock.yaml && git commit -m "feat(api): estrutura de contas
 - Create: `apps/api/src/lib/conta-regras.ts`, `apps/api/src/lib/conta-regras.test.ts`, `apps/api/src/lib/rate-limit.test.ts`
 - Modify: `apps/api/src/lib/senha.ts`, `senha.test.ts`, `rate-limit.ts`, `apps/api/src/routes/auth.ts`, `usuarios.ts`, `apps/api/src/config.ts`, `apps/api/scripts/gerar-hash.ts`, `smoke-usuarios.ts`, `smoke-isolamento.ts`
 
-- [ ] **Step 1: Testes que falham**
+- [x] **Step 1: Testes que falham**
 
 `conta-regras.test.ts`:
 
@@ -224,7 +224,7 @@ test("senha nova: de 8 a 128 caracteres", () => {
 Run: `cd apps/api && npx tsx --test "src/**/*.test.ts"`
 Expected: FAIL, módulo e exportações inexistentes.
 
-- [ ] **Step 2: Implementar**
+- [x] **Step 2: Implementar**
 
 `conta-regras.ts`:
 
@@ -337,7 +337,7 @@ Nas rotas `auth.ts` e `usuarios.ts`: `await` em toda chamada de senha e, nos tr�
 
 (em `POST /usuarios` o campo é `body.senha`; depois do teste, usar `body.senha!`). O login fica completo na Task 3. `gerar-hash.ts`: `console.log(await hashSenha(senha));`. Nos dois smokes, as senhas criadas passam a ter 8 caracteres (`"12345678"`) nas criações, resets e logins correspondentes.
 
-- [ ] **Step 3: Ver passar**
+- [x] **Step 3: Ver passar**
 
 ```bash
 cd apps/api && npx tsx --test "src/**/*.test.ts" && npx tsc --noEmit
@@ -345,7 +345,7 @@ cd apps/api && npx tsx --test "src/**/*.test.ts" && npx tsc --noEmit
 
 Expected: todos passam. O `tsc` ainda acusa só `registrarFalha` em `auth.ts`; corrigir já com `registrarFalha(ip, agora, 5)`.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add apps/api && git commit -m "feat(api): senha de 8 caracteres sem travar a API e limites por chave"
@@ -359,7 +359,7 @@ git add apps/api && git commit -m "feat(api): senha de 8 caracteres sem travar a
 - Create: `apps/api/src/db/contas.ts`
 - Modify: `apps/api/src/db/usuarios.ts`, `apps/api/src/lib/auth.ts`, `apps/api/src/routes/auth.ts`, `usuarios.ts`, `packages/shared/src/index.ts`
 
-- [ ] **Step 1: Tipos no shared**
+- [x] **Step 1: Tipos no shared**
 
 Trocar `Usuario` e `UsuarioAtual` e acrescentar o resto:
 
@@ -393,7 +393,7 @@ export interface ExcluirContaInput { senha?: string; idToken?: string }
 export interface BoasVindasInput { dias: 2 | 3 | 4 | null }
 ```
 
-- [ ] **Step 2: `db/usuarios.ts`**
+- [x] **Step 2: `db/usuarios.ts`**
 
 ```ts
 export interface UsuarioRow {
@@ -423,7 +423,7 @@ export async function buscarPorGoogle(googleId: string): Promise<UsuarioRow | nu
 }
 ```
 
-- [ ] **Step 3: `db/contas.ts`**
+- [x] **Step 3: `db/contas.ts`**
 
 ```ts
 import { ulid } from "ulid";
@@ -482,7 +482,7 @@ export async function excluirConta(id: string): Promise<"ok" | "ultimo-admin" | 
 }
 ```
 
-- [ ] **Step 4: Login e sessão**
+- [x] **Step 4: Login e sessão**
 
 Em `lib/auth.ts`, `resolverUsuario` devolve:
 
@@ -541,7 +541,7 @@ Em `routes/auth.ts`, a rota de login:
 
 `auth/check` passa a `return req.usuario;` quando logado. Em `/conta/senha`: responder 422 "sua conta entra com o Google e não tem senha" se `!u.senha_hash`. Em `usuarios.ts`: o reset de senha de conta `google` responde 422 com a mesma ideia, e a exclusão pelo admin usa `excluirConta`.
 
-- [ ] **Step 5: Verificar e commitar**
+- [x] **Step 5: Verificar e commitar**
 
 ```bash
 cd apps/api && npx tsc --noEmit && npx tsx --test "src/**/*.test.ts" && for s in auth usuarios isolamento; do npx tsx scripts/smoke-$s.ts | tail -1; done
@@ -557,7 +557,7 @@ Expected: três "TODOS OS CHECKS PASSARAM". O `tsc` do web pode acusar o tipo no
 **Files:**
 - Create: `apps/api/src/lib/mailer.ts`, `apps/api/src/lib/emails.ts`, `apps/api/src/db/codigos.ts`
 
-- [ ] **Step 1: `mailer.ts`**
+- [x] **Step 1: `mailer.ts`**
 
 ```ts
 import nodemailer, { type Transporter } from "nodemailer";
@@ -589,7 +589,7 @@ export async function enviarEmail(para: string, e: Email): Promise<void> {
 }
 ```
 
-- [ ] **Step 2: `emails.ts`**
+- [x] **Step 2: `emails.ts`**
 
 Só texto, sem link e sem nada digitado pela pessoa.
 
@@ -623,7 +623,7 @@ export const emailSemSenha = (): Email => ({
 });
 ```
 
-- [ ] **Step 3: `db/codigos.ts`**
+- [x] **Step 3: `db/codigos.ts`**
 
 ```ts
 import { randomBytes } from "node:crypto";
@@ -721,7 +721,7 @@ Em `server.ts`, depois do worker do descanso:
     if (config.databaseUrl) { limpar(); setInterval(limpar, 60 * 60 * 1000); }
 ```
 
-- [ ] **Step 4: Verificar e commitar**
+- [x] **Step 4: Verificar e commitar**
 
 ```bash
 cd apps/api && npx tsc --noEmit
@@ -736,7 +736,7 @@ git add apps/api && git commit -m "feat(api): codigos por e-mail com teto de env
 - Create: `apps/api/src/lib/fichas-iniciais.ts`, `apps/api/src/lib/fichas-iniciais.test.ts`
 - Modify: `apps/api/src/db/contas.ts`
 
-- [ ] **Step 1: Teste que falha**
+- [x] **Step 1: Teste que falha**
 
 ```ts
 import { test } from "node:test";
@@ -769,7 +769,7 @@ test("panturrilha e abdômen: 15 repetições e 60 s; o resto, 12 e 90 s", () =>
 
 Run: `npx tsx --test src/lib/fichas-iniciais.test.ts`. Expected: FAIL, módulo não encontrado.
 
-- [ ] **Step 2: Implementar**
+- [x] **Step 2: Implementar**
 
 ```ts
 // Sugestão geral para iniciantes. Mudança de conteúdo passa pela revisão do Angelo.
@@ -826,7 +826,7 @@ export async function concluirBoasVindas(usuarioId: string, dias: DiasIniciais |
 }
 ```
 
-- [ ] **Step 3: Ver passar e commitar**
+- [x] **Step 3: Ver passar e commitar**
 
 ```bash
 cd apps/api && npx tsx --test src/lib/fichas-iniciais.test.ts && npx tsc --noEmit
@@ -841,7 +841,7 @@ git add apps/api && git commit -m "feat(api): fichas iniciais para 2, 3 ou 4 dia
 - Create: `apps/api/src/lib/nonce.ts`, `nonce.test.ts`, `google.ts`
 - Modify: `apps/api/src/db/contas.ts`
 
-- [ ] **Step 1: Teste que falha**
+- [x] **Step 1: Teste que falha**
 
 ```ts
 import { test } from "node:test";
@@ -861,7 +861,7 @@ test("nonce alterado ou malformado não vale", () => {
 });
 ```
 
-- [ ] **Step 2: Implementar**
+- [x] **Step 2: Implementar**
 
 `nonce.ts`:
 
@@ -928,7 +928,7 @@ export async function gastarNonce(c: Pick<PoolClient, "query">, nonce: string): 
 }
 ```
 
-- [ ] **Step 3: Ver passar e commitar**
+- [x] **Step 3: Ver passar e commitar**
 
 ```bash
 cd apps/api && npx tsx --test src/lib/nonce.test.ts && npx tsc --noEmit
@@ -943,7 +943,7 @@ git add apps/api && git commit -m "feat(api): confere a identidade do Google"
 - Create: `apps/api/src/routes/conta.ts`, `apps/api/scripts/smoke-conta.ts`
 - Modify: `apps/api/src/app.ts`, `apps/api/package.json`
 
-- [ ] **Step 1: Smoke que falha**
+- [x] **Step 1: Smoke que falha**
 
 ```ts
 process.env.CADASTRO_ABERTO = "true";
@@ -1090,7 +1090,7 @@ Em `package.json`: `"smoke:conta": "tsx scripts/smoke-conta.ts"`.
 
 Run: `npx tsx scripts/smoke-conta.ts`. Expected: FALHA nas rotas novas, com 404 ou 401.
 
-- [ ] **Step 2: `routes/conta.ts`**
+- [x] **Step 2: `routes/conta.ts`**
 
 ```ts
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
@@ -1314,7 +1314,7 @@ Em `app.ts`: registrar `contaRoutes` e incluir a lista na regra:
     const aberto = !rota?.startsWith("/api/") || rota === "/api/v1/login" || rota === "/api/v1/auth/check" || ROTAS_ABERTAS_CONTA.has(rota);
 ```
 
-- [ ] **Step 3: Ver passar tudo**
+- [x] **Step 3: Ver passar tudo**
 
 O DELETE do `apiFetch` já envia corpo. Rodar em paralelo:
 
@@ -1327,7 +1327,7 @@ pnpm build && (PORT=3099 NODE_ENV=production node dist/server.js & P=$!; sleep 3
 
 Expected: `smoke-conta` sem FALHA; os demais como no `master` (comparar qualquer falha com o checkout do master antes de mexer); a última linha responde 503.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add apps/api && git commit -m "feat(api): cadastro, Google, recuperacao de senha e exclusao de conta"
@@ -1341,7 +1341,7 @@ git add apps/api && git commit -m "feat(api): cadastro, Google, recuperacao de s
 - Create: `apps/web/src/features/auth/dados-locais.ts`, `dados-locais.test.ts`, `cadastro-pendente.ts`, `cadastro-pendente.test.ts`
 - Modify: `auth-offline.ts`, `auth.api.ts`, `useAuth.ts`, `apps/web/src/services/api-error.ts`, `api.ts`, `apps/web/scripts/test-auth-offline.ts`
 
-- [ ] **Step 1: Testes que falham**
+- [x] **Step 1: Testes que falham**
 
 `dados-locais.test.ts`:
 
@@ -1385,7 +1385,7 @@ test("ignora vencido, corrompido e vazio", () => {
 
 Run: `cd apps/web && npx tsx --test "src/features/auth/*.test.ts"`. Expected: FAIL, módulos não encontrados.
 
-- [ ] **Step 2: Implementar**
+- [x] **Step 2: Implementar**
 
 `dados-locais.ts`:
 
@@ -1505,7 +1505,7 @@ export const confirmarExclusao = (b: ConfirmarCodigoInput): Promise<void> => pos
 
 com `const DESLOGADO = { usuario: null, admin: false, metodo: "usuario" as MetodoConta, email: null, boasVindas: false };`.
 
-- [ ] **Step 3: Ver passar e commitar**
+- [x] **Step 3: Ver passar e commitar**
 
 ```bash
 cd apps/web && npx tsc --noEmit && npx tsx --test "src/**/*.test.ts" && pnpm test:auth-offline
@@ -1518,22 +1518,17 @@ git add apps/web && git commit -m "feat(web): dados do aparelho nao passam de um
 
 **Files:**
 - Create: `apps/web/src/features/auth/google.ts`, `BotaoGoogle.tsx`
-- Modify: `apps/web/package.json`, `apps/web/android/gradle.properties`
+- Modify: `apps/web/package.json`, `apps/web/capacitor.config.ts`, `apps/web/scripts/android/build.ts`
 
-- [ ] **Step 1: Plugin só com o Google**
+- [x] **Step 1: Plugin só com o Google**
 
 ```bash
 pnpm --filter @hercules/web add -E @capgo/capacitor-social-login@8.7.13
-cat >> apps/web/android/gradle.properties <<'EOF'
-
-# Só o Google: sem isto o plugin embarca os SDKs do Facebook e da Apple.
-socialLogin.facebook.include=false
-socialLogin.apple.include=false
-socialLogin.twitter.include=false
-EOF
 ```
 
-- [ ] **Step 2: `google.ts`**
+Em `capacitor.config.ts`, `SocialLogin: { providers: { google: true, facebook: false, apple: false, twitter: false } }`. O `cap sync` grava isso no plugin; em `gradle.properties` não faz efeito, e o SDK do Facebook e a permissão `AD_ID` entram no APK. O `build.ts` falha se eles voltarem ao manifesto.
+
+- [x] **Step 2: `google.ts`**
 
 ```ts
 import { ehAndroid } from "../../lib/plataforma.ts";
@@ -1582,7 +1577,7 @@ export const googleDisponivel = (): boolean => CLIENTE_GOOGLE !== "";
 export const googleNativo = ehAndroid;
 ```
 
-- [ ] **Step 3: `BotaoGoogle.tsx`**
+- [x] **Step 3: `BotaoGoogle.tsx`**
 
 O `versao` obriga um nonce novo depois de cada uso no site, porque o servidor só aceita cada um uma vez.
 
@@ -1626,7 +1621,7 @@ export function BotaoGoogle({ aoReceber, aoFalhar, texto = "Entrar com Google" }
 
 `public/google-g.svg`: o "G" oficial das diretrizes de marca do Google, sem alteração.
 
-- [ ] **Step 4: Conferir o pacote e commitar**
+- [x] **Step 4: Conferir o pacote e commitar**
 
 ```bash
 cd apps/web && npx tsc --noEmit && VITE_API_URL=http://localhost:3001 pnpm android:build assembleDebug
@@ -1644,7 +1639,7 @@ Expected: o `grep` não acha nada. Se achar, remover com `tools:node="remove"` n
 - Create: `apps/web/src/features/auth/Entrada.tsx`, `CampoCodigo.tsx`, `Aceites.tsx`, `BoasVindas.tsx`
 - Modify: `AuthGate.tsx`, `apps/web/src/main.tsx`
 
-- [ ] **Step 1: `CampoCodigo.tsx`**
+- [x] **Step 1: `CampoCodigo.tsx`**
 
 ```tsx
 import { useEffect, useState } from "react";
@@ -1669,7 +1664,7 @@ export function CampoCodigo({ pedido, valor, aoMudar }: { pedido: string; valor:
 }
 ```
 
-- [ ] **Step 2: `Aceites.tsx`**
+- [x] **Step 2: `Aceites.tsx`**
 
 ```tsx
 import type { AceiteInput } from "@hercules/shared";
@@ -1694,7 +1689,7 @@ export function Aceites({ valor, aoMudar }: { valor: AceiteInput; aoMudar: (v: A
 }
 ```
 
-- [ ] **Step 3: `Entrada.tsx`**
+- [x] **Step 3: `Entrada.tsx`**
 
 Os campos digitados ficam em `sessionStorage`, exceto a senha, para voltar dos Termos sem perder nome e e-mail.
 
@@ -1831,7 +1826,7 @@ export function Entrada({ aoEntrar, extra }: { aoEntrar: () => Promise<void>; ex
 
 No site, "Corrigir o e-mail" de um cadastro não acontece, porque o cadastro só existe no app.
 
-- [ ] **Step 4: `BoasVindas.tsx`**
+- [x] **Step 4: `BoasVindas.tsx`**
 
 ```tsx
 import { useState } from "react";
@@ -1873,7 +1868,7 @@ export function BoasVindas({ aoConcluir }: { aoConcluir: () => Promise<void> }) 
 }
 ```
 
-- [ ] **Step 5: `AuthGate.tsx` e `main.tsx`**
+- [x] **Step 5: `AuthGate.tsx` e `main.tsx`**
 
 Em `AuthGate`, manter `BotaoInstalar` e trocar o corpo:
 
@@ -1915,7 +1910,7 @@ As três páginas nascem na Task 11; commitar as duas tarefas juntas.
 - Create: `apps/web/src/routes/publicas/PaginaPublica.tsx`, `PrivacidadePage.tsx`, `TermosPage.tsx`, `ExcluirContaPage.tsx`
 - Modify: `ContaPage.tsx`, `UsuariosPage.tsx`, `MaisPage.tsx`
 
-- [ ] **Step 1: `PaginaPublica.tsx`**
+- [x] **Step 1: `PaginaPublica.tsx`**
 
 ```tsx
 import type { ReactNode } from "react";
@@ -1932,13 +1927,13 @@ export function PaginaPublica({ titulo, children }: { titulo: string; children: 
 }
 ```
 
-- [ ] **Step 2: Textos legais**
+- [x] **Step 2: Textos legais**
 
 Antes de escrever, levantar três fatos: razão social e CNPJ (com o Angelo), país da VPS (`curl -s https://ipinfo.io/108.174.145.225/country`) e as tabelas com dado pessoal (`\d` no banco). Cada afirmação precisa bater com o código. `PrivacidadePage` cobre, nesta ordem: quem é o responsável e o contato; que dados guardamos (nome, e-mail, identificador do Google, peso, altura, objetivo, fichas, treinos, trajetos com hora e posição, IP por até 48 horas para conter abuso); para que servem, com o consentimento específico para saúde e localização; GPS só durante a corrida iniciada pela pessoa, inclusive com a tela apagada; que não há anúncio nem venda de dados; quem participa (VPS e país, Google na entrada, GoDaddy no e-mail, OpenStreetMap, que recebe o IP ao abrir o mapa); por quanto tempo, com exclusão imediata e até 14 dias nos backups; direitos pela LGPD e como pedir; só para maiores de 18; data e versão. `TermosPage` cobre: o que é o app, orientação de saúde da seção 8 da spec, conta e senha, uso indevido, conteúdo dos vídeos com link para `/licencas`, disponibilidade, encerramento e lei brasileira.
 
 Entregar os dois textos ao Angelo para leitura antes do commit.
 
-- [ ] **Step 3: `ExcluirContaPage.tsx`**
+- [x] **Step 3: `ExcluirContaPage.tsx`**
 
 ```tsx
 import { useState, type FormEvent } from "react";
@@ -2001,7 +1996,7 @@ export function ExcluirContaPage() {
 }
 ```
 
-- [ ] **Step 4: `ContaPage.tsx`**
+- [x] **Step 4: `ContaPage.tsx`**
 
 O cabeçalho mostra nome, e-mail e "Entra com Google", "Entra com e-mail" ou "Entra com usuário". O bloco de senha só aparece se `metodo !== "google"`. `sair` e a exclusão ficam:
 
@@ -2040,7 +2035,7 @@ com `import { carregar as carregarFila } from "../features/sessao/fila-salvament
 
 `UsuariosPage`: abaixo do nome, `{u.email ?? "usuário"} · {u.metodo}` em `text-xs text-neutral-500`; o botão "reset" some quando `u.metodo === "google"`. `MaisPage`: links para `/privacidade` e `/termos` ao lado de Licenças.
 
-- [ ] **Step 5: Verificar e commitar (Tasks 10 e 11)**
+- [x] **Step 5: Verificar e commitar (Tasks 10 e 11)**
 
 ```bash
 cd apps/web && npx tsc --noEmit && npx tsx --test "src/**/*.test.ts" && pnpm build
@@ -2051,19 +2046,19 @@ git add apps/web && git commit -m "feat(web): criar conta, recuperar senha, boas
 
 ### Task 12: Fluxo completo no emulador e no navegador
 
-- [ ] **Step 1: Subir**
+- [x] **Step 1: Subir**
 
 API local com `CADASTRO_ABERTO=true` e sem SMTP (o código aparece no log da API local), emulador `hercules_36`, `adb reverse tcp:3001 tcp:3001`, APK de debug com `VITE_API_URL=http://localhost:3001`.
 
-- [ ] **Step 2: Roteiro no app**
+- [x] **Step 2: Roteiro no app**
 
 Cada linha com captura de tela: criar conta por e-mail; sair para outro app no meio e voltar na tela do código; código errado e depois certo; escolher 3 dias e ver as fichas; fazer um treino; sair com treino pendente e ver o aviso; entrar com outra conta e conferir que nada da anterior aparece; recuperar senha; excluir a conta; abrir Termos no meio do cadastro e voltar com nome e e-mail preenchidos; botão voltar em cada etapa; tela de 320 px sem corte.
 
-- [ ] **Step 3: Roteiro no site**
+- [x] **Step 3: Roteiro no site**
 
 `pnpm dev` com o mesmo servidor: entrar com a conta criada no app; ausência de "Criar conta"; `/privacidade`, `/termos` e `/excluir-conta` abrem deslogado; exclusão por código e por usuário; login das contas antigas igual a hoje.
 
-- [ ] **Step 4: Regressão completa**
+- [x] **Step 4: Regressão completa**
 
 Rodar os testes da API, do web e do shared, os smokes e `pnpm typecheck`. `test:sessao-local` já falhava no `master` (9 casos) e segue fora desta etapa. Corrigir o que aparecer, um commit por correção.
 
@@ -2157,7 +2152,7 @@ Task 15 pronta e dump do dia conferido. O merge leva junto a etapa 1, que o Ange
 
 - [ ] **Step 2: Configurar e publicar**
 
-No `.env` da VPS, com backup do arquivo: `CONTA_SEGREDO` gerado lá mesmo com `openssl rand -base64 32` sem exibir, `GOOGLE_CLIENT_ID`, `SMTP_*`, `SMTP_FROM`, `CADASTRO_ABERTO=false`. O front da VPS precisa de `VITE_GOOGLE_CLIENT_ID` no build. Rodar o `deploy.sh`, que aplica a migration.
+No `.env` da VPS, com backup do arquivo: `CONTA_SEGREDO` gerado lá mesmo com `openssl rand -base64 32` sem exibir, `GOOGLE_CLIENT_ID`, `SMTP_*`, `SMTP_FROM`, `CADASTRO_ABERTO=false`. Conferir por quanto tempo o nginx e o journal guardam IP: a política promete até 14 dias. O front da VPS precisa de `VITE_GOOGLE_CLIENT_ID` no build. Rodar o `deploy.sh`, que aplica a migration.
 
 - [ ] **Step 3: Conferir**
 
