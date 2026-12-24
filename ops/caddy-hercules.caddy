@@ -1,0 +1,21 @@
+hercules.correainfo.com.br {
+    reverse_proxy 127.0.0.1:3002
+    # Registro de acesso guardado por 6 meses (Marco Civil, art. 15). O prazo fica em
+    # /etc/logrotate.d/hercules-acessos; por isso o rodizio do Caddy esta desligado.
+    # So data, hora, IP e pedido: cabecalhos e o que vem depois do "?" ficam fora.
+    log {
+        output file /var/log/caddy-hercules/acessos.log {
+            roll_disabled
+        }
+        format filter {
+            wrap json
+            fields {
+                request>headers delete
+                request>tls delete
+                resp_headers delete
+                user_id delete
+                request>uri regexp \?.*$ ""
+            }
+        }
+    }
+}

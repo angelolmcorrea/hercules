@@ -36,12 +36,12 @@ export function ExcluirContaPage() {
     finally { setOcupado(false); }
   }
 
-  if (etapa === "pronto") return <PaginaPublica titulo="Conta excluída"><p>Sua conta do Hércules e os dados dela foram apagados. As cópias de segurança somem em até 14 dias.</p></PaginaPublica>;
+  if (etapa === "pronto") return <PaginaPublica titulo="Conta excluída"><p>Sua conta do Hércules e os dados dela foram apagados. As cópias de segurança somem em até 35 dias.</p></PaginaPublica>;
   const pronto = etapa === "email" ? !!email : etapa === "codigo" ? codigo.length === 6 : !!usuario && !!senha;
   return (
     <PaginaPublica titulo="Excluir conta">
       <p>Aqui você exclui sua conta do Hércules, da Corrêa Info, sem precisar do app.</p>
-      <p>São apagados na hora: perfil, fichas, treinos, corridas com trajeto e exercícios que você criou. Não dá para desfazer. As cópias de segurança somem em até 14 dias.</p>
+      <p>São apagados na hora: perfil, fichas, treinos, corridas com trajeto e exercícios que você criou. Não dá para desfazer. As cópias de segurança somem em até 35 dias, e os registros de acesso (data, hora e IP), em 6 meses.</p>
       <form onSubmit={(e) => void enviar(e)} className="max-w-xs space-y-3">
         {etapa === "email" && <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="E-mail da conta" autoComplete="email" className={input} />}
         {etapa === "codigo" && <><p className="text-sm">Se existir uma conta com esse e-mail, o código chega em instantes.</p><CampoCodigo pedido={pedido} valor={codigo} aoMudar={setCodigo} /></>}

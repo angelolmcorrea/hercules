@@ -1,0 +1,11 @@
+# Registro de acesso do Hercules: um arquivo por dia, apagado depois de 6 meses.
+/var/log/caddy-hercules/acessos.log {
+	daily
+	rotate 183
+	maxage 184
+	dateext
+	compress
+	missingok
+	copytruncate
+	su caddy caddy
+}
