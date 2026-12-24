@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { ulid } from "ulid";
 import type { PoolClient } from "pg";
 import { FICHAS_INICIAIS, prescricao, type DiasIniciais } from "../lib/fichas-iniciais.js";
+import { NONCE_MS } from "../lib/nonce.js";
 import { pool } from "./pool.js";
 
 export async function emTransacao<T>(fn: (c: PoolClient) => Promise<T>): Promise<T> {
@@ -75,4 +76,10 @@ export async function concluirBoasVindas(usuarioId: string, dias: DiasIniciais |
       }
     }
   });
+}
+
+// true só na primeira vez: o mesmo token do Google não abre duas sessões.
+export async function gastarNonce(c: Pick<PoolClient, "query">, nonce: string): Promise<boolean> {
+  const r = await c.query(`INSERT INTO nonces_usados (nonce, expira_em) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [nonce, new Date(Date.now() + NONCE_MS)]);
+  return r.rowCount === 1;
 }
