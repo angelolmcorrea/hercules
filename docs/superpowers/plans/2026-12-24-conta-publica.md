@@ -2068,7 +2068,7 @@ Rodar os testes da API, do web e do shared, os smokes e `pnpm typecheck`. `test:
 
 **Depende do Angelo:** conta no Google Cloud.
 
-- [ ] **Step 1: Guiar a criação**
+- [x] **Step 1: Guiar a criação**
 
 Projeto "Hercules"; tela de consentimento externa, com `herculesapp.fit@gmail.com`, links de privacidade e termos, só escopos básicos. Um cliente Web com origens `https://hercules.correainfo.com.br` e `http://localhost:5173`. Dois clientes Android para `com.correainfo.hercules`, com o SHA-1 da chave de debug e o da nossa:
 
@@ -2078,11 +2078,11 @@ K=$(ls -d /c/Users/angel/.jdks/hercules-21/jdk-21*)/bin/keytool
 JAVA_HOME=$(cygpath -m /c/Users/angel/.jdks/hercules-21/jdk-21*) /c/android-sdk/build-tools/35.0.0/apksigner.bat verify --print-certs apps/web/android/app/build/outputs/apk/release/app-release.apk | grep SHA-1
 ```
 
-- [ ] **Step 2: Provar**
+- [x] **Step 2: Provar**
 
 `GOOGLE_CLIENT_ID` na API e `VITE_GOOGLE_CLIENT_ID` no front recebem o ID do cliente **Web** (é público). `build.ts` passa a exigir `VITE_GOOGLE_CLIENT_ID` em release, como já faz com a API. No emulador, com uma conta Google adicionada pelo Angelo: criar, sair, entrar, excluir. No site: entrar com a mesma conta. Conferir que o `nonce` do token chega sem transformação; se o Android o enviar com hash, `lerTokenGoogle` deve comparar o valor recebido com o esperado, sem retirar a verificação.
 
-- [ ] **Step 3: Commit e pendência da etapa 4**
+- [x] **Step 3: Commit e pendência da etapa 4**
 
 Registrar no ADR que a chave de assinatura da Play precisa virar um terceiro cliente Android após o primeiro envio.
 
