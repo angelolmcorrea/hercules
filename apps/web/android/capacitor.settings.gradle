@@ -16,3 +16,6 @@ project(':capacitor-local-notifications').projectDir = new File('../../../node_m
 
 include ':capacitor-share'
 project(':capacitor-share').projectDir = new File('../../../node_modules/.pnpm/@capacitor+share@8.0.4_@capacitor+core@8.7.2/node_modules/@capacitor/share/android')
+
+include ':capgo-capacitor-social-login'
+project(':capgo-capacitor-social-login').projectDir = new File('../../../node_modules/.pnpm/@capgo+capacitor-social-login@8.7.13_@capacitor+core@8.7.2/node_modules/@capgo/capacitor-social-login/android')

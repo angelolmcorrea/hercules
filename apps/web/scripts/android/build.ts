@@ -1,6 +1,6 @@
 // Uso: VITE_API_URL=... pnpm android:build <assembleDebug|installDebug|assembleRelease|bundleRelease>
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { embarcar } from "./embarcar-midia.ts";
@@ -43,3 +43,10 @@ const n = embarcar(
 console.log(`Mídia embarcada: ${n} arquivos.`);
 const android = join(web, "android");
 rodar(`"${join(android, "gradlew.bat")}" ${tarefa}`, android);
+
+// O manifesto final junta o de todos os plugins: rastreador nenhum pode entrar por ali.
+const variante = tarefa.endsWith("Release") ? "release" : "debug";
+const manifesto = readFileSync(
+  join(android, `app/build/intermediates/merged_manifest/${variante}/process${variante === "release" ? "Release" : "Debug"}MainManifest/AndroidManifest.xml`), "utf8");
+const proibido = manifesto.match(/com\.facebook[\w.]*|[\w.]*AD_ID|[\w.]*ADSERVICES\w*/g);
+if (proibido) throw new Error(`Manifesto com rastreador: ${[...new Set(proibido)].join(", ")}`);
