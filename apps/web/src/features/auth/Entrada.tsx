@@ -1,3 +1,4 @@
+import { CONTATO_EMAIL } from "@hercules/shared";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { ApiError } from "../../services/api-error.ts";
 import { ehAndroid } from "../../lib/plataforma.ts";
@@ -109,7 +110,7 @@ export function Entrada({ aoEntrar, extra }: { aoEntrar: () => Promise<void>; ex
           <Aceites valor={aceite} aoMudar={setAceite} />
         </>}
         {etapa === "esqueci" && <>
-          <p className="text-sm text-neutral-400">Enviaremos um código para o e-mail da conta. Se você entra com um nome de usuário, fale com contato@correainfo.com.br.</p>
+          <p className="text-sm text-neutral-400">Enviaremos um código para o e-mail da conta. Se você entra com um nome de usuário, fale com {CONTATO_EMAIL}.</p>
           {campoEmail}
         </>}
         {etapa === "aceite-google" && <Aceites valor={aceite} aoMudar={setAceite} />}

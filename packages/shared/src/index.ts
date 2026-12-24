@@ -202,6 +202,8 @@ export interface UsuarioAtual {
   boasVindas: boolean; // ainda precisa escolher as fichas iniciais
 }
 
+// Contato público e remetente dos códigos: um lugar só para trocar.
+export const CONTATO_EMAIL = "herculesapp.fit@gmail.com";
 export const TERMOS_VERSAO = "2026-12-24";
 export interface AceiteInput { maiorDe18ETermos: boolean; dadosSaudeELocal: boolean }
 export interface CadastroInput extends AceiteInput { nome: string; email: string; senha: string }

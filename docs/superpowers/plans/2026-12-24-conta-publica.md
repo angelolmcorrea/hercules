@@ -324,7 +324,7 @@ export async function gastarTempoDeSenha(senha: string): Promise<void> {
   smtpPort: Number(process.env.SMTP_PORT ?? 465),
   smtpUser: process.env.SMTP_USER ?? "",
   smtpPass: process.env.SMTP_PASS ?? "",
-  smtpFrom: process.env.SMTP_FROM ?? "Hércules <contato@correainfo.com.br>",
+  smtpFrom: process.env.SMTP_FROM ?? "Hércules <herculesapp.fit@gmail.com>",
   emailsPorDia: Number(process.env.EMAILS_POR_DIA ?? 200),
 ```
 
@@ -1796,7 +1796,7 @@ export function Entrada({ aoEntrar, extra }: { aoEntrar: () => Promise<void>; ex
           <Aceites valor={aceite} aoMudar={setAceite} />
         </>}
         {etapa === "esqueci" && <>
-          <p className="text-sm text-neutral-400">Enviaremos um código para o e-mail da conta. Se você entra com um nome de usuário, fale com contato@correainfo.com.br.</p>
+          <p className="text-sm text-neutral-400">Enviaremos um código para o e-mail da conta. Se você entra com um nome de usuário, fale com herculesapp.fit@gmail.com.</p>
           {campoEmail}
         </>}
         {etapa === "aceite-google" && <Aceites valor={aceite} aoMudar={setAceite} />}
@@ -1929,7 +1929,7 @@ export function PaginaPublica({ titulo, children }: { titulo: string; children: 
 
 - [x] **Step 2: Textos legais**
 
-Antes de escrever, levantar três fatos: razão social e CNPJ (com o Angelo), país da VPS (`curl -s https://ipinfo.io/108.174.145.225/country`) e as tabelas com dado pessoal (`\d` no banco). Cada afirmação precisa bater com o código. `PrivacidadePage` cobre, nesta ordem: quem é o responsável e o contato; que dados guardamos (nome, e-mail, identificador do Google, peso, altura, objetivo, fichas, treinos, trajetos com hora e posição, IP por até 48 horas para conter abuso); para que servem, com o consentimento específico para saúde e localização; GPS só durante a corrida iniciada pela pessoa, inclusive com a tela apagada; que não há anúncio nem venda de dados; quem participa (VPS e país, Google na entrada, GoDaddy no e-mail, OpenStreetMap, que recebe o IP ao abrir o mapa); por quanto tempo, com exclusão imediata e até 14 dias nos backups; direitos pela LGPD e como pedir; só para maiores de 18; data e versão. `TermosPage` cobre: o que é o app, orientação de saúde da seção 8 da spec, conta e senha, uso indevido, conteúdo dos vídeos com link para `/licencas`, disponibilidade, encerramento e lei brasileira.
+Antes de escrever, levantar três fatos: razão social e CNPJ (com o Angelo), país da VPS (`curl -s https://ipinfo.io/108.174.145.225/country`) e as tabelas com dado pessoal (`\d` no banco). Cada afirmação precisa bater com o código. `PrivacidadePage` cobre, nesta ordem: quem é o responsável e o contato; que dados guardamos (nome, e-mail, identificador do Google, peso, altura, objetivo, fichas, treinos, trajetos com hora e posição, IP por até 48 horas para conter abuso); para que servem, com o consentimento específico para saúde e localização; GPS só durante a corrida iniciada pela pessoa, inclusive com a tela apagada; que não há anúncio nem venda de dados; quem participa (VPS e país, Google na entrada e no e-mail, OpenStreetMap, que recebe o IP ao abrir o mapa); por quanto tempo, com exclusão imediata e até 14 dias nos backups; direitos pela LGPD e como pedir; só para maiores de 18; data e versão. `TermosPage` cobre: o que é o app, orientação de saúde da seção 8 da spec, conta e senha, uso indevido, conteúdo dos vídeos com link para `/licencas`, disponibilidade, encerramento e lei brasileira.
 
 Entregar os dois textos ao Angelo para leitura antes do commit.
 
@@ -1990,7 +1990,7 @@ export function ExcluirContaPage() {
         <button type="submit" disabled={ocupado || !pronto} className={btnPrimario}>{etapa === "email" ? "Enviar código" : "Excluir minha conta"}</button>
         <button type="button" onClick={() => { setMsg(null); setEtapa(etapa === "usuario" ? "email" : "usuario"); }} className="w-full py-2 text-sm underline">{etapa === "usuario" ? "Usar e-mail" : "Minha conta é antiga e entra com usuário"}</button>
       </form>
-      <p className="text-sm">Não conseguiu? Escreva para <a className="text-acento underline" href="mailto:contato@correainfo.com.br">contato@correainfo.com.br</a>.</p>
+      <p className="text-sm">Não conseguiu? Escreva para <a className="text-acento underline" href="mailto:herculesapp.fit@gmail.com">herculesapp.fit@gmail.com</a>.</p>
     </PaginaPublica>
   );
 }
@@ -2070,7 +2070,7 @@ Rodar os testes da API, do web e do shared, os smokes e `pnpm typecheck`. `test:
 
 - [ ] **Step 1: Guiar a criação**
 
-Projeto "Hercules"; tela de consentimento externa, com `contato@correainfo.com.br`, links de privacidade e termos, só escopos básicos. Um cliente Web com origens `https://hercules.correainfo.com.br` e `http://localhost:5173`. Dois clientes Android para `com.correainfo.hercules`, com o SHA-1 da chave de debug e o da nossa:
+Projeto "Hercules"; tela de consentimento externa, com `herculesapp.fit@gmail.com`, links de privacidade e termos, só escopos básicos. Um cliente Web com origens `https://hercules.correainfo.com.br` e `http://localhost:5173`. Dois clientes Android para `com.correainfo.hercules`, com o SHA-1 da chave de debug e o da nossa:
 
 ```bash
 K=$(ls -d /c/Users/angel/.jdks/hercules-21/jdk-21*)/bin/keytool
@@ -2090,21 +2090,21 @@ Registrar no ADR que a chave de assinatura da Play precisa virar um terceiro cli
 
 ### Task 14: E-mail de verdade
 
-**Depende do Angelo:** caixa `contato@correainfo.com.br`.
+**Depende do Angelo:** senha de app da conta `herculesapp.fit@gmail.com` (exige verificação em duas etapas).
 
 - [ ] **Step 1: Descobrir o produto e a conexão**
 
-O MX aponta para `secureserver.net`, o que indica Workspace. Confirmar no painel com o Angelo. Da VPS, só leitura:
+`SMTP_HOST=smtp.gmail.com`. Da VPS, só leitura:
 
 ```bash
-ssh -i /c/Cerberus/.secrets/berim_vps_root_ed25519 -p 22022 root@108.174.145.225 'for p in 465 587; do timeout 8 bash -c "</dev/tcp/smtpout.secureserver.net/$p" && echo "$p abre" || echo "$p bloqueada"; done'
+ssh -i /c/Cerberus/.secrets/berim_vps_root_ed25519 -p 22022 root@108.174.145.225 'for p in 465 587; do timeout 8 bash -c "</dev/tcp/smtp.gmail.com/$p" && echo "$p abre" || echo "$p bloqueada"; done'
 ```
 
-Se as duas estiverem bloqueadas, ou se a caixa for Microsoft 365 sem envio por senha, **parar e levar ao Angelo**.
+Se as duas estiverem bloqueadas, **parar e levar ao Angelo**.
 
 - [ ] **Step 2: Prova de entrega**
 
-Com as `SMTP_*` definidas pelo Angelo no próprio terminal, enviar um código para um Gmail e um Outlook dele. Nos cabeçalhos, `SPF` ou `DKIM` precisa passar alinhado, porque o domínio publica `DMARC p=reject`.
+Com as `SMTP_*` definidas pelo Angelo no próprio terminal, enviar um código para um Gmail e um Outlook dele. Nos cabeçalhos, `SPF` ou `DKIM` precisa passar alinhado.
 
 Expected: caixa de entrada nos dois, em até 1 minuto. Spam conta como falha.
 

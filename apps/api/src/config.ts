@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { CONTATO_EMAIL } from "@hercules/shared";
 
 export const isProd = process.env.NODE_ENV === "production";
 
@@ -21,6 +22,6 @@ export const config = {
   smtpPort: Number(process.env.SMTP_PORT ?? 465),
   smtpUser: process.env.SMTP_USER ?? "",
   smtpPass: process.env.SMTP_PASS ?? "",
-  smtpFrom: process.env.SMTP_FROM ?? "Hércules <contato@correainfo.com.br>",
+  smtpFrom: process.env.SMTP_FROM ?? `Hércules <${CONTATO_EMAIL}>`,
   emailsPorDia: Number(process.env.EMAILS_POR_DIA ?? 200),
 };

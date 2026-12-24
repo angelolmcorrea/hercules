@@ -1,4 +1,4 @@
-import { TERMOS_VERSAO } from "@hercules/shared";
+import { CONTATO_EMAIL, TERMOS_VERSAO } from "@hercules/shared";
 import { PaginaPublica } from "./PaginaPublica.tsx";
 
 const link = "text-acento underline";
@@ -40,7 +40,7 @@ export function TermosPage() {
 
       <h2>Lei</h2>
       <p>Valem as leis brasileiras, inclusive o Código de Defesa do Consumidor. Nada aqui retira direitos que a lei garante a você.</p>
-      <p>Dúvidas: <a className={link} href="mailto:contato@correainfo.com.br">contato@correainfo.com.br</a>.</p>
+      <p>Dúvidas: <a className={link} href={`mailto:${CONTATO_EMAIL}`}>{CONTATO_EMAIL}</a>.</p>
     </PaginaPublica>
   );
 }

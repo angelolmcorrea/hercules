@@ -1,7 +1,7 @@
-import { TERMOS_VERSAO } from "@hercules/shared";
+import { CONTATO_EMAIL, TERMOS_VERSAO } from "@hercules/shared";
 import { PaginaPublica } from "./PaginaPublica.tsx";
 
-const contato = <a className="text-acento underline" href="mailto:contato@correainfo.com.br">contato@correainfo.com.br</a>;
+const contato = <a className="text-acento underline" href={`mailto:${CONTATO_EMAIL}`}>{CONTATO_EMAIL}</a>;
 
 export function PrivacidadePage() {
   return (
@@ -31,8 +31,7 @@ export function PrivacidadePage() {
       <h2>Quem mais participa</h2>
       <ul>
         <li><strong>Servidor:</strong> seus dados ficam em um servidor contratado nos Estados Unidos. Isso é uma transferência internacional de dados.</li>
-        <li><strong>Google:</strong> confirma sua identidade, se você escolher entrar com o Google, e fornece a fonte dos títulos, o que revela seu IP a ele.</li>
-        <li><strong>GoDaddy:</strong> entrega os e-mails com códigos.</li>
+        <li><strong>Google:</strong> entrega os e-mails com códigos, confirma sua identidade, se você escolher entrar com o Google, e fornece a fonte dos títulos, o que revela seu IP a ele.</li>
         <li><strong>OpenStreetMap:</strong> fornece o mapa das corridas. Ao abrir um mapa, ele recebe seu IP e a região mostrada, sem seu nome nem o trajeto.</li>
       </ul>
       <p>Também entregamos dados quando a lei ou a Justiça obriga.</p>

@@ -1,3 +1,4 @@
+import { CONTATO_EMAIL } from "@hercules/shared";
 import { useState, type FormEvent } from "react";
 import { ApiError } from "../../services/api-error.ts";
 import { btnPrimario, erro as erroCls, input } from "../../lib/ui.ts";
@@ -52,7 +53,7 @@ export function ExcluirContaPage() {
         <button type="submit" disabled={ocupado || !pronto} className={btnPrimario}>{etapa === "email" ? "Enviar código" : "Excluir minha conta"}</button>
         <button type="button" onClick={() => { setMsg(null); setEtapa(etapa === "usuario" ? "email" : "usuario"); }} className="w-full py-2 text-sm underline">{etapa === "usuario" ? "Usar e-mail" : "Minha conta é antiga e entra com usuário"}</button>
       </form>
-      <p className="text-sm">Não conseguiu? Escreva para <a className="text-acento underline" href="mailto:contato@correainfo.com.br">contato@correainfo.com.br</a>.</p>
+      <p className="text-sm">Não conseguiu? Escreva para <a className="text-acento underline" href={`mailto:${CONTATO_EMAIL}`}>{CONTATO_EMAIL}</a>.</p>
     </PaginaPublica>
   );
 }

@@ -13,8 +13,8 @@ Qualquer pessoa consegue baixar o app Android, criar a própria conta, começar 
 | Entrada | E-mail e senha, ou Google. Quem cadastrou por um entra só por ele |
 | Onde cadastra | Só no app Android. Login no app e no site |
 | Primeira entrada | Escolhe 2, 3 ou 4 dias e recebe fichas prontas; pode pular |
-| Envio de e-mail | Pela caixa do `correainfo.com.br` na GoDaddy |
-| Contato | `contato@correainfo.com.br` |
+| Envio de e-mail | Pela conta Gmail do contato, trocado em 24/12 (antes: caixa GoDaddy) |
+| Contato | `herculesapp.fit@gmail.com` |
 | Idade | Só maiores de 18 anos |
 | Plataforma | Só Android por enquanto; iOS não é compilado nem testado |
 
@@ -86,11 +86,11 @@ Tabela `codigos_email`: finalidade (`cadastro`, `senha` ou `exclusao`), e-mail, 
 
 ## 5. E-mail
 
-- `nodemailer`, com `SMTP_*` no `.env`, como no BerinFit. Remetente: `Hércules <contato@correainfo.com.br>`. Sem configuração, em desenvolvimento, o conteúdo vai para o log; em produção a API recusa o pedido com erro claro.
+- `nodemailer`, com `SMTP_*` no `.env`, como no BerinFit. Remetente: `Hércules <herculesapp.fit@gmail.com>`. Sem configuração, em desenvolvimento, o conteúdo vai para o log; em produção a API recusa o pedido com erro claro.
 - Se o envio do cadastro falhar, a pessoa vê "Não conseguimos enviar o e-mail. Tente de novo." O código nunca vai para o log em produção.
-- **Teto:** a GoDaddy informa 500 envios por SMTP por dia por caixa, e outras fontes citam 250. A trava do app começa em 200 por dia, configurável. Ao atingi-la, o cadastro por e-mail pausa com mensagem, a recuperação de senha tem 50 envios reservados e o login com Google continua.
-- **Risco aceito:** o app divide a caixa com os e-mails da Corrêa Info. Reclamações de spam ou senha vazada afetam os dois. Trocar de provedor é só mudar `SMTP_*`.
-- **A conferir antes de programar o envio:** se a caixa `contato@correainfo.com.br` existe, qual produto da GoDaddy é (Workspace ou Microsoft 365, que usam servidores diferentes) e se a VPS consegue conectar. Se for Microsoft 365, o envio por usuário e senha pode estar bloqueado, e a escolha volta ao Angelo.
+- **Teto:** o Gmail comum limita a cerca de 500 envios por dia. A trava do app começa em 200 por dia, configurável. Ao atingi-la, o cadastro por e-mail pausa com mensagem, a recuperação de senha tem 50 envios reservados e o login com Google continua.
+- **Risco aceito:** conta Gmail criada só para o Hércules em 24/12. Conta nova que manda mensagens automáticas pode cair no spam ou ser limitada; a entrega é testada antes de abrir o cadastro. A senha de app dá acesso à caixa inteira. Trocar de provedor é só mudar `SMTP_*`.
+- **Conexão:** `smtp.gmail.com`, porta 465 ou 587, com senha de app, que exige verificação em duas etapas. O remetente precisa ser a própria conta. Falta conferir se a VPS consegue conectar.
 
 ## 6. Limites contra abuso
 
@@ -150,8 +150,8 @@ Aviso na tela: "Sugestão geral para quem está começando. Não substitui a ori
 
 ## 10. Privacidade e backup
 
-- Responsável: Corrêa Info, `contato@correainfo.com.br`. Razão social e CNPJ que aparecem no texto são confirmados com o Angelo.
-- A política descreve o que o app realmente guarda: nome, e-mail, peso, altura, objetivo, treinos e trajetos de corrida com GPS, inclusive com a tela apagada; que o servidor fica na VPS e em que país; que Google, GoDaddy e OpenStreetMap participam; e como apagar tudo.
+- Responsável: Corrêa Info, `herculesapp.fit@gmail.com`. Razão social e CNPJ que aparecem no texto são confirmados com o Angelo.
+- A política descreve o que o app realmente guarda: nome, e-mail, peso, altura, objetivo, treinos e trajetos de corrida com GPS, inclusive com a tela apagada; que o servidor fica na VPS e em que país; que Google e OpenStreetMap participam; e como apagar tudo.
 - Eu escrevo os textos; eles não passaram por advogado. O Angelo revisa antes de publicar.
 - **O Hércules não tem backup automático registrado no runbook, só cópias manuais.** Com clientes de fora, isso precisa existir antes de abrir o cadastro: cópia diária, 14 dias de retenção, com teste de restauração. A cópia fica também fora da VPS, em destino a escolher com o Angelo.
 - A política informa que dados excluídos somem dos backups em até 14 dias. As cópias manuais antigas em `/var/backups` e `/root/backups` contrariam isso; apagá-las depende do "sim" do Angelo.
@@ -178,7 +178,7 @@ Aviso na tela: "Sugestão geral para quem está começando. Não substitui a ori
 
 ## Depende do Angelo
 
-1. Caixa `contato@correainfo.com.br` e a senha dela no `.env`, sem passar pelo chat.
+1. Caixa `herculesapp.fit@gmail.com` e uma senha de app dela no `.env`, sem passar pelo chat.
 2. Projeto no Google Cloud, com guia passo a passo.
 3. Revisão das fichas, da política e dos termos; razão social e CNPJ.
 4. Destino do backup fora da VPS.
