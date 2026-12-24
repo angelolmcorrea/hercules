@@ -13,6 +13,8 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- Em WebView antigo o Capacitor recua a pagina das barras do sistema; a faixa mostra este fundo. -->
+        <item name="android:windowBackground">@color/fundo_app</item>
     </style>
 
 
