@@ -13,6 +13,7 @@ if (!TAREFAS.includes(tarefa)) throw new Error(`Tarefa inválida. Use: ${TAREFAS
 const api = process.env.VITE_API_URL;
 if (!api) throw new Error("Defina VITE_API_URL: sem ela o app chama a si mesmo.");
 if (tarefa.endsWith("Release") && !api.startsWith("https://")) throw new Error("Release exige VITE_API_URL com https.");
+if (tarefa.endsWith("Release") && !process.env.VITE_GOOGLE_CLIENT_ID) throw new Error("Release exige VITE_GOOGLE_CLIENT_ID: sem ele o app sai sem o login com Google.");
 
 function acharJdk21(): string {
   const base = "C:/Users/angel/.jdks/hercules-21";
