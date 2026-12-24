@@ -41,7 +41,7 @@ export function TreinoPage() {
           <h1 className={tituloPagina}>Treino</h1>
           {treino && <p className="truncate text-sm font-semibold text-acento">{treino.nome}</p>}
         </div>
-        {treinos && !faltaEscolher && <button type="button" onClick={() => (podeCriarFicha(acesso) ? criar.mutate() : nav("/assinatura"))} disabled={criar.isPending} aria-label="Nova ficha" className="flex h-11 w-11 items-center justify-center rounded-full bg-acento text-2xl font-bold text-black hover:bg-acento-escuro disabled:opacity-50">{podeCriarFicha(acesso) ? "+" : <Cadeado />}</button>}
+        {treinos && !faltaEscolher && <button type="button" onClick={() => (podeCriarFicha(acesso) ? criar.mutate() : nav("/assinatura"))} disabled={criar.isPending} aria-label="Nova ficha" className="flex h-11 w-11 items-center justify-center rounded-full bg-acento text-2xl font-bold text-black hover:bg-acento-escuro disabled:opacity-50">{podeCriarFicha(acesso) ? "+" : <Cadeado cor="text-black" />}</button>}
       </header>
       {acesso.plano.faltaEscolher && <section className="px-5 pt-5"><AvisoPlano titulo="Escolha sua ficha" texto="Sua assinatura terminou. Escolha qual ficha sua continua livre." para="/escolher-ficha" botao="Escolher" /></section>}
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../features/auth/useAuth.ts";
@@ -9,6 +9,7 @@ import { btnPrimario, card, erro as erroCls, telaSimples, tituloPagina } from ".
 
 export function EscolherFichaPage() {
   const nav = useNavigate();
+  useEffect(() => window.scrollTo(0, 0), []); // quem chega por um cadeado vem com a tela rolada
   const qc = useQueryClient();
   const { plano } = useAcesso();
   const definirPlano = useAuth((s) => s.definirPlano);

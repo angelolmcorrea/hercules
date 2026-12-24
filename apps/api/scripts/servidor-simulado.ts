@@ -12,6 +12,9 @@ trocarPlayNoTeste({
     const [marca, plano, contaId, instante, anterior] = token.split("|");
     if (marca !== "sim" || (plano !== "mensal" && plano !== "anual") || !contaId) return { tipo: "invalida" };
     const { rows } = anterior ? await pool!.query<{ token: string }>(`SELECT token FROM assinaturas WHERE split_part(token, '|', 4) = $1`, [anterior]) : { rows: [] };
+    // Encerrada direto no banco (para ver o vencimento) continua encerrada.
+    const { rows: [atual] } = await pool!.query<{ estado: string; validade: Date | null }>(`SELECT estado, validade FROM assinaturas WHERE token = $1`, [token]);
+    if (atual?.estado === "encerrada") return { tipo: "ok", compra: { estado: "encerrada", plano, validade: atual.validade, renova: false, confirmada: true, contaId, tokenAnterior: null } };
     const validade = new Date(Number(instante) + 7 * 24 * 3600_000);
     return { tipo: "ok", compra: { estado: "ativa", plano, validade, renova: true, confirmada: false, contaId, tokenAnterior: rows[0]?.token ?? null } };
   },

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import type { Plano } from "@hercules/shared";
@@ -21,6 +21,7 @@ const LIBERA = [
 
 export function AssinaturaPage() {
   const nav = useNavigate();
+  useEffect(() => window.scrollTo(0, 0), []); // quem chega por um cadeado vem com a tela rolada
   const qc = useQueryClient();
   const { plano } = useAcesso();
   const playContaId = useAuth((s) => s.playContaId);

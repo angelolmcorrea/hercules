@@ -19,3 +19,6 @@ project(':capacitor-share').projectDir = new File('../../../node_modules/.pnpm/@
 
 include ':capgo-capacitor-social-login'
 project(':capgo-capacitor-social-login').projectDir = new File('../../../node_modules/.pnpm/@capgo+capacitor-social-login@8.7.13_@capacitor+core@8.7.2/node_modules/@capgo/capacitor-social-login/android')
+
+include ':capgo-native-purchases'
+project(':capgo-native-purchases').projectDir = new File('../../../node_modules/.pnpm/@capgo+native-purchases@8.11.2_@capacitor+core@8.7.2/node_modules/@capgo/native-purchases/android')
