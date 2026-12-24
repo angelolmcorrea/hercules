@@ -14,6 +14,7 @@ import type {
 } from "@hercules/shared";
 import { montarSeriesDaFicha, type UltimaVezItem } from "@hercules/shared";
 import { pool } from "./pool.js";
+import { RecusaPlano, exigirEdicao, regraDaSessao } from "./plano.js";
 import { buscarComExercicios } from "./rotinas.js";
 import { buscarPorId as buscarExercicio } from "./exercicios.js";
 import { normalizarReps } from "../lib/reps.js";
@@ -97,12 +98,14 @@ async function montarSessao(usuarioId: string, sessaoRow: SessaoRow): Promise<Se
   const exercicios: ExercicioSessao[] = [];
   if (rotina) {
     for (const re of rotina.exercicios) {
+      const series = serieRows.filter((r) => r.rotina_exercicio_id === re.id).map(toSerie);
+      if (re.bloqueado && series.length === 0) continue; // ficou de fora ao começar
       exercicios.push({
         rotinaExercicioId: re.id,
         exercicioId: re.exercicioId,
         descansoSeg: re.descansoSeg ?? re.exercicio.descansoPadraoSeg ?? DESCANSO_PADRAO_SEG,
         exercicio: re.exercicio,
-        series: serieRows.filter((r) => r.rotina_exercicio_id === re.id).map(toSerie),
+        series,
         ultimaVez: (ultima.get(re.exercicioId) ?? []).map((u) => u.peso).filter((p): p is number => p !== null),
       });
     }
@@ -193,10 +196,12 @@ export async function iniciarOuRetomar(usuarioId: string, sessaoId: string, roti
   );
   const existenteDaRotina = emAndamento.rows.find((s) => s.rotina_id === rotinaId);
   if (existenteDaRotina) return montarSessao(usuarioId, existenteDaRotina);
+  if (rotina.bloqueada) throw new RecusaPlano();
+  const liberados = rotina.exercicios.filter((re) => !re.bloqueado);
 
   // Pré-preenche a carga das séries novas com a última usada (ignora aquecimento);
   // sem histórico, cai no peso_alvo da ficha. Reps/RPE seguem vazios.
-  const ultima = await ultimaVezVarios(usuarioId, [...new Set(rotina.exercicios.map((re) => re.exercicioId))]);
+  const ultima = await ultimaVezVarios(usuarioId, [...new Set(liberados.map((re) => re.exercicioId))]);
 
   const client = await db().connect();
   try {
@@ -207,7 +212,7 @@ export async function iniciarOuRetomar(usuarioId: string, sessaoId: string, roti
       [sessaoId, usuarioId, rotinaId, rotina.nome],
     );
     const series = montarSeriesDaFicha(
-      rotina.exercicios.map((re) => ({
+      liberados.map((re) => ({
         id: re.id,
         exercicioId: re.exercicioId,
         exercicio: { nome: re.exercicio.nome },
@@ -242,7 +247,9 @@ export async function iniciarOuRetomar(usuarioId: string, sessaoId: string, roti
 export async function criarConcluida(usuarioId: string, id: string, rotinaId: string, dataISO: string): Promise<SessaoExecucao | null> {
   const rotina = await buscarComExercicios(usuarioId, rotinaId);
   if (!rotina) return null;
-  const ultima = await ultimaVezVarios(usuarioId, [...new Set(rotina.exercicios.map((re) => re.exercicioId))]);
+  if (rotina.bloqueada) throw new RecusaPlano();
+  const liberados = rotina.exercicios.filter((re) => !re.bloqueado);
+  const ultima = await ultimaVezVarios(usuarioId, [...new Set(liberados.map((re) => re.exercicioId))]);
 
   const client = await db().connect();
   try {
@@ -253,7 +260,7 @@ export async function criarConcluida(usuarioId: string, id: string, rotinaId: st
       [id, usuarioId, rotinaId, rotina.nome, dataISO],
     );
     const series = montarSeriesDaFicha(
-      rotina.exercicios.map((re) => ({
+      liberados.map((re) => ({
         id: re.id,
         exercicioId: re.exercicioId,
         exercicio: { nome: re.exercicio.nome },
@@ -525,6 +532,7 @@ export async function adicionarSerie(
         );
         posicaoEx = re.rows[0]?.posicao ?? 0;
       }
+      const regra = await regraDaSessao(client, usuarioId, sessaoId, [input.rotinaExercicioId]);
       const numSerie = (meta.rows[0]?.maxn ?? 0) + 1;
       await client.query(
         `INSERT INTO series_registradas
@@ -541,7 +549,7 @@ export async function adicionarSerie(
           FOR UPDATE OF re`,
         [input.rotinaExercicioId, usuarioId],
       );
-      if ((ehDoUsuario.rowCount ?? 0) > 0) {
+      if (regra === "livre" && (ehDoUsuario.rowCount ?? 0) > 0) {
         await client.query(
           `INSERT INTO rotina_exercicio_series (id, rotina_exercicio_id, num_serie, reps_alvo, peso_alvo)
            SELECT $1, $2, COALESCE(MAX(num_serie), 0) + 1, $3, $4
@@ -587,6 +595,7 @@ export async function adicionarExercicioSessao(
 
     const jaExiste = await client.query(`SELECT 1 FROM rotina_exercicios WHERE id = $1`, [input.rotinaExercicioId]);
     if (jaExiste.rowCount === 0) {
+      await exigirEdicao(client, usuarioId, rotinaId);
       const exRow = await client.query<{ nome: string }>(`SELECT nome FROM exercicios WHERE id = $1`, [input.exercicioId]);
       if (exRow.rowCount === 0) { await client.query("ROLLBACK"); return null; } // exercício inexistente
       const nome = exRow.rows[0]!.nome;
@@ -657,13 +666,14 @@ export async function reordenarSessao(
       await client.query("ROLLBACK");
       return null;
     }
+    const regra = await regraDaSessao(client, usuarioId, sessaoId, ordem);
     for (let i = 0; i < ordem.length; i++) {
       const reId = ordem[i]!;
       await client.query(
         `UPDATE series_registradas SET posicao_ex = $3 WHERE sessao_id = $1 AND rotina_exercicio_id = $2`,
         [sessaoId, reId, i],
       );
-      await client.query(
+      if (regra === "livre") await client.query(
         `UPDATE rotina_exercicios re SET posicao = $2
            WHERE re.id = $1 AND EXISTS (SELECT 1 FROM rotinas r WHERE r.id = re.rotina_id AND r.usuario_id = $3)`,
         [reId, i, usuarioId],
@@ -701,6 +711,7 @@ export async function removerSerie(
       [serieId, sessaoId],
     );
     const reId = alvo.rows[0]?.rotina_exercicio_id ?? null;
+    const regra = alvo.rows[0] ? await regraDaSessao(client, usuarioId, sessaoId, reId ? [reId] : []) : "livre";
     const del = await client.query(`DELETE FROM series_registradas WHERE id = $1 AND sessao_id = $2`, [serieId, sessaoId]);
     if ((del.rowCount ?? 0) > 0 && reId) {
       await client.query(
@@ -720,7 +731,7 @@ export async function removerSerie(
           FOR UPDATE OF re`,
         [reId, usuarioId],
       );
-      if ((ehDoUsuario.rowCount ?? 0) > 0) {
+      if (regra === "livre" && (ehDoUsuario.rowCount ?? 0) > 0) {
         await client.query(
           `DELETE FROM rotina_exercicio_series
             WHERE id = (SELECT id FROM rotina_exercicio_series WHERE rotina_exercicio_id = $1 ORDER BY num_serie DESC LIMIT 1)

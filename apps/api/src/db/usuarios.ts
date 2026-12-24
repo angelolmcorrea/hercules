@@ -41,7 +41,7 @@ export async function listar(): Promise<Usuario[]> {
 }
 export async function criar(id: string, usuario: string, senhaHash: string, admin: boolean): Promise<Usuario> {
   const { rows } = await db().query<UsuarioRow>(
-    `INSERT INTO usuarios (id, usuario, senha_hash, admin, boas_vindas_em) VALUES ($1,$2,$3,$4,now()) RETURNING ${COLS}`,
+    `INSERT INTO usuarios (id, usuario, senha_hash, admin, boas_vindas_em, cortesia) VALUES ($1,$2,$3,$4,now(),true) RETURNING ${COLS}`,
     [id, usuario, senhaHash, admin],
   );
   return toUsuario(rows[0]!);
@@ -57,6 +57,11 @@ export async function definirSenha(id: string, senhaHash: string): Promise<boole
 export async function contarAdmins(): Promise<number> {
   const { rows } = await db().query<{ n: string }>(`SELECT count(*) AS n FROM usuarios WHERE admin = true`);
   return Number(rows[0]!.n);
+}
+
+export async function buscarPlayConta(id: string): Promise<string> {
+  const { rows } = await db().query<{ play_conta_id: string }>(`SELECT play_conta_id FROM usuarios WHERE id = $1`, [id]);
+  return rows[0]?.play_conta_id ?? "";
 }
 
 // --- sessões de auth ---

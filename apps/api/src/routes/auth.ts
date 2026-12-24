@@ -1,9 +1,12 @@
 import type { FastifyInstance } from "fastify";
-import type { LoginInput, TrocarSenhaInput } from "@hercules/shared";
+import type { LoginInput, SessaoAtual, TrocarSenhaInput } from "@hercules/shared";
 import { abrirSessao, clientIp, cookieLimpo, COOKIE_NOME, lerBearer, lerCookie } from "../lib/auth.js";
 import { normalizarEmail } from "../lib/conta-regras.js";
 import { erroDaSenhaNova, gastarTempoDeSenha, hashSenha, verificarSenha } from "../lib/senha.js";
 import { checarLimite, registrarFalha, registrarSucesso } from "../lib/rate-limit.js";
+import { atualizarDaConta } from "../db/assinaturas.js";
+import { obterPlano } from "../db/plano.js";
+import { motivoDaFalha } from "./assinatura.js";
 import * as usuariosDb from "../db/usuarios.js";
 
 export async function authRoutes(app: FastifyInstance): Promise<void> {
@@ -46,7 +49,9 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
 
   app.get("/api/v1/auth/check", async (req, reply) => {
     if (!req.usuario) return reply.code(401).send();
-    return req.usuario;
+    await atualizarDaConta(req.usuario.id, (e) => req.log.warn(motivoDaFalha(e), "assinatura não consultada"));
+    const [plano, playContaId] = await Promise.all([obterPlano(req.usuario.id), usuariosDb.buscarPlayConta(req.usuario.id)]);
+    return { ...req.usuario, plano, playContaId } satisfies SessaoAtual;
   });
 
   app.post("/api/v1/conta/senha", async (req, reply) => {

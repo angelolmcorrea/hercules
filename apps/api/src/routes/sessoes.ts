@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import type { CriarSessaoHistoricoInput, IniciarSessaoInput, NovaSerieInput, NovoExercicioSessaoInput, SincronizarSessaoInput } from "@hercules/shared";
+import { exigirCompleto } from "../db/plano.js";
 import * as sessoesDb from "../db/sessoes.js";
 
 export async function sessoesRoutes(app: FastifyInstance): Promise<void> {
@@ -118,6 +119,7 @@ export async function sessoesRoutes(app: FastifyInstance): Promise<void> {
   });
 
   app.get("/api/v1/exercicios/:id/historico", async (req) => {
+    await exigirCompleto(req.usuario!.id); // mesma informação dos gráficos
     const { id } = req.params as { id: string };
     return sessoesDb.historicoExercicio(req.usuario!.id, id);
   });

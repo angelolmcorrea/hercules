@@ -2,6 +2,7 @@ import type { PoolClient } from "pg";
 import { ulid } from "ulid";
 import { proximoNomeTreino, type Rotina, type Treino, type TreinoComFichas } from "@hercules/shared";
 import { emTransacao, pool } from "./pool.js";
+import { obterPlano } from "./plano.js";
 import { COLS as COLS_FICHA, toRotina, type RotinaRow } from "./rotinas.js";
 
 function db() {
@@ -45,12 +46,13 @@ export async function treinoAtivoOuNovo(c: PoolClient, usuarioId: string): Promi
 }
 
 export async function listar(usuarioId: string): Promise<TreinoComFichas[]> {
-  const [treinos, fichas] = await Promise.all([
+  const [acesso, treinos, fichas] = await Promise.all([
+    obterPlano(usuarioId),
     db().query<TreinoRow>(`SELECT ${COLS} FROM treinos WHERE usuario_id = $1 AND deleted_at IS NULL ORDER BY posicao, criado_em`, [usuarioId]),
     db().query<RotinaRow>(`SELECT ${COLS_FICHA} FROM rotinas WHERE usuario_id = $1 AND deleted_at IS NULL ORDER BY posicao, criado_em`, [usuarioId]),
   ]);
   const porTreino = new Map<string, Rotina[]>(treinos.rows.map((t) => [t.id, []]));
-  for (const f of fichas.rows) porTreino.get(f.treino_id)?.push(toRotina(f));
+  for (const f of fichas.rows) porTreino.get(f.treino_id)?.push(toRotina(f, acesso));
   return treinos.rows.map((t) => ({ ...toTreino(t), fichas: porTreino.get(t.id)! }));
 }
 

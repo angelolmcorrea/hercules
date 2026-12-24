@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
-import type { Rotina, RotinaDetalhe, RotinaExercicio, RotinaExercicioInput, RotinaInput, SerieAlvo } from "@hercules/shared";
+import { exercicioBloqueado, fichaBloqueada, podeCriarFicha, type Acesso, type Rotina, type RotinaDetalhe, type RotinaExercicio, type RotinaExercicioInput, type RotinaInput, type SerieAlvo } from "@hercules/shared";
 import { emTransacao, pool } from "./pool.js";
+import { RecusaPlano, exigirDesbloqueada, exigirEdicao, obterPlano } from "./plano.js";
 import { travarConta, treinoAtivoOuNovo } from "./treinos.js";
 import { buscarPorId as buscarExercicio } from "./exercicios.js";
 import { normalizarReps } from "../lib/reps.js";
@@ -16,23 +17,26 @@ export interface RotinaRow {
   nome: string;
   posicao: number;
   dias_semana: number[];
+  pronta: boolean;
   criado_em: Date;
   atualizado_em: Date;
 }
 
-export function toRotina(r: RotinaRow): Rotina {
+export function toRotina(r: RotinaRow, acesso: Acesso): Rotina {
   return {
     id: r.id,
     treinoId: r.treino_id,
     nome: r.nome,
     posicao: r.posicao,
     diasSemana: r.dias_semana,
+    pronta: r.pronta,
+    bloqueada: fichaBloqueada(acesso, r),
     criadoEm: r.criado_em.toISOString(),
     atualizadoEm: r.atualizado_em.toISOString(),
   };
 }
 
-export const COLS = "id, treino_id, nome, posicao, dias_semana, criado_em, atualizado_em";
+export const COLS = "id, treino_id, nome, posicao, dias_semana, pronta, criado_em, atualizado_em";
 
 // Só as fichas do treino ativo. Todas, por treino: db/treinos.ts.
 export async function listar(usuarioId: string): Promise<Rotina[]> {
@@ -43,7 +47,8 @@ export async function listar(usuarioId: string): Promise<Rotina[]> {
       ORDER BY posicao, criado_em`,
     [usuarioId],
   );
-  return rows.map(toRotina);
+  const acesso = await obterPlano(usuarioId);
+  return rows.map((r) => toRotina(r, acesso));
 }
 
 // Sem `treinoId` (inclusive versões antigas do app), a ficha vai para o treino ativo.
@@ -51,6 +56,8 @@ export async function listar(usuarioId: string): Promise<Rotina[]> {
 export async function criar(usuarioId: string, input: RotinaInput): Promise<Rotina | null> {
   return emTransacao(async (c) => {
     await travarConta(c, usuarioId);
+    const acesso = await obterPlano(usuarioId, c);
+    if (!podeCriarFicha(acesso)) throw new RecusaPlano("no plano grátis dá para ter 1 ficha sua");
     let treinoId = input.treinoId;
     if (treinoId === undefined) treinoId = await treinoAtivoOuNovo(c, usuarioId);
     else if ((await c.query(`SELECT 1 FROM treinos WHERE id = $1 AND usuario_id = $2 AND deleted_at IS NULL`, [treinoId, usuarioId])).rowCount === 0) return null;
@@ -58,22 +65,26 @@ export async function criar(usuarioId: string, input: RotinaInput): Promise<Roti
       `INSERT INTO rotinas (id, usuario_id, treino_id, nome, posicao, dias_semana) VALUES ($1, $2, $3, $4, $5, $6) RETURNING ${COLS}`,
       [input.id, usuarioId, treinoId, input.nome, input.posicao ?? 0, input.diasSemana ?? []],
     );
-    return toRotina(rows[0]!);
+    return toRotina(rows[0]!, acesso);
   });
 }
 
 export async function atualizar(usuarioId: string, id: string, patch: { nome?: string; posicao?: number; diasSemana?: number[] }): Promise<Rotina | null> {
-  const { rows } = await db().query<RotinaRow>(
-    `UPDATE rotinas
-        SET nome = COALESCE($3, nome),
-            posicao = COALESCE($4, posicao),
-            dias_semana = COALESCE($5, dias_semana),
-            atualizado_em = now()
-      WHERE id = $1 AND usuario_id = $2 AND deleted_at IS NULL
-      RETURNING ${COLS}`,
-    [id, usuarioId, patch.nome ?? null, patch.posicao ?? null, patch.diasSemana ?? null],
-  );
-  return rows[0] ? toRotina(rows[0]) : null;
+  return emTransacao(async (c) => {
+    if (patch.nome !== undefined) await exigirEdicao(c, usuarioId, id);
+    else await exigirDesbloqueada(c, usuarioId, id);
+    const { rows } = await c.query<RotinaRow>(
+      `UPDATE rotinas
+          SET nome = COALESCE($3, nome),
+              posicao = COALESCE($4, posicao),
+              dias_semana = COALESCE($5, dias_semana),
+              atualizado_em = now()
+        WHERE id = $1 AND usuario_id = $2 AND deleted_at IS NULL
+        RETURNING ${COLS}`,
+      [id, usuarioId, patch.nome ?? null, patch.posicao ?? null, patch.diasSemana ?? null],
+    );
+    return rows[0] ? toRotina(rows[0], await obterPlano(usuarioId, c)) : null;
+  });
 }
 
 export async function softDelete(usuarioId: string, id: string): Promise<boolean> {
@@ -115,16 +126,16 @@ async function listarSeries(vinculoIds: string[]): Promise<Map<string, SerieAlvo
   return mapa;
 }
 
-export async function listarExercicios(usuarioId: string, rotinaId: string): Promise<RotinaExercicio[]> {
+export async function listarExercicios(usuarioId: string, ficha: { id: string; pronta: boolean }, acesso: Acesso): Promise<RotinaExercicio[]> {
   const { rows } = await db().query<RotinaExercicioRow>(
     `SELECT id, rotina_id, exercicio_id, posicao, series_alvo, reps_alvo, descanso_seg, peso_alvo
        FROM rotina_exercicios WHERE rotina_id = $1 ORDER BY posicao, criado_em`,
-    [rotinaId],
+    [ficha.id],
   );
   const ids = rows.map((r) => r.id);
   const seriesPorVinculo = await listarSeries(ids);
   const out: RotinaExercicio[] = [];
-  for (const r of rows) {
+  for (const [i, r] of rows.entries()) {
     const ex = await buscarExercicio(usuarioId, r.exercicio_id);
     if (!ex) continue;
     out.push({
@@ -137,6 +148,7 @@ export async function listarExercicios(usuarioId: string, rotinaId: string): Pro
       descansoSeg: r.descanso_seg,
       pesoAlvo: r.peso_alvo === null ? null : Number(r.peso_alvo),
       series: seriesPorVinculo.get(r.id) ?? [],
+      bloqueado: exercicioBloqueado(acesso, ficha, i),
       exercicio: ex,
     });
   }
@@ -149,7 +161,8 @@ export async function buscarComExercicios(usuarioId: string, id: string): Promis
     [id, usuarioId],
   );
   if (!rows[0]) return null;
-  return { ...toRotina(rows[0]), exercicios: await listarExercicios(usuarioId, id) };
+  const acesso = await obterPlano(usuarioId);
+  return { ...toRotina(rows[0], acesso), exercicios: await listarExercicios(usuarioId, rows[0], acesso) };
 }
 
 type SerieInput = { repsAlvo: string | null; pesoAlvo: number | null };
@@ -182,6 +195,7 @@ export async function adicionarExercicio(usuarioId: string, rotinaId: string, in
   const client = await db().connect();
   try {
     await client.query("BEGIN");
+    await exigirEdicao(client, usuarioId, rotinaId);
     const { rowCount } = await client.query(
       `INSERT INTO rotina_exercicios (id, rotina_id, exercicio_id, posicao, series_alvo, reps_alvo, descanso_seg, peso_alvo)
        SELECT $1, $2, $3, $4, $5, $6, $7, $8
@@ -209,12 +223,13 @@ export async function atualizarExercicio(
   try {
     await client.query("BEGIN");
     // Posse herdada da rotina pai: confere antes de tocar em qualquer coisa.
-    const dono = await client.query(
-      `SELECT 1 FROM rotina_exercicios re
+    const dono = await client.query<{ rotina_id: string }>(
+      `SELECT re.rotina_id FROM rotina_exercicios re
          WHERE re.id = $1 AND EXISTS (SELECT 1 FROM rotinas r WHERE r.id = re.rotina_id AND r.usuario_id = $2)`,
       [id, usuarioId],
     );
     if ((dono.rowCount ?? 0) === 0) { await client.query("ROLLBACK"); return false; }
+    await exigirEdicao(client, usuarioId, dono.rows[0]!.rotina_id);
 
     const sets: string[] = [];
     const vals: unknown[] = [];
@@ -242,13 +257,17 @@ export async function atualizarExercicio(
 }
 
 export async function removerExercicio(usuarioId: string, id: string): Promise<boolean> {
-  const { rowCount } = await db().query(
-    `DELETE FROM rotina_exercicios re
-      WHERE re.id = $1
-        AND EXISTS (SELECT 1 FROM rotinas r WHERE r.id = re.rotina_id AND r.usuario_id = $2)`,
-    [id, usuarioId],
-  );
-  return (rowCount ?? 0) > 0;
+  return emTransacao(async (c) => {
+    const { rows: [v] } = await c.query<{ rotina_id: string }>(`SELECT rotina_id FROM rotina_exercicios WHERE id = $1`, [id]);
+    if (v) await exigirEdicao(c, usuarioId, v.rotina_id);
+    const { rowCount } = await c.query(
+      `DELETE FROM rotina_exercicios re
+        WHERE re.id = $1
+          AND EXISTS (SELECT 1 FROM rotinas r WHERE r.id = re.rotina_id AND r.usuario_id = $2)`,
+      [id, usuarioId],
+    );
+    return (rowCount ?? 0) > 0;
+  });
 }
 
 // Reescreve posicao dos vínculos da rotina segundo `ordem` (lista de ids). Em
@@ -268,6 +287,7 @@ export async function reordenar(usuarioId: string, rotinaId: string, ordem: stri
       await client.query("ROLLBACK");
       return false;
     }
+    await exigirEdicao(client, usuarioId, rotinaId);
     for (let i = 0; i < ordem.length; i++) {
       await client.query(`UPDATE rotina_exercicios SET posicao = $2 WHERE id = $1`, [ordem[i], i]);
     }

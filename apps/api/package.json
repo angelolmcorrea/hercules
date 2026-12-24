@@ -14,6 +14,8 @@
     "smoke:exercicios": "tsx scripts/smoke-exercicios.ts",
     "smoke:rotinas": "tsx scripts/smoke-rotinas.ts",
     "smoke:treinos": "tsx scripts/smoke-treinos.ts",
+    "smoke:plano": "tsx scripts/smoke-plano.ts",
+    "smoke:assinatura": "tsx scripts/smoke-assinatura.ts",
     "smoke:sessao": "tsx scripts/smoke-sessao.ts",
     "smoke:corrida": "tsx scripts/smoke-corrida.ts",
     "smoke:descanso": "tsx scripts/smoke-descanso.ts",

@@ -59,7 +59,7 @@ export async function concluirBoasVindas(usuarioId: string, dias: DiasIniciais |
 
 async function inserirFichaPronta(c: PoolClient, usuarioId: string, treinoId: string, posicao: number, ficha: FichaInicial): Promise<void> {
   const rotinaId = ulid();
-  await c.query(`INSERT INTO rotinas (id, usuario_id, treino_id, nome, posicao, dias_semana) VALUES ($1, $2, $3, $4, $5, $6)`,
+  await c.query(`INSERT INTO rotinas (id, usuario_id, treino_id, nome, posicao, dias_semana, pronta) VALUES ($1, $2, $3, $4, $5, $6, true)`,
     [rotinaId, usuarioId, treinoId, ficha.nome, posicao, ficha.dias]);
   for (const [j, exercicioId] of ficha.exercicios.entries()) {
     const { reps, descansoSeg } = prescricao(exercicioId);
