@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { formatarPace, paceSegPorKm } from "@hercules/shared";
 import { buscarCorridaAtiva, iniciarCorrida, listarCorridas, criarCorridaManual } from "../features/corrida/corrida.api.ts";
 import { novoId } from "../lib/id.ts";
+import { ehNativo } from "../lib/plataforma.ts";
 import { fmtKm, fmtTempo } from "../lib/formato.ts";
 import { BottomNav } from "../components/BottomNav.tsx";
 import { tela, card, cardClicavel, input, rotulo, btnPrimario, tituloPagina } from "../lib/ui.ts";
@@ -93,9 +94,11 @@ export function CorridaPage() {
         {corridas && corridas.length === 0 && <p className="text-neutral-400">Nenhuma corrida ainda — toque em “Iniciar corrida” ou “Corrida na esteira”.</p>}
       </section>
 
-      <div className={`${card} mx-5 mt-4 p-3`}>
-        <p className="text-xs text-neutral-500">No iPhone, mantenha o app aberto e a tela ligada durante a corrida com GPS (o GPS em segundo plano é limitação do PWA). Se a tela apagar, o trajeto fica com um intervalo, sem distorcer a distância.</p>
-      </div>
+      {!ehNativo() && (
+        <div className={`${card} mx-5 mt-4 p-3`}>
+          <p className="text-xs text-neutral-500">No iPhone, mantenha o app aberto e a tela ligada durante a corrida com GPS (o GPS em segundo plano é limitação do PWA). Se a tela apagar, o trajeto fica com um intervalo, sem distorcer a distância.</p>
+        </div>
+      )}
 
       {manual && (
         <>
