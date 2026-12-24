@@ -6,4 +6,4 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 EnvironmentFile=-/etc/hercules-backup/ambiente
-ExecStart=/opt/hercules/app/ops/backup-hercules.sh
+ExecStart=/usr/local/sbin/backup-hercules.sh

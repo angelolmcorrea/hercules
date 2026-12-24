@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Cópia diária do banco do Hércules, 14 dias. Roda como root pelo systemd.
+# Instalado em /usr/local/sbin; mudou aqui, copie de novo.
 # Com BACKUP_REMOTO (rclone), envia também uma cópia criptografada para fora.
 # Abrir uma cópia: openssl cms -decrypt -binary -inform DER -inkey CHAVE.pem -in X.dump.cms -out X.dump
 set -euo pipefail
