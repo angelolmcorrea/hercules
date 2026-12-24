@@ -107,7 +107,7 @@ export function MaisPage() {
         <Link to="/conta" className={`${cardClicavel} flex items-center justify-between p-5`}>
           <div>
             <h2 className="font-bold">Minha conta</h2>
-            <p className="text-sm text-neutral-400">Trocar senha e sair</p>
+            <p className="text-sm text-neutral-400">Senha, sair e excluir conta</p>
           </div>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 text-neutral-600" aria-hidden><path d="m9 18 6-6-6-6" /></svg>
         </Link>
@@ -127,7 +127,11 @@ export function MaisPage() {
 
       <section className="px-5 pt-4 pb-24">
         <p className="text-sm text-neutral-500">Hércules — app pessoal de treino.</p>
-        <Link to="/licencas" className="text-sm text-neutral-500 underline">Licenças</Link>
+        <p className="flex gap-4 text-sm text-neutral-500">
+          <Link to="/privacidade" className="underline">Privacidade</Link>
+          <Link to="/termos" className="underline">Termos</Link>
+          <Link to="/licencas" className="underline">Licenças</Link>
+        </p>
       </section>
 
       <BottomNav />

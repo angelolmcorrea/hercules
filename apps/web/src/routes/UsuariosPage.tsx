@@ -32,9 +32,10 @@ export function UsuariosPage() {
         <ul className="flex flex-col gap-2">
           {usuarios?.map((u) => (
             <li key={u.id} className={`${card} flex items-center justify-between p-4`}>
-              <span className="font-semibold">{u.usuario}{u.admin && <span className="ml-2 text-xs text-acento">admin</span>}</span>
+              <span className="font-semibold">{u.usuario}{u.admin && <span className="ml-2 text-xs text-acento">admin</span>}
+                {u.metodo !== "usuario" && <span className="block break-all text-xs font-normal text-neutral-500">{u.email} · {u.metodo}</span>}</span>
               <span className="flex gap-2 text-sm">
-                <button type="button" onClick={() => { const s = window.prompt("Nova senha"); if (s) void resetarSenha(u.id, s).catch((e) => setErro((e as Error).message)); }} className="text-neutral-400">reset</button>
+                {u.metodo !== "google" && <button type="button" onClick={() => { const s = window.prompt("Nova senha"); if (s) void resetarSenha(u.id, s).catch((e) => setErro((e as Error).message)); }} className="text-neutral-400">reset</button>}
                 <button type="button" onClick={() => promover.mutate({ id: u.id, admin: !u.admin })} className="text-neutral-400">{u.admin ? "rebaixar" : "promover"}</button>
                 <button type="button" onClick={() => { if (window.confirm(`Excluir ${u.usuario} e todos os dados dele?`)) excluir.mutate(u.id); }} className="text-red-300">excluir</button>
               </span>

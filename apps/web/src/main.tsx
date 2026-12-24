@@ -1,11 +1,15 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter } from "react-router-dom";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { registerSW } from "virtual:pwa-register";
 import { Capacitor } from "@capacitor/core";
 import App from "./App.tsx";
 import { AuthGate } from "./features/auth/AuthGate.tsx";
+import { LicencasPage } from "./routes/LicencasPage.tsx";
+import { ExcluirContaPage } from "./routes/publicas/ExcluirContaPage.tsx";
+import { PrivacidadePage } from "./routes/publicas/PrivacidadePage.tsx";
+import { TermosPage } from "./routes/publicas/TermosPage.tsx";
 import { useAtualizacao } from "./features/pwa/useAtualizacao.ts";
 import { pedirPermissaoNotificacao } from "./features/descanso/notificacoes-nativas.ts";
 import { ehAndroid } from "./lib/plataforma.ts";
@@ -37,11 +41,15 @@ const desenhar = (): void => {
   raiz.render(
     <StrictMode>
       <QueryClientProvider client={queryClient}>
-        <AuthGate>
-          <BrowserRouter>
-            <App />
-          </BrowserRouter>
-        </AuthGate>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/privacidade" element={<PrivacidadePage />} />
+            <Route path="/termos" element={<TermosPage />} />
+            <Route path="/excluir-conta" element={<ExcluirContaPage />} />
+            <Route path="/licencas" element={<LicencasPage />} />
+            <Route path="*" element={<AuthGate><App /></AuthGate>} />
+          </Routes>
+        </BrowserRouter>
       </QueryClientProvider>
     </StrictMode>,
   );

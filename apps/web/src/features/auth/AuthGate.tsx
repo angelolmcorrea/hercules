@@ -1,9 +1,10 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { login } from "./auth.api.ts";
+import { useEffect, useState, type ReactNode } from "react";
 import { useAuth } from "./useAuth.ts";
-import { ApiError } from "../../services/api.ts";
+import { Entrada } from "./Entrada.tsx";
+import { BoasVindas } from "./BoasVindas.tsx";
 import { IndicadorOffline } from "../../components/IndicadorOffline.tsx";
-import { telaSimples, btnPrimario, btnSecundario, input as inputCls, erro as erroCls } from "../../lib/ui.ts";
+import { ehNativo } from "../../lib/plataforma.ts";
+import { telaSimples, btnSecundario } from "../../lib/ui.ts";
 import { clearPwaPrompt, getPwaPrompt, isIOS, isStandalone } from "../../lib/pwa.ts";
 
 function BotaoInstalar() {
@@ -60,53 +61,17 @@ function BotaoInstalar() {
   );
 }
 
-// Porta de entrada: checa o cookie de auth no boot. Se válido, renderiza o app;
-// senão, mostra a tela de login (usuário + senha). O cookie persiste entre
-// aberturas do PWA (item 4).
+// Porta de entrada: confere a sessão ao abrir. Sem ela, mostra a entrada; conta nova
+// passa pela escolha das fichas antes do app.
 export function AuthGate({ children }: { children: ReactNode }) {
   const usuarioLogado = useAuth((s) => s.usuario);
   const carregando = useAuth((s) => s.carregando);
+  const boasVindas = useAuth((s) => s.boasVindas);
   const carregar = useAuth((s) => s.carregar);
-  const [usuario, setUsuario] = useState("");
-  const [senha, setSenha] = useState("");
-  const [erroMsg, setErroMsg] = useState<string | null>(null);
-  const [enviando, setEnviando] = useState(false);
+  useEffect(() => { void carregar(); }, [carregar]);
 
-  useEffect(() => {
-    void carregar();
-  }, [carregar]);
-
-  if (carregando) {
-    return <main className={`${telaSimples} grid place-items-center`}><p className="text-neutral-500">Carregando…</p></main>;
-  }
-  if (usuarioLogado !== null) return <><IndicadorOffline />{children}</>;
-
-  async function entrar(e: FormEvent) {
-    e.preventDefault();
-    setEnviando(true);
-    setErroMsg(null);
-    try {
-      await login(usuario, senha);
-      await carregar();
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 401) setErroMsg("Usuário ou senha incorretos");
-      else if (err instanceof ApiError && err.status === 429) setErroMsg("Muitas tentativas. Aguarde alguns minutos e tente de novo.");
-      else setErroMsg("Erro ao entrar");
-    } finally {
-      setEnviando(false);
-    }
-  }
-
-  return (
-    <main className={`${telaSimples} grid place-items-center px-6`}>
-      <form onSubmit={entrar} className="w-full max-w-xs">
-        <h1 className="mb-8 text-center font-display text-5xl uppercase tracking-wide text-acento">Hércules</h1>
-        <input type="text" value={usuario} onChange={(e) => setUsuario(e.target.value)} placeholder="Usuário" autoFocus autoCapitalize="none" autoCorrect="off" className={inputCls} />
-        <input type="password" value={senha} onChange={(e) => setSenha(e.target.value)} placeholder="Senha" className={`${inputCls} mt-3`} />
-        {erroMsg && <p className={`${erroCls} mt-3`}>{erroMsg}</p>}
-        <button type="submit" disabled={enviando || !usuario || !senha} className={`${btnPrimario} mt-4`}>{enviando ? "Entrando…" : "Entrar"}</button>
-        <BotaoInstalar />
-      </form>
-    </main>
-  );
+  if (carregando) return <main className={`${telaSimples} grid place-items-center`}><p className="text-neutral-500">Carregando…</p></main>;
+  if (usuarioLogado === null) return <Entrada aoEntrar={carregar} extra={ehNativo() ? null : <BotaoInstalar />} />;
+  if (boasVindas) return <BoasVindas aoConcluir={carregar} />;
+  return <><IndicadorOffline />{children}</>;
 }
