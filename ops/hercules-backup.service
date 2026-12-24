@@ -1,0 +1,9 @@
+[Unit]
+Description=Backup diario do banco do Hercules
+After=postgresql.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/hercules-backup/ambiente
+ExecStart=/opt/hercules/app/ops/backup-hercules.sh
