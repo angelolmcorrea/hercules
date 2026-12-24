@@ -4,6 +4,7 @@ import { ApiError } from "../../services/api-error.ts";
 import { btnPrimario, erro as erroCls, input } from "../../lib/ui.ts";
 import { CampoCodigo } from "../../features/auth/CampoCodigo.tsx";
 import { confirmarExclusao, excluirConta, login, logout, pedirCodigoExclusao } from "../../features/auth/auth.api.ts";
+import { GERENCIAR_PLAY } from "../../features/plano/textos.ts";
 import { limparAuth } from "../../features/auth/auth-offline.ts";
 import { limparDadosLocais } from "../../features/auth/dados-locais.ts";
 import { PaginaPublica } from "./PaginaPublica.tsx";
@@ -42,6 +43,7 @@ export function ExcluirContaPage() {
     <PaginaPublica titulo="Excluir conta">
       <p>Aqui você exclui sua conta do Hércules, da Corrêa Info, sem precisar do app.</p>
       <p>São apagados na hora: perfil, fichas, treinos, corridas com trajeto e exercícios que você criou. Não dá para desfazer. As cópias de segurança somem em até 35 dias, e os registros de acesso (data, hora e IP), em 6 meses.</p>
+      <p>Se você tem assinatura, excluir a conta não cancela a cobrança do Google. Cancele antes em <a className="text-acento underline" href={GERENCIAR_PLAY} target="_blank" rel="noreferrer">assinaturas da Play Store</a>.</p>
       <form onSubmit={(e) => void enviar(e)} className="max-w-xs space-y-3">
         {etapa === "email" && <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="E-mail da conta" autoComplete="email" className={input} />}
         {etapa === "codigo" && <><p className="text-sm">Se existir uma conta com esse e-mail, o código chega em instantes.</p><CampoCodigo pedido={pedido} valor={codigo} aoMudar={setCodigo} /></>}

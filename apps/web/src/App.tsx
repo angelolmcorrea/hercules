@@ -17,6 +17,9 @@ import { UsuariosPage } from "./routes/UsuariosPage.tsx";
 import { CorridaPage } from "./routes/CorridaPage.tsx";
 import { CorridaAtivaPage } from "./routes/CorridaAtivaPage.tsx";
 import { CorridaDetalhePage } from "./routes/CorridaDetalhePage.tsx";
+import { AssinaturaPage } from "./routes/AssinaturaPage.tsx";
+import { EscolherFichaPage } from "./routes/EscolherFichaPage.tsx";
+import { SincronizarPlano } from "./features/plano/SincronizarPlano.tsx";
 import { BannerAtualizacao } from "./components/BannerAtualizacao.tsx";
 import { BannerNotificacao } from "./components/BannerNotificacao.tsx";
 
@@ -28,6 +31,7 @@ const ExercicioEvolucaoPage = lazy(() =>
 export default function App() {
   return (
     <>
+    <SincronizarPlano />
     <BannerAtualizacao />
     <BannerNotificacao />
     <Suspense fallback={<p className="px-5 pt-6 text-neutral-400">Carregando...</p>}>
@@ -50,6 +54,8 @@ export default function App() {
       <Route path="/corrida/:id" element={<CorridaDetalhePage />} />
       <Route path="/mais" element={<MaisPage />} />
       <Route path="/conta" element={<ContaPage />} />
+      <Route path="/assinatura" element={<AssinaturaPage />} />
+      <Route path="/escolher-ficha" element={<EscolherFichaPage />} />
       <Route path="/usuarios" element={<UsuariosPage />} />
     </Routes>
     </Suspense>

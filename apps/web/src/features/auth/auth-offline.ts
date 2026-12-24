@@ -1,4 +1,4 @@
-import type { MetodoConta, UsuarioAtual } from "@hercules/shared";
+import type { MetodoConta, Plano, SessaoAtual } from "@hercules/shared";
 
 export interface AuthPersistido {
   usuario: string;
@@ -6,9 +6,11 @@ export interface AuthPersistido {
   metodo: MetodoConta;
   email: string | null;
   boasVindas: boolean;
+  plano: Plano | null; // null: salvo por versão antiga do app
+  playContaId: string | null;
 }
 export type ResultadoAuth =
-  | { tipo: "ok"; conta: UsuarioAtual }
+  | { tipo: "ok"; conta: SessaoAtual }
   | { tipo: "deslogar" }
   | { tipo: "offline" };
 
@@ -16,8 +18,8 @@ export type ResultadoAuth =
 // 200 usa o novo; 401 desloga; erro de rede (offline) mantém o salvo.
 export function resolverAuth(r: ResultadoAuth, persistido: AuthPersistido | null): AuthPersistido | null {
   if (r.tipo === "ok") {
-    const { usuario, admin, metodo, email, boasVindas } = r.conta;
-    return { usuario, admin, metodo, email, boasVindas };
+    const { usuario, admin, metodo, email, boasVindas, plano, playContaId } = r.conta;
+    return { usuario, admin, metodo, email, boasVindas, plano: plano ?? null, playContaId: playContaId ?? null };
   }
   if (r.tipo === "deslogar") return null;
   return persistido;
@@ -34,7 +36,7 @@ export function carregarAuth(): AuthPersistido | null {
     const a = JSON.parse(raw) as Partial<AuthPersistido>;
     if (typeof a.usuario !== "string" || typeof a.admin !== "boolean") return null;
     // Salvo por versão antiga: faltam os campos novos.
-    return { usuario: a.usuario, admin: a.admin, metodo: a.metodo ?? "usuario", email: a.email ?? null, boasVindas: a.boasVindas ?? false };
+    return { usuario: a.usuario, admin: a.admin, metodo: a.metodo ?? "usuario", email: a.email ?? null, boasVindas: a.boasVindas ?? false, plano: a.plano ?? null, playContaId: a.playContaId ?? null };
   } catch { return null; }
 }
 export function limparAuth(): void {

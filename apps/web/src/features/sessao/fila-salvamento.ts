@@ -1,6 +1,6 @@
 // Núcleo da fila de salvamento da sessão. Sem React, sem fetch — importável por
 // tsx/node:test. Persistência em localStorage (sobrevive a fechar o app).
-import type { SincronizarSessaoInput, NovaSerieInput } from "@hercules/shared";
+import { MOTIVO_PLANO, type SincronizarSessaoInput, type NovaSerieInput } from "@hercules/shared";
 import { ApiError } from "../../services/api-error.ts";
 
 export type SeriePatch = {
@@ -31,6 +31,12 @@ export function ehRetentavel(erro: unknown): boolean {
   if (erro instanceof ApiError) return erro.status >= 500;
   return true;
 }
+
+// Fora do plano: descarta só aquele item e segue, para não segurar o resto do treino.
+export function ehRecusaPlano(erro: unknown): boolean {
+  return erro instanceof ApiError && erro.status === 403 && erro.motivo === MOTIVO_PLANO;
+}
+export const AVISO_PLANO = "Uma mudança na ficha não foi salva: ela faz parte da assinatura. O resto do treino está salvo.";
 
 export function mesclar(
   series: Map<string, SeriePatch>,

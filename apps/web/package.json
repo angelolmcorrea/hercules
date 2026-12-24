@@ -25,6 +25,7 @@
     "@capacitor/local-notifications": "8.3.2",
     "@capacitor/share": "8.0.4",
     "@capgo/capacitor-social-login": "8.7.13",
+    "@capgo/native-purchases": "8.11.2",
     "@hercules/shared": "workspace:*",
     "@tanstack/react-query": "^5.59.0",
     "html-to-image": "^1.11.13",

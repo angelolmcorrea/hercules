@@ -4,6 +4,8 @@ import { Link, useParams } from "react-router-dom";
 import type { PeriodoEvolucao } from "@hercules/shared";
 import { buscarEvolucao } from "../features/evolucao/evolucao.api.ts";
 import { buscarExercicio } from "../features/exercicios/exercicios.api.ts";
+import { useAcesso } from "../features/plano/useAcesso.ts";
+import { AvisoPlano } from "../components/AvisoPlano.tsx";
 import { GraficoEvolucao } from "../features/evolucao/GraficoEvolucao.tsx";
 import { telaSimples } from "../lib/ui.ts";
 
@@ -17,11 +19,21 @@ export function ExercicioEvolucaoPage() {
   const { id = "" } = useParams();
   const [periodo, setPeriodo] = useState<PeriodoEvolucao>("3m");
 
+  const { completo } = useAcesso();
   const { data: ex } = useQuery({ queryKey: ["exercicio", id], queryFn: () => buscarExercicio(id) });
   const { data, isLoading, isError } = useQuery({
     queryKey: ["evolucao", id, periodo],
     queryFn: () => buscarEvolucao(id, periodo),
+    enabled: completo,
   });
+
+  if (!completo) return (
+    <main className={`${telaSimples} px-5 pt-6`}>
+      <Link to={`/exercicios/${id}`} className="text-sm text-acento">&larr; Voltar</Link>
+      <h1 className="py-4 text-2xl font-bold">Evolução{ex ? ` — ${ex.nome}` : ""}</h1>
+      <AvisoPlano titulo="Gráficos na assinatura" texto="Seus treinos continuam registrados. Ao assinar, a evolução aparece aqui com tudo o que você já fez." />
+    </main>
+  );
 
   const semDados = data && data.pontos.length === 0;
 

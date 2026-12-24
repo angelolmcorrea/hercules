@@ -10,6 +10,9 @@ import { listarCorridas } from "../features/corrida/corrida.api.ts";
 const CompartilharModal = lazy(() => import("../features/share/CompartilharModal.tsx").then((m) => ({ default: m.CompartilharModal })));
 import { listarTreinos } from "../features/treinos/treinos.api.ts";
 import { ativoPrimeiro } from "../features/treinos/treinos.ts";
+import { bloqueada } from "../features/plano/acesso.ts";
+import { useAcesso } from "../features/plano/useAcesso.ts";
+import { Cadeado } from "../components/Cadeado.tsx";
 import { novoId } from "../lib/id.ts";
 import { fmtKm, fmtTempo } from "../lib/formato.ts";
 import { BottomNav } from "../components/BottomNav.tsx";
@@ -27,6 +30,7 @@ export function HistoricoPage() {
   const { data: sessoes, isLoading } = useQuery({ queryKey: ["sessoes"], queryFn: listarSessoesConcluidas });
   const { data: corridas } = useQuery({ queryKey: ["corridas"], queryFn: listarCorridas });
   const { data: treinos } = useQuery({ queryKey: ["treinos"], queryFn: listarTreinos });
+  const acesso = useAcesso();
   const comFichas = ativoPrimeiro(treinos ?? []).filter((t) => t.fichas.length > 0);
   const [diaAberto, setDiaAberto] = useState<string | null>(null);
   const [escolhendo, setEscolhendo] = useState(false);
@@ -136,7 +140,7 @@ export function HistoricoPage() {
                       <ul className="flex flex-col gap-2">
                         {t.fichas.map((r) => (
                           <li key={r.id}>
-                      <button type="button" disabled={criar.isPending} onClick={() => criar.mutate(r.id)} className={`${cardClicavel} w-full p-4 text-left font-semibold disabled:opacity-50`}>{r.nome}</button>
+                      <button type="button" disabled={criar.isPending} onClick={() => (bloqueada(acesso, r) ? nav("/assinatura") : criar.mutate(r.id))} className={`${cardClicavel} flex w-full items-center justify-between p-4 text-left font-semibold disabled:opacity-50`}>{r.nome}{bloqueada(acesso, r) && <Cadeado />}</button>
                           </li>
                         ))}
                       </ul>

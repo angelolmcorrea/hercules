@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { MetodoConta } from "@hercules/shared";
+import type { MetodoConta, Plano } from "@hercules/shared";
 import { checarAuth } from "./auth.api.ts";
 import { resolverAuth, salvarAuth, carregarAuth, limparAuth } from "./auth-offline.ts";
 import { garantirDono } from "./dados-locais.ts";
@@ -10,12 +10,15 @@ interface AuthState {
   metodo: MetodoConta;
   email: string | null;
   boasVindas: boolean;
+  plano: Plano | null;
+  playContaId: string | null;
   carregando: boolean;
   carregar: () => Promise<void>;
+  definirPlano: (p: Plano) => void;
   limpar: () => void;
 }
 
-const DESLOGADO = { usuario: null, admin: false, metodo: "usuario" as MetodoConta, email: null, boasVindas: false };
+const DESLOGADO = { usuario: null, admin: false, metodo: "usuario" as MetodoConta, email: null, boasVindas: false, plano: null, playContaId: null };
 
 export const useAuth = create<AuthState>((set) => ({
   ...DESLOGADO,
@@ -31,6 +34,11 @@ export const useAuth = create<AuthState>((set) => ({
     if (estado) salvarAuth(estado);
     else limparAuth();
     set({ ...(estado ?? DESLOGADO), carregando: false });
+  },
+  definirPlano: (plano) => {
+    const salvo = carregarAuth();
+    if (salvo) salvarAuth({ ...salvo, plano });
+    set({ plano });
   },
   limpar: () => { limparAuth(); set(DESLOGADO); },
 }));

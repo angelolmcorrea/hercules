@@ -1,9 +1,12 @@
+import { podeCriarFicha } from "@hercules/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { apagarTreino, ativarTreino, comInternet, listarTreinos, renomearTreino } from "../features/treinos/treinos.api.ts";
 import { contarFichas, proximaPosicao } from "../features/treinos/treinos.ts";
 import { criarRotina } from "../features/rotinas/rotinas.api.ts";
 import { novoId } from "../lib/id.ts";
+import { useAcesso } from "../features/plano/useAcesso.ts";
+import { Cadeado } from "../components/Cadeado.tsx";
 import { BottomNav } from "../components/BottomNav.tsx";
 import { ListaFichas } from "../components/ListaFichas.tsx";
 import { tela, card, btnPrimario, erro as erroCls } from "../lib/ui.ts";
@@ -12,6 +15,7 @@ export function TreinoDetalhePage() {
   const { id = "" } = useParams();
   const nav = useNavigate();
   const qc = useQueryClient();
+  const podeCriar = podeCriarFicha(useAcesso());
   const { data: treinos, isLoading } = useQuery({ queryKey: ["treinos"], queryFn: listarTreinos });
   const treino = treinos?.find((t) => t.id === id);
   const aqui = `/treinos/${id}`;
@@ -69,7 +73,7 @@ export function TreinoDetalhePage() {
           <section className="px-5 pt-6">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-xl font-bold">Fichas</h2>
-              <button type="button" onClick={() => criar.mutate()} disabled={criar.isPending} aria-label="Nova ficha" className="flex h-10 w-10 items-center justify-center rounded-full bg-neutral-800 text-2xl font-bold text-acento disabled:opacity-50">+</button>
+              <button type="button" onClick={() => (podeCriar ? criar.mutate() : nav("/assinatura"))} disabled={criar.isPending} aria-label="Nova ficha" className="flex h-10 w-10 items-center justify-center rounded-full bg-neutral-800 text-2xl font-bold text-acento disabled:opacity-50">{podeCriar ? "+" : <Cadeado />}</button>
             </div>
             <ListaFichas fichas={treino.fichas} de={aqui} />
             {treino.fichas.length === 0 && <p className="text-neutral-400">Nenhuma ficha. Toque no + para criar.</p>}

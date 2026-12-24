@@ -4,11 +4,14 @@ import { ativarNotificacoes, desativarNotificacoes, estaInscrito, testarNotifica
 import { BottomNav } from "../components/BottomNav.tsx";
 import { Seta } from "../components/Seta.tsx";
 import { ehNativo } from "../lib/plataforma.ts";
+import { resumoDoPlano } from "../features/plano/textos.ts";
+import { useAcesso } from "../features/plano/useAcesso.ts";
 import { useAuth } from "../features/auth/useAuth.ts";
 import { tela, card, cardClicavel, btnPrimario, tituloPagina } from "../lib/ui.ts";
 
 export function MaisPage() {
   const admin = useAuth((s) => s.admin);
+  const { plano } = useAcesso();
   const [notif, setNotif] = useState<boolean | null>(null);
   const [notifMsg, setNotifMsg] = useState("");
   const [testando, setTestando] = useState(false);
@@ -91,6 +94,18 @@ export function MaisPage() {
             )}
             {notifMsg && <p className="mt-2 text-sm text-amber-300">{notifMsg}</p>}
           </div>
+        </section>
+      )}
+
+      {(plano.origem === "gratis" || plano.origem === "assinatura") && (
+        <section className="px-5 pt-4">
+          <Link to="/assinatura" className={`${cardClicavel} flex items-center justify-between gap-3 p-5`}>
+            <div>
+              <h2 className="font-bold">Assinatura</h2>
+              <p className="text-sm text-neutral-400">{resumoDoPlano(plano)}</p>
+            </div>
+            <Seta />
+          </Link>
         </section>
       )}
 

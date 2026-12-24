@@ -7,11 +7,37 @@ import { listarExercicios } from "../features/exercicios/exercicios.api.ts";
 import { urlMidia } from "../services/api.ts";
 import { iniciarSessao, buscarCargasRecentes } from "../features/sessao/sessao.api.ts";
 import { iniciarSessaoOffline } from "../features/sessao/sessao-local.ts";
+import { bloqueada, comCadeados, editavel, paraTreinar } from "../features/plano/acesso.ts";
+import { useAcesso } from "../features/plano/useAcesso.ts";
+import { AvisoPlano } from "../components/AvisoPlano.tsx";
+import { Cadeado } from "../components/Cadeado.tsx";
 import { novoId } from "../lib/id.ts";
 import { telaSimples, card, input } from "../lib/ui.ts";
 import { aplicarCamposAbaixo, type SerieEdit } from "../features/rotinas/series-edit.ts";
 
 const inputMini = "mt-1 w-full rounded-lg border border-neutral-700 bg-neutral-800 px-2 py-1.5 text-center text-neutral-100 outline-none focus:border-acento";
+
+function Foto({ ve }: { ve: RotinaExercicio }) {
+  return ve.exercicio.thumbUrl ? <img src={urlMidia(ve.exercicio.thumbUrl)} alt="" className="h-14 w-14 shrink-0 rounded-xl bg-white object-contain" /> : <div className="h-14 w-14 shrink-0 rounded-xl bg-neutral-800" />;
+}
+const resumoSeries = (ve: RotinaExercicio): string => `${ve.series.length} série${ve.series.length === 1 ? "" : "s"}` +
+  (ve.series.some((s) => s.repsAlvo) ? ` · ${ve.series.map((s) => s.repsAlvo ?? "–").join(",")} reps` : "");
+
+// Ficha que o plano deixa ver, mas não mudar.
+function LinhaLeitura({ ve }: { ve: RotinaExercicio }) {
+  return (
+    <li className="border-b border-neutral-800 last:border-0">
+      <Link to={ve.bloqueado ? "/assinatura" : `/exercicios/${ve.exercicioId}`} className="flex items-center gap-3 py-3">
+        <span className={ve.bloqueado ? "opacity-40" : ""}><Foto ve={ve} /></span>
+        <div className="min-w-0 flex-1">
+          <p className={`font-semibold ${ve.bloqueado ? "text-neutral-500" : ""}`}>{ve.exercicio.nome}</p>
+          <p className="text-sm text-neutral-500">{resumoSeries(ve)}</p>
+        </div>
+        {ve.bloqueado && <Cadeado />}
+      </Link>
+    </li>
+  );
+}
 
 function LinhaExercicio({ ve, aoMudar, onMover, podeSubir, podeDescer }: { ve: RotinaExercicio; aoMudar: () => void; onMover: (dir: -1 | 1) => void; podeSubir: boolean; podeDescer: boolean }) {
   const [aberto, setAberto] = useState(false);
@@ -51,17 +77,14 @@ function LinhaExercicio({ ve, aoMudar, onMover, podeSubir, podeDescer }: { ve: R
     setEdicao(null);
   };
 
-  const resumo = `${ve.series.length} série${ve.series.length === 1 ? "" : "s"}` +
-    (ve.series.some((s) => s.repsAlvo) ? ` · ${ve.series.map((s) => s.repsAlvo ?? "–").join(",")} reps` : "");
-
   return (
     <li className="border-b border-neutral-800 last:border-0">
       <div className="flex items-center gap-3 py-3">
         <button type="button" onClick={() => setAberto((e) => !e)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
-          {ve.exercicio.thumbUrl ? <img src={urlMidia(ve.exercicio.thumbUrl)} alt="" className="h-14 w-14 shrink-0 rounded-xl bg-white object-contain" /> : <div className="h-14 w-14 shrink-0 rounded-xl bg-neutral-800" />}
+          <Foto ve={ve} />
           <div className="min-w-0 flex-1">
             <p className="font-semibold">{ve.exercicio.nome}</p>
-            <p className="text-sm text-neutral-500">{ve.series.length ? resumo : "toque pra configurar"}</p>
+            <p className="text-sm text-neutral-500">{ve.series.length ? resumoSeries(ve) : "toque pra configurar"}</p>
           </div>
         </button>
         <Link to={`/exercicios/${ve.exercicioId}/evolucao`} aria-label="Ver evolução" title="Ver evolução"
@@ -121,7 +144,11 @@ export function RotinaEditorPage() {
   const [buscaEx, setBuscaEx] = useState("");
   const [addOpen, setAddOpen] = useState(false);
   const [erroInicio, setErroInicio] = useState<string | null>(null);
-  const { data: rotina, isLoading } = useQuery({ queryKey: ["rotina", id], queryFn: () => buscarRotina(id) });
+  const { data, isLoading } = useQuery({ queryKey: ["rotina", id], queryFn: () => buscarRotina(id) });
+  const acesso = useAcesso();
+  const rotina = data && comCadeados(acesso, data);
+  const trancada = !!rotina && bloqueada(acesso, rotina);
+  const podeEditar = !!rotina && editavel(acesso, rotina);
   const { data: cargas } = useQuery({
     queryKey: ["cargas-recentes"],
     queryFn: buscarCargasRecentes,
@@ -147,7 +174,9 @@ export function RotinaEditorPage() {
     mutationFn: async (): Promise<{ id: string }> => {
       if (typeof navigator !== "undefined" && navigator.onLine === false) {
         if (!rotina) throw new Error("Abra esta ficha online ao menos uma vez para treinar sem internet.");
-        return iniciarSessaoOffline(rotina, cargas ?? {});
+        const liberada = paraTreinar(acesso, rotina);
+        if (!liberada) throw new Error("Esta ficha faz parte da assinatura.");
+        return iniciarSessaoOffline(liberada, cargas ?? {});
       }
       return iniciarSessao(novoId(), id);
     },
@@ -172,7 +201,7 @@ export function RotinaEditorPage() {
           <div className={`${card} mx-5 mt-3 p-4`}>
             <label className="block">
               <span className="text-xs text-neutral-400">Objetivo</span>
-              <input defaultValue={rotina.nome} onBlur={(e) => { if (e.target.value.trim() && e.target.value !== rotina.nome) void atualizarRotina(id, { nome: e.target.value.trim() }).then(invalidar); }} className="mt-1 w-full bg-transparent text-lg font-bold text-neutral-100 outline-none" />
+              <input readOnly={!podeEditar} defaultValue={rotina.nome} onBlur={(e) => { if (e.target.value.trim() && e.target.value !== rotina.nome) void atualizarRotina(id, { nome: e.target.value.trim() }).then(invalidar); }} className="mt-1 w-full bg-transparent text-lg font-bold text-neutral-100 outline-none" />
             </label>
             <div className="mt-2">
               <span className="text-xs text-neutral-400">Dias</span>
@@ -180,7 +209,7 @@ export function RotinaEditorPage() {
                 {["D", "S", "T", "Q", "Q", "S", "S"].map((rotulo, dia) => {
                   const ativo = rotina.diasSemana.includes(dia);
                   return (
-                    <button key={dia} type="button"
+                    <button key={dia} type="button" disabled={trancada}
                       onClick={() => {
                         const novo = ativo ? rotina.diasSemana.filter((d) => d !== dia) : [...rotina.diasSemana, dia];
                         void atualizarRotina(id, { diasSemana: novo.sort((a, b) => a - b) }).then(invalidar);
@@ -196,7 +225,7 @@ export function RotinaEditorPage() {
 
           <div className="flex items-center justify-between px-5 pt-6">
             <h2 className="text-xl font-bold">Exercícios</h2>
-            {rotina.exercicios.length > 0 && (
+            {rotina.exercicios.length > 0 && !trancada && (
               <button type="button" onClick={() => iniciar.mutate()} disabled={iniciar.isPending} className="rounded-full bg-acento px-5 py-2 font-bold text-black hover:bg-acento-escuro disabled:opacity-50">{iniciar.isPending ? "..." : "Iniciar treino"}</button>
             )}
           </div>
@@ -204,8 +233,16 @@ export function RotinaEditorPage() {
             <p className="px-5 pt-2 text-sm text-amber-400">{erroInicio}</p>
           )}
 
+          {trancada && (
+            <div className="px-5 pt-3">
+              {acesso.plano.faltaEscolher
+                ? <AvisoPlano titulo="Ficha com cadeado" texto="Sua assinatura terminou. Escolha qual ficha sua continua livre." para="/escolher-ficha" botao="Escolher" />
+                : <AvisoPlano titulo="Ficha com cadeado" texto="Ela está guardada. Assine para voltar a treinar e mudar esta ficha." />}
+            </div>
+          )}
+
           <ul className={`${card} mx-5 mt-3 px-4`}>
-            {rotina.exercicios.map((ve, i) => (
+            {rotina.exercicios.map((ve, i) => !podeEditar ? <LinhaLeitura key={ve.id} ve={ve} /> : (
               <LinhaExercicio
                 key={ve.id}
                 ve={ve}
@@ -218,7 +255,13 @@ export function RotinaEditorPage() {
             {rotina.exercicios.length === 0 && <li className="py-4 text-neutral-400">Nenhum exercício ainda.</li>}
           </ul>
 
-          <div className="px-5 pt-4">
+          {!podeEditar && !trancada && (
+            <div className="px-5 pt-4">
+              <AvisoPlano titulo="Ficha pronta" texto="No plano grátis você treina os 2 primeiros exercícios. Na assinatura, a ficha inteira, e pode mudar do seu jeito." />
+            </div>
+          )}
+
+          {podeEditar && <div className="px-5 pt-4">
             {!addOpen ? (
               <button type="button" onClick={() => setAddOpen(true)} className="w-full rounded-full border border-neutral-700 py-3 font-semibold text-neutral-300 hover:bg-neutral-900">+ Adicionar exercício</button>
             ) : (
@@ -236,7 +279,7 @@ export function RotinaEditorPage() {
                 <Link to="/exercicios/novo" className="mt-2 inline-block text-sm text-acento">+ Criar exercício próprio</Link>
               </div>
             )}
-          </div>
+          </div>}
 
           <div className="px-5 pt-6">
             <button type="button" onClick={() => { if (window.confirm(`Excluir a ficha "${rotina.nome}"?`)) excluir.mutate(); }} disabled={excluir.isPending} className="w-full rounded-full border border-red-900 bg-neutral-900 py-3 font-semibold text-red-300 hover:bg-red-950 disabled:opacity-50">{excluir.isPending ? "Excluindo..." : "Excluir ficha"}</button>

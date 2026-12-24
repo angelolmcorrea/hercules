@@ -2,11 +2,16 @@ import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { ArteTreino } from "../features/share/ArteTreino.tsx";
 const CompartilharModal = lazy(() => import("../features/share/CompartilharModal.tsx").then((m) => ({ default: m.CompartilharModal })));
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import type { ResumoTreino, SerieRegistrada, SessaoExecucao, NovaSerieInput } from "@hercules/shared";
 import { buscarSessao, registrarSerie, concluirSessao, descartarSessao, sincronizarSessao, adicionarSerie, adicionarExercicioSessao, removerSerie, reordenarSessao } from "../features/sessao/sessao.api.ts";
 import { listarExercicios } from "../features/exercicios/exercicios.api.ts";
 import { aplicarPatchSerie, aplicarPatchSerieLocal, adicionarSerieNaSessao, adicionarSerieLocal, removerSerieDaSessao, removerSerieLocal, reordenarExerciciosNaSessao, reordenarExerciciosLocal } from "../features/sessao/sessao-local.ts";
+import { EXERCICIOS_LIVRES } from "@hercules/shared";
+import { limitesDoTreino } from "../features/plano/acesso.ts";
+import { useAcesso } from "../features/plano/useAcesso.ts";
+import { listarTreinos } from "../features/treinos/treinos.api.ts";
+import { Cadeado } from "../components/Cadeado.tsx";
 import { atualizarVinculo } from "../features/rotinas/rotinas.api.ts";
 import { useFilaSalvamento } from "../features/sessao/useFilaSalvamento.ts";
 import { marcarEdicao, podeAplicarAbaixo, aplicarEdicaoAbaixo, textoParaNumero, type EdicaoAtual, type ValorSerie } from "../features/sessao/serie-edicao.ts";
@@ -103,6 +108,8 @@ export function SessaoPage() {
   const [buscaEx, setBuscaEx] = useState("");
   const { data: sessao, isLoading } = useQuery({ queryKey: ["sessao", id], queryFn: () => buscarSessao(id), staleTime: Infinity });
   const { data: candidatos } = useQuery({ queryKey: ["exercicios", buscaEx], queryFn: () => listarExercicios(buscaEx), enabled: addExOpen && buscaEx.length > 0 });
+  const acesso = useAcesso();
+  const { data: treinos } = useQuery({ queryKey: ["treinos"], queryFn: listarTreinos });
   const [agora, setAgora] = useState(() => Date.now());
   useEffect(() => { const t = setInterval(() => setAgora(Date.now()), 1000); return () => clearInterval(t); }, []);
   const [descansoEx, setDescansoEx] = useState<Record<string, number>>({});
@@ -259,6 +266,8 @@ export function SessaoPage() {
   if (!sessao) return <main className={`${telaSimples} p-5`}>Sessão não encontrada.</main>;
 
   const total = sessao.exercicios.length;
+  const ficha = treinos?.flatMap((t) => t.fichas).find((f) => f.id === sessao.rotinaId);
+  const pode = limitesDoTreino(acesso, ficha, total, EXERCICIOS_LIVRES);
   const pendentes = contarSeriesPendentes(sessao.exercicios, feitas);
   const ex = sessao.exercicios[Math.min(idx, Math.max(0, total - 1))];
   const decorrido = Math.max(0, Math.floor((agora - new Date(sessao.iniciadaEm).getTime()) / 1000));
@@ -268,7 +277,7 @@ export function SessaoPage() {
     const reId = ex.rotinaExercicioId;
     const novo = Math.max(0, descansoAtual + delta);
     setDescansoEx((m) => ({ ...m, [reId]: novo }));
-    void atualizarVinculo(reId, { descansoSeg: novo }).catch(() => {});
+    if (pode.exercicio) void atualizarVinculo(reId, { descansoSeg: novo }).catch(() => {}); // sem edição da ficha, vale só neste treino
   }
   // Decide a notificação e se avança: se todas as séries do exercício ficaram feitas,
   // é o "descanso de transição" — anuncia o próximo exercício (ou "concluir" no último).
@@ -337,10 +346,10 @@ export function SessaoPage() {
           <div className="px-5 pt-4">
             <h1 className="text-2xl font-bold">{ex.exercicio.nome}</h1>
             {ex.ultimaVez.length > 0 && <p className="mt-1 text-sm text-acento">Última vez: {ex.ultimaVez.join(" · ")} kg</p>}
-            <div className="mt-2 flex gap-2">
+            {pode.series && <div className="mt-2 flex gap-2">
               <button type="button" onClick={() => moverExercicioAtual(-1)} disabled={idx === 0} className="rounded-full bg-neutral-800 px-3 py-1 text-xs text-neutral-300 disabled:opacity-30">▲ Mover acima</button>
               <button type="button" onClick={() => moverExercicioAtual(1)} disabled={idx >= total - 1} className="rounded-full bg-neutral-800 px-3 py-1 text-xs text-neutral-300 disabled:opacity-30">▼ Mover abaixo</button>
-            </div>
+            </div>}
           </div>
 
           <div className="px-5 pt-4">
@@ -351,7 +360,7 @@ export function SessaoPage() {
                 </tr>
               </thead>
               <tbody>
-                {ex.series.map((s, i) => <SerieRow key={s.id} s={s} valor={valores[s.id] ?? { reps: "", peso: "", rpe: "" }} feita={feitas[s.id] ?? s.concluida} onCampoChange={(campo, valor) => mudarCampo(i, s.id, campo, valor)} enfileirar={enfileirarSerieComCache} onToggleFeita={(sid, f) => setFeitas((m) => ({ ...m, [sid]: f }))} onConcluir={(serieId) => descansarApos({ ...feitas, [serieId]: true })} podeRemover={ex.series.length > 1} onRemover={() => removerSerieNova(s.id)} />)}
+                {ex.series.map((s, i) => <SerieRow key={s.id} s={s} valor={valores[s.id] ?? { reps: "", peso: "", rpe: "" }} feita={feitas[s.id] ?? s.concluida} onCampoChange={(campo, valor) => mudarCampo(i, s.id, campo, valor)} enfileirar={enfileirarSerieComCache} onToggleFeita={(sid, f) => setFeitas((m) => ({ ...m, [sid]: f }))} onConcluir={(serieId) => descansarApos({ ...feitas, [serieId]: true })} podeRemover={pode.series && ex.series.length > 1} onRemover={() => removerSerieNova(s.id)} />)}
               </tbody>
             </table>
 
@@ -382,9 +391,12 @@ export function SessaoPage() {
               }} className="rounded-full bg-acento px-4 py-1.5 text-sm font-bold text-black hover:bg-acento-escuro">Iniciar</button>
             </div>
 
-            <button type="button" onClick={adicionarSerieNova} disabled={ex.series.length >= 12} className="mt-3 w-full rounded-2xl border border-neutral-700 py-3 text-sm font-semibold text-neutral-300 hover:border-acento hover:text-acento disabled:opacity-40">+ Adicionar série</button>
+            {pode.series && <button type="button" onClick={adicionarSerieNova} disabled={ex.series.length >= 12} className="mt-3 w-full rounded-2xl border border-neutral-700 py-3 text-sm font-semibold text-neutral-300 hover:border-acento hover:text-acento disabled:opacity-40">+ Adicionar série</button>}
+            {!pode.exercicio && (
+              <Link to="/assinatura" className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border border-neutral-800 py-3 text-sm text-neutral-400"><Cadeado tamanho={16} />{pode.series ? "Adicionar exercícios" : "Adicionar séries e exercícios"}</Link>
+            )}
 
-            {online && (!addExOpen ? (
+            {online && pode.exercicio && (!addExOpen ? (
               <button type="button" onClick={() => setAddExOpen(true)} className="mt-3 w-full rounded-2xl border border-neutral-700 py-3 text-sm font-semibold text-neutral-300 hover:border-acento hover:text-acento">+ Adicionar exercício ao treino</button>
             ) : (
               <div className="mt-3 rounded-2xl bg-neutral-900 p-3">

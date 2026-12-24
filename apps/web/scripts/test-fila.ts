@@ -1,6 +1,6 @@
 // Teste das funções puras da fila (sem browser). Roda com tsx.
 import assert from "node:assert/strict";
-import { backoffMs, carregar, ehRetentavel, enfileirarCriacao, enfileirarNovaSerie, enfileirarRemocao, limpar, limparCriacao, mesclar, patchIgual, salvar, type SeriePatch } from "../src/features/sessao/fila-salvamento.ts";
+import { backoffMs, carregar, ehRecusaPlano, ehRetentavel, enfileirarCriacao, enfileirarNovaSerie, enfileirarRemocao, limpar, limparCriacao, mesclar, patchIgual, salvar, type SeriePatch } from "../src/features/sessao/fila-salvamento.ts";
 import { ApiError } from "../src/services/api-error.ts";
 
 let ok = 0;
@@ -19,6 +19,13 @@ t("ehRetentavel: rede(true), 500(true), 404(false)", () => {
   assert.equal(ehRetentavel(new Error("network")), true);
   assert.equal(ehRetentavel(new ApiError(500, "x")), true);
   assert.equal(ehRetentavel(new ApiError(404, "x")), false);
+});
+
+t("recusa por plano: só 403 com o motivo certo, e não tenta de novo", () => {
+  const recusa = new ApiError(403, "x", "plano");
+  assert.deepEqual([ehRecusaPlano(recusa), ehRetentavel(recusa)], [true, false]);
+  assert.equal(ehRecusaPlano(new ApiError(403, "x")), false);
+  assert.equal(ehRecusaPlano(new Error("plano")), false);
 });
 
 t("mesclar: coalesce por serie, último campo vence", () => {

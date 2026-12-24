@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  AVISO_PLANO,
   backoffMs,
   carregar,
+  ehRecusaPlano,
   ehRetentavel,
   mesclar,
   patchIgual,
@@ -115,7 +117,9 @@ export function useFilaSalvamento(deps: Deps): Fila {
       } catch (err) {
         if (ehRetentavel(err)) { enviando.current = false; recomputarStatus(); agendarRetry(); return; }
         novasSeriesPend.current.delete(serieId);
+        if (ehRecusaPlano(err)) pendentes.current.delete(serieId); // a série não existe no servidor
         persistir();
+        if (ehRecusaPlano(err)) { onErroFatal(AVISO_PLANO); continue; }
         onErroFatal(`Não foi possível adicionar a série (erro ${err instanceof ApiError ? err.status : "de rede"})`);
         enviando.current = false; recomputarStatus(); return;
       }
@@ -132,6 +136,7 @@ export function useFilaSalvamento(deps: Deps): Fila {
         if (ehRetentavel(err)) { enviando.current = false; recomputarStatus(); agendarRetry(); return; }
         remocoesPend.current = remocoesPend.current.filter((x) => x !== serieId);
         persistir();
+        if (ehRecusaPlano(err)) { onErroFatal(AVISO_PLANO); continue; }
         onErroFatal(`Não foi possível remover a série (erro ${err instanceof ApiError ? err.status : "de rede"})`);
         enviando.current = false; recomputarStatus(); return;
       }
@@ -148,8 +153,11 @@ export function useFilaSalvamento(deps: Deps): Fila {
         if (ehRetentavel(err)) { enviando.current = false; recomputarStatus(); agendarRetry(); return; }
         ordemPend.current = null;
         persistir();
-        depsRef.current.onErroFatal(`Não foi possível reordenar (erro ${err instanceof ApiError ? err.status : "de rede"})`);
-        enviando.current = false; recomputarStatus(); return;
+        if (ehRecusaPlano(err)) onErroFatal(AVISO_PLANO);
+        else {
+          onErroFatal(`Não foi possível reordenar (erro ${err instanceof ApiError ? err.status : "de rede"})`);
+          enviando.current = false; recomputarStatus(); return;
+        }
       }
     }
 

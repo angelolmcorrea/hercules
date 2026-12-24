@@ -18,11 +18,12 @@ export function PrivacidadePage() {
         <li><strong>Treino:</strong> fichas, exercícios que você criou, séries, cargas, repetições, datas e horários.</li>
         <li><strong>Corrida:</strong> o trajeto, com localização e horário de cada ponto, distância e duração.</li>
         <li><strong>Aceite:</strong> a data e a versão dos termos que você aceitou.</li>
+        <li><strong>Assinatura:</strong> se você assinar, o identificador da compra no Google Play, o plano, o estado e a validade. Não vemos nem guardamos cartão, endereço ou outros dados de pagamento.</li>
         <li><strong>Técnicos:</strong> os acessos abertos e o endereço de internet (IP), usado para conter abuso e investigar falhas. Se você ativar notificações no site, também o endereço de envio que o navegador fornece.</li>
       </ul>
 
       <h2>Para que usamos</h2>
-      <p>Só para o app funcionar: registrar e mostrar seus treinos e corridas, sugerir cargas, manter você conectado e enviar os códigos que você pede. Não há anúncios e não vendemos seus dados.</p>
+      <p>Só para o app funcionar: registrar e mostrar seus treinos e corridas, sugerir cargas, liberar o que a assinatura dá, manter você conectado e enviar os códigos que você pede. Não há anúncios e não vendemos seus dados.</p>
       <p>Peso, altura e treinos podem revelar informações de saúde. Por isso pedimos um consentimento separado para eles e para a localização, ao criar a conta. Você pode retirá-lo quando quiser, excluindo a conta.</p>
 
       <h2>Localização</h2>
@@ -32,6 +33,7 @@ export function PrivacidadePage() {
       <ul>
         <li><strong>Servidor:</strong> seus dados ficam em um servidor contratado nos Estados Unidos. Isso é uma transferência internacional de dados.</li>
         <li><strong>Google:</strong> entrega os e-mails com códigos, confirma sua identidade, se você escolher entrar com o Google, e fornece a fonte dos títulos, o que revela seu IP a ele. Também guarda cópias de segurança criptografadas, que ele não consegue abrir.</li>
+        <li><strong>Google Play:</strong> vende a assinatura e processa o pagamento, segundo a política do próprio Google. Enviamos a ele um código aleatório da sua conta, sem nome nem e-mail, para saber de quem é a compra, e perguntamos de tempos em tempos se ela continua ativa.</li>
         <li><strong>OpenStreetMap:</strong> fornece o mapa das corridas. Ao abrir um mapa, ele recebe seu IP e a região mostrada, sem seu nome nem o trajeto.</li>
       </ul>
       <p>Também entregamos dados quando a lei ou a Justiça obriga.</p>

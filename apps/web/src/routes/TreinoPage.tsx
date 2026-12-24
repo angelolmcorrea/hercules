@@ -1,3 +1,4 @@
+import { podeCriarFicha } from "@hercules/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import { criarRotina } from "../features/rotinas/rotinas.api.ts";
@@ -6,6 +7,10 @@ import { proximaPosicao, treinoAtivo } from "../features/treinos/treinos.ts";
 import { buscarSessaoAtiva, listarSessoesConcluidas } from "../features/sessao/sessao.api.ts";
 import { proximasFichas, rotulosDias } from "../lib/proxima-ficha.ts";
 import { novoId } from "../lib/id.ts";
+import { bloqueada } from "../features/plano/acesso.ts";
+import { useAcesso } from "../features/plano/useAcesso.ts";
+import { AvisoPlano } from "../components/AvisoPlano.tsx";
+import { Cadeado } from "../components/Cadeado.tsx";
 import { BottomNav } from "../components/BottomNav.tsx";
 import { ListaFichas } from "../components/ListaFichas.tsx";
 import { tela, card, btnPrimario, tituloPagina } from "../lib/ui.ts";
@@ -13,6 +18,7 @@ import { tela, card, btnPrimario, tituloPagina } from "../lib/ui.ts";
 export function TreinoPage() {
   const nav = useNavigate();
   const qc = useQueryClient();
+  const acesso = useAcesso();
   const { data: treinos } = useQuery({ queryKey: ["treinos"], queryFn: listarTreinos });
   const treino = treinoAtivo(treinos);
   const fichas = treino?.fichas ?? [];
@@ -26,7 +32,7 @@ export function TreinoPage() {
     onSuccess: (r) => { void qc.invalidateQueries({ queryKey: ["treinos"] }); nav(`/rotinas/${r.id}`, { state: { de: "/" } }); },
   });
 
-  const proximas = proximasFichas(fichas, concluidas ?? [], new Date().getDay());
+  const proximas = proximasFichas(fichas.filter((f) => !bloqueada(acesso, f)), concluidas ?? [], new Date().getDay());
 
   return (
     <main className={tela}>
@@ -35,8 +41,9 @@ export function TreinoPage() {
           <h1 className={tituloPagina}>Treino</h1>
           {treino && <p className="truncate text-sm font-semibold text-acento">{treino.nome}</p>}
         </div>
-        {treinos && !faltaEscolher && <button type="button" onClick={() => criar.mutate()} disabled={criar.isPending} aria-label="Nova ficha" className="flex h-11 w-11 items-center justify-center rounded-full bg-acento text-2xl font-bold text-black hover:bg-acento-escuro disabled:opacity-50">+</button>}
+        {treinos && !faltaEscolher && <button type="button" onClick={() => (podeCriarFicha(acesso) ? criar.mutate() : nav("/assinatura"))} disabled={criar.isPending} aria-label="Nova ficha" className="flex h-11 w-11 items-center justify-center rounded-full bg-acento text-2xl font-bold text-black hover:bg-acento-escuro disabled:opacity-50">{podeCriarFicha(acesso) ? "+" : <Cadeado />}</button>}
       </header>
+      {acesso.plano.faltaEscolher && <section className="px-5 pt-5"><AvisoPlano titulo="Escolha sua ficha" texto="Sua assinatura terminou. Escolha qual ficha sua continua livre." para="/escolher-ficha" botao="Escolher" /></section>}
 
       <section className="px-5 pt-5">
         {ativa ? (

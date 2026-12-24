@@ -1,4 +1,4 @@
-import type { BoasVindasInput, CadastroInput, ConfirmarCodigoInput, ExcluirContaInput, LoginGoogleInput, PedidoCodigo, RedefinirSenhaInput, UsuarioAtual } from "@hercules/shared";
+import type { BoasVindasInput, CadastroInput, ConfirmarCodigoInput, ExcluirContaInput, LoginGoogleInput, PedidoCodigo, RedefinirSenhaInput, SessaoAtual } from "@hercules/shared";
 import { Capacitor } from "@capacitor/core";
 import type { ResultadoAuth } from "./auth-offline.ts";
 import { apiFetch, ApiError } from "../../services/api.ts";
@@ -25,7 +25,7 @@ export const trocarSenha = (senhaAtual: string, senhaNova: string): Promise<void
 // Distingue sessão inválida (401 -> deslogar) de falta de rede (offline -> manter sessão local).
 export const checarAuth = async (): Promise<ResultadoAuth> => {
   try {
-    return { tipo: "ok", conta: await apiFetch<UsuarioAtual>("/api/v1/auth/check") };
+    return { tipo: "ok", conta: await apiFetch<SessaoAtual>("/api/v1/auth/check") };
   } catch (e) {
     if (e instanceof ApiError && e.status === 401) return { tipo: "deslogar" };
     return { tipo: "offline" };

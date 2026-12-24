@@ -6,6 +6,8 @@ import { BotaoGoogle } from "../features/auth/BotaoGoogle.tsx";
 import { limparDadosLocais, temPendencia } from "../features/auth/dados-locais.ts";
 import { carregar as carregarFila } from "../features/sessao/fila-salvamento.ts";
 import { limparTokenNativo } from "../services/token-nativo.ts";
+import { GERENCIAR_PLAY, resumoDoPlano } from "../features/plano/textos.ts";
+import { useAcesso } from "../features/plano/useAcesso.ts";
 import { useAuth } from "../features/auth/useAuth.ts";
 import { tela, card, input, rotulo, btnPrimario, tituloPagina } from "../lib/ui.ts";
 
@@ -17,6 +19,9 @@ export function ContaPage() {
   const [msg, setMsg] = useState("");
   const metodo = useAuth((s) => s.metodo);
   const email = useAuth((s) => s.email);
+  const { plano } = useAcesso();
+  // Suspensa, pausada ou em análise ainda pode cobrar; só a encerrada e a já cancelada não.
+  const aindaCobra = plano.estado !== null && plano.estado !== "encerrada" && plano.estado !== "cancelada";
   const [excluindo, setExcluindo] = useState(false);
   const [senhaExcluir, setSenhaExcluir] = useState("");
   const [msgExcluir, setMsgExcluir] = useState("");
@@ -48,6 +53,14 @@ export function ContaPage() {
         <p className="text-sm text-neutral-400">{{ google: "Entra com Google", email: "Entra com e-mail", usuario: "Entra com usuário" }[metodo]}</p>
       </header>
       <section className="px-5 pt-6">
+        {plano.origem !== "cobranca-desligada" && (
+          <div className={`${card} mb-4 p-5`}>
+            <h2 className="font-bold">Plano</h2>
+            <p className="mt-1 text-sm text-neutral-300">{resumoDoPlano(plano)}</p>
+            {plano.origem === "gratis" && <Link to="/assinatura" className="mt-3 inline-block text-sm font-semibold text-acento">Ver assinatura</Link>}
+            {plano.estado && plano.estado !== "encerrada" && <a href={GERENCIAR_PLAY} target="_blank" rel="noreferrer" className="mt-3 block text-sm font-semibold text-acento">Gerenciar ou cancelar na Play Store</a>}
+          </div>
+        )}
         {metodo !== "google" && (
           <div className={`${card} flex flex-col gap-3 p-5`}>
             <label className="block"><span className={rotulo}>Senha atual</span>
@@ -64,6 +77,7 @@ export function ContaPage() {
           : <div className={`${card} mt-6 space-y-3 border border-red-900 p-5`}>
               <h2 className="font-bold text-red-300">Excluir minha conta</h2>
               <p className="text-sm text-neutral-300">Apaga agora seu perfil, fichas, treinos, corridas e exercícios criados por você. Não dá para desfazer.</p>
+              {aindaCobra && <p role="alert" className="rounded-xl bg-amber-950 p-3 text-sm text-amber-300">Excluir a conta não cancela a cobrança do Google. Cancele antes em <a href={GERENCIAR_PLAY} target="_blank" rel="noreferrer" className="underline">assinaturas da Play Store</a>.</p>}
               {metodo === "google"
                 ? <BotaoGoogle texto="Confirmar com Google e excluir" aoReceber={(idToken) => excluir({ idToken })} aoFalhar={setMsgExcluir} />
                 : <>

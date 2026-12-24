@@ -4,6 +4,8 @@ import { ativarTreino, criarTreino, listarTreinos } from "../features/treinos/tr
 import { contarFichas, diasDoTreino } from "../features/treinos/treinos.ts";
 import { rotulosDias } from "../lib/proxima-ficha.ts";
 import { novoId } from "../lib/id.ts";
+import { useAcesso } from "../features/plano/useAcesso.ts";
+import { AvisoPlano } from "../components/AvisoPlano.tsx";
 import { BottomNav } from "../components/BottomNav.tsx";
 import { Seta } from "../components/Seta.tsx";
 import { tela, card, erro as erroCls, tituloPagina } from "../lib/ui.ts";
@@ -11,6 +13,7 @@ import { tela, card, erro as erroCls, tituloPagina } from "../lib/ui.ts";
 export function TreinosPage() {
   const nav = useNavigate();
   const qc = useQueryClient();
+  const { plano } = useAcesso();
   const { data: treinos, isError } = useQuery({ queryKey: ["treinos"], queryFn: listarTreinos });
   const criar = useMutation({
     networkMode: "always",
@@ -27,6 +30,7 @@ export function TreinosPage() {
         <button type="button" onClick={() => criar.mutate()} disabled={criar.isPending} aria-label="Novo treino" className="flex h-11 w-11 items-center justify-center rounded-full bg-acento text-2xl font-bold text-black hover:bg-acento-escuro disabled:opacity-50">+</button>
       </header>
       <p className="px-5 pt-2 text-sm text-neutral-400">Cada treino reúne as fichas de uma semana. O ativo é o que aparece na aba Treino.</p>
+      {plano.faltaEscolher && <section className="px-5 pt-5"><AvisoPlano titulo="Escolha sua ficha" texto="Sua assinatura terminou. Escolha qual ficha sua continua livre." para="/escolher-ficha" botao="Escolher" /></section>}
       {falha && <p role="alert" className={`${erroCls} mx-5 mt-4`}>{falha.message}</p>}
       {isError && !treinos && <p role="alert" className={`${erroCls} mx-5 mt-4`}>Não foi possível carregar seus treinos.</p>}
 
