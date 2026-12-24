@@ -124,6 +124,7 @@ export function MaisPage() {
 
       <section className="px-5 pt-4 pb-24">
         <p className="text-sm text-neutral-500">Hércules — app pessoal de treino.</p>
+        <a href="/licencas.txt" target="_blank" rel="noreferrer" className="text-sm text-neutral-500 underline">Licenças</a>
       </section>
 
       <BottomNav />

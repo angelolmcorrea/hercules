@@ -21,8 +21,6 @@ export function DemoMidia({ videoUrl, imagens, alt }: Props) {
   return (
     <div className="relative">
       {videoUrl ? (
-        // Os MP4 trazem uma moldura embutida (40 px nas laterais, 22-24 px em cima/embaixo):
-        // a imagem útil é 880x495 dentro de 960x540. scale 1,092 (= 960/880) a corta no player.
         <div className="aspect-video w-full overflow-hidden bg-black">
           <video
             key={videoUrl}
@@ -33,7 +31,7 @@ export function DemoMidia({ videoUrl, imagens, alt }: Props) {
             muted
             playsInline
             preload="auto"
-            className="h-full w-full scale-[1.092] object-contain"
+            className="h-full w-full object-contain"
           />
         </div>
       ) : (

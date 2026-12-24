@@ -38,7 +38,7 @@ export function ExerciciosPage() {
               className={`${cardClicavel} flex items-center gap-4 p-4`}
             >
               {ex.thumbUrl ? (
-                <img src={ex.thumbUrl} alt="" className="h-24 w-24 shrink-0 rounded-xl bg-white object-contain" />
+                <img src={ex.thumbUrl} alt="" loading="lazy" className="h-24 w-24 shrink-0 rounded-xl bg-white object-contain" />
               ) : (
                 <div className="h-24 w-24 shrink-0 rounded-xl bg-neutral-800" />
               )}

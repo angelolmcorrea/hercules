@@ -31,7 +31,7 @@ registerRoute(
   ({ url }) => url.pathname.startsWith("/exercicios-media/") && !url.pathname.endsWith(".mp4"),
   new CacheFirst({
     cacheName: "hercules-midia",
-    plugins: [new ExpirationPlugin({ maxEntries: 300, maxAgeSeconds: 30 * 24 * 60 * 60 })],
+    plugins: [new ExpirationPlugin({ maxEntries: 800, maxAgeSeconds: 30 * 24 * 60 * 60 })],
   }),
 );
 
