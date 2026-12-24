@@ -1,5 +1,7 @@
+import { randomUUID } from "node:crypto";
 import { ulid } from "ulid";
 import type { PoolClient } from "pg";
+import { FICHAS_INICIAIS, prescricao, type DiasIniciais } from "../lib/fichas-iniciais.js";
 import { pool } from "./pool.js";
 
 export async function emTransacao<T>(fn: (c: PoolClient) => Promise<T>): Promise<T> {
@@ -50,5 +52,27 @@ export async function excluirConta(id: string): Promise<"ok" | "ultimo-admin" | 
       await c.query(`UPDATE envios_email SET email = '' WHERE email = $1`, [alvo.rows[0]!.email]);
     }
     return "ok";
+  });
+}
+
+// `dias` nulo = pulou. Só a primeira chamada grava; repetir não duplica as fichas.
+export async function concluirBoasVindas(usuarioId: string, dias: DiasIniciais | null): Promise<void> {
+  await emTransacao(async (c) => {
+    const primeira = await c.query(`UPDATE usuarios SET boas_vindas_em = now() WHERE id = $1 AND boas_vindas_em IS NULL`, [usuarioId]);
+    if (primeira.rowCount !== 1 || dias === null) return;
+    for (const [i, ficha] of FICHAS_INICIAIS[dias].entries()) {
+      const rotinaId = ulid();
+      await c.query(`INSERT INTO rotinas (id, usuario_id, nome, posicao, dias_semana) VALUES ($1, $2, $3, $4, $5)`, [rotinaId, usuarioId, ficha.nome, i, ficha.dias]);
+      for (const [j, exercicioId] of ficha.exercicios.entries()) {
+        const { reps, descansoSeg } = prescricao(exercicioId);
+        const vinculo = ulid();
+        await c.query(
+          `INSERT INTO rotina_exercicios (id, rotina_id, exercicio_id, posicao, series_alvo, reps_alvo, descanso_seg) VALUES ($1, $2, $3, $4, 3, $5, $6)`,
+          [vinculo, rotinaId, exercicioId, j, reps, descansoSeg]);
+        for (let n = 1; n <= 3; n++) {
+          await c.query(`INSERT INTO rotina_exercicio_series (id, rotina_exercicio_id, num_serie, reps_alvo) VALUES ($1, $2, $3, $4)`, [randomUUID(), vinculo, n, reps]);
+        }
+      }
+    }
   });
 }
