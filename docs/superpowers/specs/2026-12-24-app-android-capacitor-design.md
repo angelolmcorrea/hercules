@@ -75,7 +75,7 @@ Capacitor, não TWA. O TWA do BerinFit empacota o site e herdaria a limitação 
 ## 6. Compartilhar treino
 
 - O site usa `navigator.share` e, para baixar, um link `blob:`. Nenhum dos dois é confiável no WebView do Android.
-- No nativo, `lib/share.ts` grava o PNG no cache com `@capacitor/filesystem` e abre a folha do sistema com `@capacitor/share`. O botão "Baixar imagem" some no nativo, porque a folha já oferece salvar.
+- No Android, `lib/share.ts` grava o PNG no cache com `@capacitor/filesystem` e abre a folha do sistema com `@capacitor/share`. O botão "Baixar imagem" some no Android, porque a folha já oferece salvar.
 - A escolha entre web e nativo fica em `lib/share.ts`; o modal só pergunta o que está disponível.
 
 ## 7. Assinatura
@@ -104,7 +104,7 @@ Capacitor, não TWA. O TWA do BerinFit empacota o site e herdaria a limitação 
 | Alarme exato negado | Aviso único com atalho para a configuração; segue com alarme aproximado |
 | Compartilhamento cancelado | Nada acontece |
 | Compartilhamento falhou | Mensagem no modal |
-| Sem rede | Comportamento offline atual; vídeo e miniatura do pacote tocam, os mais novos que o pacote não |
+| Sem rede | Listas já abertas antes aparecem da última resposta guardada, como no site; vídeo e miniatura do pacote tocam, os mais novos que o pacote não |
 
 ## Testes
 
@@ -130,10 +130,11 @@ Capacitor, não TWA. O TWA do BerinFit empacota o site e herdaria a limitação 
 
 1. Merge e correção das URLs de mídia, com testes.
 2. Projeto Android abrindo no emulador até a tela de login.
-3. `CORS_ORIGIN` na VPS (com confirmação) e login funcionando.
+3. Login no emulador contra a API local, sem tocar em produção.
 4. Aviso de descanso.
 5. Corrida.
 6. Compartilhamento.
-7. Vídeos dentro do app.
-8. Ícone, splash, keystore e `.apk` assinado.
-9. Validação no aparelho e merge no `master`.
+7. Vídeos dentro do app e listas sem internet.
+8. Keystore, `.apk` assinado, ícone e splash.
+9. `CORS_ORIGIN` na VPS (com confirmação).
+10. Validação no aparelho e merge no `master`.
