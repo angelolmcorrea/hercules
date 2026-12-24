@@ -1,31 +1,41 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
-import { listarRotinas, criarRotina } from "../features/rotinas/rotinas.api.ts";
+import { criarRotina } from "../features/rotinas/rotinas.api.ts";
+import { listarTreinos } from "../features/treinos/treinos.api.ts";
+import { proximaPosicao, treinoAtivo } from "../features/treinos/treinos.ts";
 import { buscarSessaoAtiva, listarSessoesConcluidas } from "../features/sessao/sessao.api.ts";
 import { proximasFichas, rotulosDias } from "../lib/proxima-ficha.ts";
 import { novoId } from "../lib/id.ts";
 import { BottomNav } from "../components/BottomNav.tsx";
-import { tela, card, cardClicavel, tituloPagina } from "../lib/ui.ts";
+import { ListaFichas } from "../components/ListaFichas.tsx";
+import { tela, card, btnPrimario, tituloPagina } from "../lib/ui.ts";
 
-export function FichasPage() {
+export function TreinoPage() {
   const nav = useNavigate();
   const qc = useQueryClient();
-  const { data: rotinas } = useQuery({ queryKey: ["rotinas"], queryFn: listarRotinas });
+  const { data: treinos } = useQuery({ queryKey: ["treinos"], queryFn: listarTreinos });
+  const treino = treinoAtivo(treinos);
+  const fichas = treino?.fichas ?? [];
+  // Sem treino nenhum, a primeira ficha cria o Treino 01. Com treinos e nenhum ativo, falta escolher.
+  const faltaEscolher = !!treinos && treinos.length > 0 && !treino;
   const { data: ativa } = useQuery({ queryKey: ["sessao-ativa"], queryFn: buscarSessaoAtiva });
   const { data: concluidas } = useQuery({ queryKey: ["sessoes"], queryFn: listarSessoesConcluidas });
 
   const criar = useMutation({
-    mutationFn: () => criarRotina({ id: novoId(), nome: "Nova ficha", posicao: rotinas?.length ?? 0 }),
-    onSuccess: (r) => { void qc.invalidateQueries({ queryKey: ["rotinas"] }); nav(`/rotinas/${r.id}`); },
+    mutationFn: () => criarRotina({ id: novoId(), nome: "Nova ficha", treinoId: treino?.id, posicao: proximaPosicao(fichas) }),
+    onSuccess: (r) => { void qc.invalidateQueries({ queryKey: ["treinos"] }); nav(`/rotinas/${r.id}`, { state: { de: "/" } }); },
   });
 
-  const proximas = proximasFichas(rotinas ?? [], concluidas ?? [], new Date().getDay());
+  const proximas = proximasFichas(fichas, concluidas ?? [], new Date().getDay());
 
   return (
     <main className={tela}>
       <header className="flex items-center justify-between px-5 pt-10">
-        <h1 className={tituloPagina}>Fichas</h1>
-        <button type="button" onClick={() => criar.mutate()} disabled={criar.isPending} aria-label="Nova ficha" className="flex h-11 w-11 items-center justify-center rounded-full bg-acento text-2xl font-bold text-black hover:bg-acento-escuro disabled:opacity-50">+</button>
+        <div className="min-w-0">
+          <h1 className={tituloPagina}>Treino</h1>
+          {treino && <p className="truncate text-sm font-semibold text-acento">{treino.nome}</p>}
+        </div>
+        {treinos && !faltaEscolher && <button type="button" onClick={() => criar.mutate()} disabled={criar.isPending} aria-label="Nova ficha" className="flex h-11 w-11 items-center justify-center rounded-full bg-acento text-2xl font-bold text-black hover:bg-acento-escuro disabled:opacity-50">+</button>}
       </header>
 
       <section className="px-5 pt-5">
@@ -35,7 +45,7 @@ export function FichasPage() {
             <p className="mt-1 text-sm text-black/70">{ativa.rotinaNome} — em andamento</p>
           </Link>
         ) : (
-          <button type="button" onClick={() => { const p = proximas[0]; if (p) nav(`/rotinas/${p.id}`); }} disabled={proximas.length === 0} className="block w-full rounded-3xl bg-acento p-5 text-left text-black shadow-lg shadow-black/50 disabled:opacity-50">
+          <button type="button" onClick={() => { const p = proximas[0]; if (p) nav(`/rotinas/${p.id}`, { state: { de: "/" } }); }} disabled={proximas.length === 0} className="block w-full rounded-3xl bg-acento p-5 text-left text-black shadow-lg shadow-black/50 disabled:opacity-50">
             <p className="text-2xl font-bold">Iniciar Treino</p>
             <p className="mt-1 text-sm text-black/70">Acompanhe a duração, registre séries e muito mais.</p>
           </button>
@@ -44,7 +54,7 @@ export function FichasPage() {
 
       {proximas.length === 1 && !ativa && (
         <section className="px-5 pt-5">
-          <Link to={`/rotinas/${proximas[0]!.id}`} className={`${card} block p-5`}>
+          <Link to={`/rotinas/${proximas[0]!.id}`} state={{ de: "/" }} className={`${card} block p-5`}>
             <p className="text-sm font-semibold text-acento">PROXIMA FICHA</p>
             <p className="mt-2 font-display text-4xl">{String((proximas[0]!.posicao ?? 0) + 1).padStart(2, "0")}</p>
             <p className="mt-1 text-neutral-300">{proximas[0]!.nome}</p>
@@ -60,7 +70,7 @@ export function FichasPage() {
             <ul className="mt-3 flex flex-col divide-y divide-neutral-800">
               {proximas.map((p) => (
                 <li key={p.id}>
-                  <Link to={`/rotinas/${p.id}`} className="flex items-center gap-4 py-3 hover:text-acento">
+                  <Link to={`/rotinas/${p.id}`} state={{ de: "/" }} className="flex items-center gap-4 py-3 hover:text-acento">
                     <span className="font-display text-3xl text-neutral-600">{String((p.posicao ?? 0) + 1).padStart(2, "0")}</span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold text-acento">{p.nome}</p>
@@ -75,24 +85,21 @@ export function FichasPage() {
         </section>
       )}
 
-      <section className="px-5 pt-6">
-        <h2 className="mb-3 text-sm font-semibold text-neutral-400">SUAS FICHAS</h2>
-        <ul className="flex flex-col gap-2">
-          {rotinas?.map((r, i) => (
-            <li key={r.id}>
-              <Link to={`/rotinas/${r.id}`} className={`${cardClicavel} flex items-center gap-4 p-4`}>
-                <span className="font-display text-3xl text-neutral-600">{String(i + 1).padStart(2, "0")}</span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold text-acento">{r.nome}</p>
-                  {r.diasSemana.length > 0 && <p className="text-sm text-neutral-500">{rotulosDias(r.diasSemana)}</p>}
-                </div>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 text-neutral-600" aria-hidden><path d="m9 18 6-6-6-6" /></svg>
-              </Link>
-            </li>
-          ))}
-        </ul>
-        {rotinas && rotinas.length === 0 && <p className="text-neutral-400">Nenhuma ficha — toque no + pra criar.</p>}
-      </section>
+      {faltaEscolher ? (
+        <section className="px-5 pt-6">
+          <div className={`${card} p-5`}>
+            <h2 className="text-lg font-bold">Escolha seu treino</h2>
+            <p className="mt-1 text-sm text-neutral-400">Nenhum treino está ativo. Ative um na aba Fichas para ver as fichas da semana aqui.</p>
+            <Link to="/treinos" className={`${btnPrimario} mt-4 block`}>Ver treinos</Link>
+          </div>
+        </section>
+      ) : (
+        <section className="px-5 pt-6">
+          <h2 className="mb-3 text-sm font-semibold text-neutral-400">FICHAS DESTE TREINO</h2>
+          <ListaFichas fichas={fichas} de="/" />
+          {treinos && fichas.length === 0 && <p className="text-neutral-400">Nenhuma ficha. Toque no + para criar.</p>}
+        </section>
+      )}
 
       <BottomNav />
     </main>

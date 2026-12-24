@@ -15,8 +15,9 @@ export function ExerciciosPage() {
 
   return (
     <main className={tela}>
-      <div className="px-5 pt-10">
-        <h1 className={tituloPagina}>Exercícios</h1>
+      <div className="px-5 pt-6">
+        <Link to="/mais" className="text-sm text-acento">&larr; Mais</Link>
+        <h1 className={`${tituloPagina} mt-2`}>Exercícios</h1>
       </div>
 
       <div className="px-5 pt-4">

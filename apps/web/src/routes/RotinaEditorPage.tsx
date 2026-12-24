@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import type { RotinaDetalhe, RotinaExercicio } from "@hercules/shared";
 import { buscarRotina, adicionarExercicio, atualizarVinculo, removerVinculo, atualizarRotina, excluirRotina, reordenarRotina } from "../features/rotinas/rotinas.api.ts";
 import { listarExercicios } from "../features/exercicios/exercicios.api.ts";
@@ -127,7 +127,10 @@ export function RotinaEditorPage() {
     queryFn: buscarCargasRecentes,
     staleTime: 5 * 60 * 1000,
   });
-  const invalidar = () => void qc.invalidateQueries({ queryKey: ["rotina", id] });
+  // Nome e dias também aparecem nas listas de treinos.
+  const invalidar = () => { void qc.invalidateQueries({ queryKey: ["rotina", id] }); void qc.invalidateQueries({ queryKey: ["treinos"] }); };
+  const veioDe = (useLocation().state as { de?: string } | null)?.de;
+  const voltar = veioDe ?? (rotina?.treinoId ? `/treinos/${rotina.treinoId}` : "/treinos");
 
   function moverExercicio(i: number, dir: -1 | 1): void {
     if (!rotina) return;
@@ -151,7 +154,7 @@ export function RotinaEditorPage() {
     onSuccess: (s) => nav(`/sessao/${s.id}`),
     onError: (e) => setErroInicio((e as Error).message),
   });
-  const excluir = useMutation({ mutationFn: () => excluirRotina(id), onSuccess: () => { void qc.invalidateQueries({ queryKey: ["rotinas"] }); nav("/", { replace: true }); } });
+  const excluir = useMutation({ mutationFn: () => excluirRotina(id), onSuccess: () => { void qc.invalidateQueries({ queryKey: ["treinos"] }); nav(voltar, { replace: true }); } });
   const { data: candidatos } = useQuery({ queryKey: ["exercicios", buscaEx], queryFn: () => listarExercicios(buscaEx), enabled: buscaEx.length > 0 });
   const adicionar = useMutation({
     mutationFn: (exercicioId: string) => adicionarExercicio(id, { id: novoId(), exercicioId, posicao: rotina?.exercicios.length ?? 0, descansoSeg: null, series: [{ repsAlvo: "12", pesoAlvo: null }, { repsAlvo: "12", pesoAlvo: null }, { repsAlvo: "12", pesoAlvo: null }] }),
@@ -160,7 +163,7 @@ export function RotinaEditorPage() {
 
   return (
     <main className={`${telaSimples} pb-[calc(7rem_+_env(safe-area-inset-bottom))]`}>
-      <div className="px-5 pt-6"><Link to="/" className="text-sm text-acento">&larr; Fichas</Link></div>
+      <div className="px-5 pt-6"><Link to={voltar} className="text-sm text-acento">&larr; {voltar === "/" ? "Treino" : "Fichas"}</Link></div>
       {isLoading && <p className="px-5 pt-4 text-neutral-400">Carregando...</p>}
       {rotina && (
         <>

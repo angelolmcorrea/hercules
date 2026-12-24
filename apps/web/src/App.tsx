@@ -2,7 +2,9 @@ import { lazy, Suspense } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { ExerciciosPage } from "./routes/ExerciciosPage.tsx";
 import { ExercicioDetalhePage } from "./routes/ExercicioDetalhePage.tsx";
-import { FichasPage } from "./routes/FichasPage.tsx";
+import { TreinoPage } from "./routes/TreinoPage.tsx";
+import { TreinosPage } from "./routes/TreinosPage.tsx";
+import { TreinoDetalhePage } from "./routes/TreinoDetalhePage.tsx";
 import { RotinaEditorPage } from "./routes/RotinaEditorPage.tsx";
 import { ExercicioNovoPage } from "./routes/ExercicioNovoPage.tsx";
 import { SessaoPage } from "./routes/SessaoPage.tsx";
@@ -30,12 +32,14 @@ export default function App() {
     <BannerNotificacao />
     <Suspense fallback={<p className="px-5 pt-6 text-neutral-400">Carregando...</p>}>
     <Routes>
-      <Route path="/" element={<FichasPage />} />
+      <Route path="/" element={<TreinoPage />} />
+      <Route path="/treinos" element={<TreinosPage />} />
+      <Route path="/treinos/:id" element={<TreinoDetalhePage />} />
       <Route path="/exercicios" element={<ExerciciosPage />} />
       <Route path="/exercicios/novo" element={<ExercicioNovoPage />} />
       <Route path="/exercicios/:id" element={<ExercicioDetalhePage />} />
       <Route path="/exercicios/:id/evolucao" element={<ExercicioEvolucaoPage />} />
-      <Route path="/rotinas" element={<Navigate to="/" replace />} />
+      <Route path="/rotinas" element={<Navigate to="/treinos" replace />} />
       <Route path="/rotinas/:id" element={<RotinaEditorPage />} />
       <Route path="/sessao/:id" element={<SessaoPage />} />
       <Route path="/historico" element={<HistoricoPage />} />

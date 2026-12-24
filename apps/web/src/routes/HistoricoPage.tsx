@@ -8,7 +8,8 @@ import { resumirTreino } from "../features/historico/resumo.ts";
 import { ArteDia } from "../features/share/ArteDia.tsx";
 import { listarCorridas } from "../features/corrida/corrida.api.ts";
 const CompartilharModal = lazy(() => import("../features/share/CompartilharModal.tsx").then((m) => ({ default: m.CompartilharModal })));
-import { listarRotinas } from "../features/rotinas/rotinas.api.ts";
+import { listarTreinos } from "../features/treinos/treinos.api.ts";
+import { ativoPrimeiro } from "../features/treinos/treinos.ts";
 import { novoId } from "../lib/id.ts";
 import { fmtKm, fmtTempo } from "../lib/formato.ts";
 import { BottomNav } from "../components/BottomNav.tsx";
@@ -25,7 +26,8 @@ export function HistoricoPage() {
   const qc = useQueryClient();
   const { data: sessoes, isLoading } = useQuery({ queryKey: ["sessoes"], queryFn: listarSessoesConcluidas });
   const { data: corridas } = useQuery({ queryKey: ["corridas"], queryFn: listarCorridas });
-  const { data: rotinas } = useQuery({ queryKey: ["rotinas"], queryFn: listarRotinas });
+  const { data: treinos } = useQuery({ queryKey: ["treinos"], queryFn: listarTreinos });
+  const comFichas = ativoPrimeiro(treinos ?? []).filter((t) => t.fichas.length > 0);
   const [diaAberto, setDiaAberto] = useState<string | null>(null);
   const [escolhendo, setEscolhendo] = useState(false);
   const [dia, setDia] = useState<{ treinos: { nome: string; series: number; volumeKg: number }[]; corridas: { distanciaM: number; duracaoSeg: number; paceSegKm: number }[] } | null>(null);
@@ -128,12 +130,19 @@ export function HistoricoPage() {
               <div className="mt-4">
                 <p className="mb-2 text-sm text-neutral-400">Adicionar com qual ficha?</p>
                 <ul className="flex max-h-60 flex-col gap-2 overflow-y-auto">
-                  {rotinas?.map((r) => (
-                    <li key={r.id}>
+                  {comFichas.map((t) => (
+                    <li key={t.id}>
+                      <p className="pb-2 pt-1 text-xs font-semibold text-neutral-500">{t.nome}{t.ativo && " · ativo"}</p>
+                      <ul className="flex flex-col gap-2">
+                        {t.fichas.map((r) => (
+                          <li key={r.id}>
                       <button type="button" disabled={criar.isPending} onClick={() => criar.mutate(r.id)} className={`${cardClicavel} w-full p-4 text-left font-semibold disabled:opacity-50`}>{r.nome}</button>
+                          </li>
+                        ))}
+                      </ul>
                     </li>
                   ))}
-                  {rotinas && rotinas.length === 0 && <p className="text-neutral-500">Nenhuma ficha criada ainda.</p>}
+                  {treinos && comFichas.length === 0 && <p className="text-neutral-500">Nenhuma ficha criada ainda.</p>}
                 </ul>
               </div>
             ) : (

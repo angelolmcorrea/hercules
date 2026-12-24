@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ativarNotificacoes, desativarNotificacoes, estaInscrito, testarNotificacao } from "../features/push/push.ts";
 import { BottomNav } from "../components/BottomNav.tsx";
+import { Seta } from "../components/Seta.tsx";
 import { ehNativo } from "../lib/plataforma.ts";
 import { useAuth } from "../features/auth/useAuth.ts";
 import { tela, card, cardClicavel, btnPrimario, tituloPagina } from "../lib/ui.ts";
@@ -92,6 +93,16 @@ export function MaisPage() {
           </div>
         </section>
       )}
+
+      <section className="px-5 pt-4">
+        <Link to="/exercicios" className={`${cardClicavel} flex items-center justify-between p-5`}>
+          <div>
+            <h2 className="font-bold">Explorar exercícios</h2>
+            <p className="text-sm text-neutral-400">Vídeos e músculos de cada exercício</p>
+          </div>
+          <Seta />
+        </Link>
+      </section>
 
       <section className="px-5 pt-4">
         <Link to="/medidas" className={`${cardClicavel} flex items-center justify-between p-5`}>
