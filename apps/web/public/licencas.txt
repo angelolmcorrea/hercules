@@ -51,3 +51,13 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+
+Compra na Play: @capgo/native-purchases
+https://github.com/Cap-go/capacitor-native-purchases
+
+Entrada com Google: @capgo/capacitor-social-login
+https://github.com/Cap-go/capacitor-social-login
+
+Os dois sob a Mozilla Public License 2.0, usados sem alteração. O código-fonte está
+nos endereços acima e a licença em https://mozilla.org/MPL/2.0/.
