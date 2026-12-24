@@ -1584,7 +1584,7 @@ rm apps/web/android/app/src/main/res/drawable/ic_stat_hercules.xml
 python apps/web/scripts/android/gerar-icones.py
 ```
 
-Anotar a cor impressa e usá-la abaixo no lugar de `#00112A` se for diferente.
+Expected: `fundo: #02122C`, a cor usada abaixo.
 
 - [ ] **Step 3: XML do ícone e do splash**
 
@@ -1593,7 +1593,7 @@ Anotar a cor impressa e usá-la abaixo no lugar de `#00112A` se for diferente.
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#00112A</color>
+    <color name="ic_launcher_background">#02122C</color>
 </resources>
 ```
 
