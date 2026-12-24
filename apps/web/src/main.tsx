@@ -8,6 +8,8 @@ import App from "./App.tsx";
 import { AuthGate } from "./features/auth/AuthGate.tsx";
 import { useAtualizacao } from "./features/pwa/useAtualizacao.ts";
 import { pedirPermissaoNotificacao } from "./features/descanso/notificacoes-nativas.ts";
+import { ehAndroid } from "./lib/plataforma.ts";
+import { registrarBotaoVoltar } from "./lib/botao-voltar.ts";
 import "./index.css";
 
 if (!Capacitor.isNativePlatform()) {
@@ -21,6 +23,8 @@ if (!Capacitor.isNativePlatform()) {
 } else {
   void pedirPermissaoNotificacao().catch(() => {});
 }
+
+if (ehAndroid()) void registrarBotaoVoltar().catch(() => {});
 
 const queryClient = new QueryClient();
 
