@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { urlMidia } from "../services/api.ts";
 
 interface Props {
   videoUrl?: string | null;
@@ -24,7 +25,7 @@ export function DemoMidia({ videoUrl, imagens, alt }: Props) {
         <div className="aspect-video w-full overflow-hidden bg-black">
           <video
             key={videoUrl}
-            src={videoUrl}
+            src={urlMidia(videoUrl)}
             aria-label={alt}
             autoPlay
             loop
@@ -35,7 +36,9 @@ export function DemoMidia({ videoUrl, imagens, alt }: Props) {
           />
         </div>
       ) : (
-        <img src={imagens[frame]} alt={alt} className="aspect-video w-full bg-white object-contain" />
+        // Módulo também aqui: trocar de exercício reaproveita a instância, e o frame
+        // pode apontar para um índice que não existe no array novo.
+        <img src={urlMidia(imagens[frame % imagens.length]!)} alt={alt} className="aspect-video w-full bg-white object-contain" />
       )}
       <span className="absolute bottom-3 right-3 rounded-full bg-black/50 px-3 py-1 text-xs text-white">
         demonstração

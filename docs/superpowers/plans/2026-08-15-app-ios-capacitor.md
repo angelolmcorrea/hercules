@@ -526,6 +526,11 @@ export async function agendarDescansoNativo(id: string, atrasoSeg: number, titul
       title: titulo,
       body: corpo,
       schedule: { at: new Date(Date.now() + atrasoSeg * 1000) },
+      // No iOS, sem "sound" a notificacao chega muda (nao ha som padrao implicito
+      // como no Android). O plugin nao expoe o som padrao real da Apple; qualquer
+      // nome que nao seja um arquivo empacotado (caso de "default") cai no fallback
+      // do iOS pro som padrao do sistema.
+      sound: "default",
     }],
   });
 }
@@ -535,7 +540,9 @@ export async function cancelarDescansoNativo(id: string): Promise<void> {
 }
 ```
 
-Som: fica no padrão do sistema por enquanto (já resolve entrega e som/vibração — ambos controlados pelo SO, não pelo Safari). Som customizado exige adicionar um arquivo `.wav` direto no projeto Xcode (fora do controle do build web) — fica pra quando/se fizer falta.
+Som: fica no padrão do sistema por enquanto (já resolve entrega — controlada pelo SO, não pelo Safari). Som customizado exige adicionar um arquivo `.wav` direto no projeto Xcode (fora do controle do build web) — fica pra quando/se fizer falta.
+
+**Correção pós-Task 9:** a frase acima originalmente dizia que som/vibração vinham de graça do SO sem precisar de campo nenhum. Falso pro iOS — revisão da integração da Fase 2 (antes da Task 12) achou que `@capacitor/local-notifications@8.3.0` só toca som no iOS se o campo `sound` vier preenchido (`dist/esm/definitions.d.ts:665`: "no sound on iOS" se omitido; `LocalNotificationsPlugin.swift:472-474` só atribui `content.sound` dentro de um `if let sound = ...`). Sem isso a notificação chegava muda com a tela bloqueada — justamente o caso que a Fase 2 existe pra cobrir. Corrigido no código com `sound: "default"`: o plugin não expõe `UNNotificationSound.default` da Apple, mas qualquer string que não bata com um arquivo empacotado (`resolveSound`, `LocalNotificationsPlugin.swift:493-512`) cai no fallback do iOS pro som padrão do sistema — funciona, mas via fallback, não API explícita. Som customizado (`.wav` no Xcode) continua fora de escopo.
 
 - [ ] **Step 3: Typecheck**
 

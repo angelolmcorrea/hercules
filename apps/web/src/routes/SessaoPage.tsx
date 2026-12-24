@@ -15,9 +15,10 @@ import type { SerieEdit } from "../features/rotinas/series-edit.ts";
 import type { SeriePatch } from "../features/sessao/fila-salvamento.ts";
 import { novoId } from "../lib/id.ts";
 import { destravarAudio } from "../lib/audio.ts";
-import { agendarDescanso, cancelarDescanso } from "../features/descanso/descanso.api.ts";
+import { agendarDescanso, cancelarDescanso } from "../features/descanso/descanso-dispatch.ts";
 import { TimerDescanso } from "../components/TimerDescanso.tsx";
 import { DemoMidia } from "../components/DemoMidia.tsx";
+import { urlMidia } from "../services/api.ts";
 import { telaSimples, btnPrimario, input as inputCls } from "../lib/ui.ts";
 
 const cel = "w-full rounded-lg border border-neutral-700 bg-neutral-800 px-1 py-2 text-center text-neutral-100 outline-none placeholder-neutral-600 focus:border-acento";
@@ -391,7 +392,7 @@ export function SessaoPage() {
                   {candidatos?.slice(0, 30).map((cand) => (
                     <li key={cand.id}>
                       <button type="button" onClick={() => void adicionarExercicioAoTreino(cand.id)} className="flex w-full items-center gap-2 rounded-xl p-1 text-left text-sm hover:bg-neutral-800">
-                        {cand.thumbUrl && <img src={cand.thumbUrl} alt="" className="h-8 w-8 rounded-lg bg-white object-contain" />}{cand.nome}
+                        {cand.thumbUrl && <img src={urlMidia(cand.thumbUrl)} alt="" className="h-8 w-8 rounded-lg bg-white object-contain" />}{cand.nome}
                       </button>
                     </li>
                   ))}
@@ -472,7 +473,7 @@ export function SessaoPage() {
       )}
 
       <div className="fixed inset-x-4 bottom-4 z-20 mx-auto flex max-w-md gap-2">
-        <button type="button" onClick={() => { void descartarSessao(id).finally(() => nav("/", { replace: true })); }} className="rounded-full border border-red-900 bg-neutral-900 px-5 py-4 font-semibold text-red-300">Descartar</button>
+        <button type="button" onClick={() => { setErro(null); void descartarSessao(id).then(() => nav("/", { replace: true })).catch((e) => setErro((e as Error).message)); }} className="rounded-full border border-red-900 bg-neutral-900 px-5 py-4 font-semibold text-red-300">Descartar</button>
         <button type="button" onClick={() => setConfirmarEncerrar(true)} className={`${btnPrimario} flex-1`}>Concluir treino</button>
       </div>
     </main>

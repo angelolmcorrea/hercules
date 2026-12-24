@@ -7,6 +7,7 @@ import { Capacitor } from "@capacitor/core";
 import App from "./App.tsx";
 import { AuthGate } from "./features/auth/AuthGate.tsx";
 import { useAtualizacao } from "./features/pwa/useAtualizacao.ts";
+import { pedirPermissaoNotificacao } from "./features/descanso/notificacoes-nativas.ts";
 import "./index.css";
 
 if (!Capacitor.isNativePlatform()) {
@@ -17,6 +18,8 @@ if (!Capacitor.isNativePlatform()) {
       useAtualizacao.getState().marcar(() => { void updateSW(true); });
     },
   });
+} else {
+  void pedirPermissaoNotificacao().catch(() => {});
 }
 
 const queryClient = new QueryClient();

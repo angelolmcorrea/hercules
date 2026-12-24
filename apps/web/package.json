@@ -15,8 +15,10 @@
     "test:sessao-local": "tsx scripts/test-sessao-local.ts"
   },
   "dependencies": {
+    "@capacitor-community/background-geolocation": "^1.2.26",
     "@capacitor/core": "^8.5.0",
     "@capacitor/ios": "^8.5.0",
+    "@capacitor/local-notifications": "^8.3.0",
     "@hercules/shared": "workspace:*",
     "@tanstack/react-query": "^5.59.0",
     "html-to-image": "^1.11.13",

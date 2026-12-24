@@ -16,6 +16,7 @@ import { CorridaPage } from "./routes/CorridaPage.tsx";
 import { CorridaAtivaPage } from "./routes/CorridaAtivaPage.tsx";
 import { CorridaDetalhePage } from "./routes/CorridaDetalhePage.tsx";
 import { BannerAtualizacao } from "./components/BannerAtualizacao.tsx";
+import { BannerNotificacao } from "./components/BannerNotificacao.tsx";
 
 // Lazy: tira o Recharts (pesado) do bundle inicial; só baixa ao abrir a evolução.
 const ExercicioEvolucaoPage = lazy(() =>
@@ -26,6 +27,7 @@ export default function App() {
   return (
     <>
     <BannerAtualizacao />
+    <BannerNotificacao />
     <Suspense fallback={<p className="px-5 pt-6 text-neutral-400">Carregando...</p>}>
     <Routes>
       <Route path="/" element={<FichasPage />} />
