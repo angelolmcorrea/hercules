@@ -37,7 +37,7 @@ export function PrivacidadePage() {
       <p>Também entregamos dados quando a lei ou a Justiça obriga.</p>
 
       <h2>Por quanto tempo</h2>
-      <p>Enquanto você tiver a conta. Ao excluí-la, tudo é apagado do servidor na hora. As cópias de segurança e os registros técnicos somem em até 14 dias. Cadastros não concluídos são apagados em poucas horas.</p>
+      <p>Enquanto você tiver a conta. Ao excluí-la, tudo é apagado do servidor na hora. As cópias de segurança somem em até 14 dias. Os registros técnicos, que podem ter seu IP, somem em até 6 meses. Cadastros não concluídos são apagados em poucas horas.</p>
 
       <h2>Seus direitos</h2>
       <p>A Lei Geral de Proteção de Dados (LGPD) garante a você confirmar se tratamos seus dados, ver, corrigir, levar para outro serviço, apagar e retirar o consentimento. Peça por {contato}. Você também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD).</p>
