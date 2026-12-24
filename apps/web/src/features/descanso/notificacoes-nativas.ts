@@ -2,9 +2,44 @@ import { Capacitor } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { idParaNumero } from "./id-numerico.ts";
 import { useNotificacao } from "./useNotificacao.ts";
+import { ehAndroid } from "../../lib/plataforma.ts";
+import { CANAL_DESCANSO, montarNotificacao } from "./regras-aviso.ts";
 
 let permissaoPedida = false;
 let listenerRetornoRegistrado = false;
+
+async function podeAlarmeExato(): Promise<boolean> {
+  if (!ehAndroid()) return false;
+  try {
+    return (await LocalNotifications.checkExactNotificationSetting()).exact_alarm === "granted";
+  } catch {
+    return false;
+  }
+}
+
+async function reavaliarAlarmeExato(): Promise<void> {
+  if (!ehAndroid()) return;
+  useNotificacao.getState().marcarAlarmeAproximado(!(await podeAlarmeExato()));
+}
+
+// Som e vibração do canal ficam fixos depois de criado: para mudar, criar outro id.
+async function prepararAndroid(): Promise<void> {
+  if (!ehAndroid()) return;
+  await LocalNotifications.createChannel({
+    id: CANAL_DESCANSO,
+    name: "Fim do descanso",
+    description: "Avisa quando o descanso entre séries termina",
+    importance: 4,
+    visibility: 1,
+    vibration: true,
+  });
+  await reavaliarAlarmeExato();
+}
+
+export async function abrirConfiguracaoAlarmeExato(): Promise<void> {
+  await LocalNotifications.changeExactNotificationSetting();
+  await reavaliarAlarmeExato();
+}
 
 // O iOS não mata o processo (nem a heap JS) quando o app só vai pro segundo
 // plano — abrir os Ajustes do sistema e voltar é exatamente esse caso. Sem
@@ -16,6 +51,7 @@ let listenerRetornoRegistrado = false;
 // primeiro plano.
 async function reavaliarPermissaoAoVoltar(): Promise<void> {
   try {
+    await reavaliarAlarmeExato();
     const status = await LocalNotifications.checkPermissions();
     useNotificacao.getState().marcarNegada(status.display !== "granted");
   } catch {
@@ -67,6 +103,7 @@ export async function pedirPermissaoNotificacao(): Promise<void> {
   if (permissaoPedida) return;
   permissaoPedida = true;
   try {
+    await prepararAndroid();
     const status = await LocalNotifications.requestPermissions();
     // "granted" é o único estado em que a notificação de fato chega; qualquer
     // outro (em especial "denied", que é o caso real no iOS após um dialogo
@@ -86,18 +123,10 @@ export async function pedirPermissaoNotificacao(): Promise<void> {
 }
 
 export async function agendarDescansoNativo(id: string, atrasoSeg: number, titulo: string, corpo: string): Promise<void> {
+  const quando = new Date(Date.now() + atrasoSeg * 1000);
+  const exato = await podeAlarmeExato();
   await LocalNotifications.schedule({
-    notifications: [{
-      id: idParaNumero(id),
-      title: titulo,
-      body: corpo,
-      schedule: { at: new Date(Date.now() + atrasoSeg * 1000) },
-      // No iOS, sem "sound" a notificacao chega muda (nao ha som padrao implicito
-      // como no Android). O plugin nao expoe o som padrao real da Apple; qualquer
-      // nome que nao seja um arquivo empacotado (caso de "default") cai no fallback
-      // do iOS pro som padrao do sistema.
-      sound: "default",
-    }],
+    notifications: [montarNotificacao({ id: idParaNumero(id), titulo, corpo, quando, android: ehAndroid(), exato })],
   });
 }
 

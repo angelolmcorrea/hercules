@@ -2,13 +2,16 @@ import { create } from "zustand";
 
 interface NotificacaoState {
   negada: boolean;
+  alarmeAproximado: boolean;
   marcarNegada: (negada: boolean) => void;
+  marcarAlarmeAproximado: (aproximado: boolean) => void;
 }
 
-// Sinaliza que a permissão de notificação local do iOS foi negada. Sem isso o app
-// agenda os avisos de descanso normalmente (a chamada nem dá erro) e eles nunca
-// chegam — o banner lê `negada` pra dar o único sinal que existe desse estado.
+// negada: sem permissão, os avisos são agendados sem erro e nunca chegam.
+// alarmeAproximado: só Android; o aviso chega, mas o sistema pode atrasá-lo.
 export const useNotificacao = create<NotificacaoState>((set) => ({
   negada: false,
+  alarmeAproximado: false,
   marcarNegada: (negada) => set({ negada }),
+  marcarAlarmeAproximado: (alarmeAproximado) => set({ alarmeAproximado }),
 }));

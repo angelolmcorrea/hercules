@@ -16,6 +16,8 @@ import type { SeriePatch } from "../features/sessao/fila-salvamento.ts";
 import { novoId } from "../lib/id.ts";
 import { destravarAudio } from "../lib/audio.ts";
 import { agendarDescanso, cancelarDescanso } from "../features/descanso/descanso-dispatch.ts";
+import { deveCancelarAviso } from "../features/descanso/regras-aviso.ts";
+import { ehAndroid } from "../lib/plataforma.ts";
 import { TimerDescanso } from "../components/TimerDescanso.tsx";
 import { DemoMidia } from "../components/DemoMidia.tsx";
 import { urlMidia } from "../services/api.ts";
@@ -229,9 +231,11 @@ export function SessaoPage() {
     salvarDescanso(novo);
     void agendarDescanso(d, seg, "Descanso acabou", corpo).catch(() => {});
   }
-  function fimDescanso() {
+  function fimDescanso(pulou: boolean) {
     if (descanso) {
-      void cancelarDescanso(descanso.id).catch(() => {});
+      if (deveCancelarAviso({ pulou, android: ehAndroid(), oculto: document.hidden })) {
+        void cancelarDescanso(descanso.id).catch(() => {});
+      }
       if (descanso.avancarPara != null) setIdx(descanso.avancarPara);
     }
     setDescanso(null);
@@ -407,7 +411,7 @@ export function SessaoPage() {
       <div className={`mx-5 mt-4 rounded-lg px-3 py-1.5 text-center text-xs ${fila.status === "pendente" ? "bg-amber-950 text-amber-300" : "bg-neutral-900 text-neutral-500"}`}>{statusTxt}</div>
       {erro && <div className="mx-5 mt-2 rounded-lg bg-red-500/15 px-3 py-2 text-center text-sm text-red-300">{erro}</div>}
 
-      {descanso && <TimerDescanso fimEm={descanso.fimEm} onFim={fimDescanso} onPular={fimDescanso} onAjustar={ajustarDescanso} />}
+      {descanso && <TimerDescanso fimEm={descanso.fimEm} onFim={() => fimDescanso(false)} onPular={() => fimDescanso(true)} onAjustar={ajustarDescanso} />}
 
       {sugerirConcluir && !resumo && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/80 p-6">
