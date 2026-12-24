@@ -2,8 +2,11 @@
 Description=Backup diario do banco do Hercules
 After=postgresql.service network-online.target
 Wants=network-online.target
+OnFailure=hercules-backup-aviso.service
 
 [Service]
 Type=oneshot
+# Sem limite, um envio travado nunca viraria falha e ninguem seria avisado.
+TimeoutStartSec=30min
 EnvironmentFile=-/etc/hercules-backup/ambiente
 ExecStart=/usr/local/sbin/backup-hercules.sh

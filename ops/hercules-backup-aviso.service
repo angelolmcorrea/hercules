@@ -1,0 +1,9 @@
+[Unit]
+Description=Aviso por e-mail de falha no backup do Hercules
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/hercules-backup/ambiente
+ExecStart=/usr/local/sbin/aviso-backup-hercules.sh
