@@ -23,5 +23,9 @@ export const config = {
   smtpUser: process.env.SMTP_USER ?? "",
   smtpPass: process.env.SMTP_PASS ?? "",
   smtpFrom: process.env.SMTP_FROM ?? `Hércules <${CONTATO_EMAIL}>`,
+  // Desligada, ninguém tem limite: não haveria como assinar.
+  cobrancaAtiva: process.env.COBRANCA_ATIVA === "true",
+  playPacote: process.env.PLAY_PACOTE ?? "com.correainfo.hercules",
+  playCredencial: process.env.PLAY_CREDENCIAL ?? "", // caminho do arquivo da conta de serviço
   emailsPorDia: Number(process.env.EMAILS_POR_DIA ?? 200),
 };

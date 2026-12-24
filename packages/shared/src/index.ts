@@ -13,6 +13,10 @@ export * from "./evolucao.js";
 // Treinos: agrupam as fichas de uma semana.
 export * from "./treinos.js";
 
+// Plano grátis e assinatura: regras puras usadas pelo servidor e pelo app.
+export * from "./plano.js";
+import type { Plano } from "./plano.js";
+
 // --- Healthcheck (fatia 0) ---
 export interface HealthResponse {
   status: "ok";
@@ -51,6 +55,8 @@ export interface Rotina {
   nome: string;
   posicao: number;
   diasSemana: number[]; // índices 0–6 (0=domingo)
+  pronta: boolean; // veio com o app; vira própria quando um assinante edita
+  bloqueada: boolean; // ficha própria fora do plano: dá para ver e apagar
   criadoEm: string;
   atualizadoEm: string;
 }
@@ -72,6 +78,7 @@ export interface RotinaExercicio {
   descansoSeg: number | null;
   pesoAlvo: number | null;
   series: SerieAlvo[]; // prescrição por série (ordenada por numSerie)
+  bloqueado: boolean; // fora do plano grátis
   exercicio: Exercicio;
 }
 
@@ -206,6 +213,13 @@ export interface UsuarioAtual {
   admin: boolean;
   boasVindas: boolean; // ainda precisa escolher as fichas iniciais
 }
+// Resposta de /auth/check.
+export interface SessaoAtual extends UsuarioAtual {
+  plano: Plano;
+  playContaId: string; // identificador aleatório enviado ao Google na compra
+}
+export interface AssinaturaInput { token: string }
+export interface FichaLivreInput { rotinaId: string }
 
 // Contato público e remetente dos códigos: um lugar só para trocar.
 export const CONTATO_EMAIL = "herculesapp.fit@gmail.com";
