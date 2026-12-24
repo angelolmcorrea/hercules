@@ -1,26 +1,36 @@
 import { create } from "zustand";
+import type { MetodoConta } from "@hercules/shared";
 import { checarAuth } from "./auth.api.ts";
-import { resolverAuth, salvarAuth, carregarAuth, limparAuth, limparCacheApi } from "./auth-offline.ts";
+import { resolverAuth, salvarAuth, carregarAuth, limparAuth } from "./auth-offline.ts";
+import { garantirDono } from "./dados-locais.ts";
 
 interface AuthState {
   usuario: string | null;
   admin: boolean;
+  metodo: MetodoConta;
+  email: string | null;
+  boasVindas: boolean;
   carregando: boolean;
   carregar: () => Promise<void>;
-  setLogado: (usuario: string, admin: boolean) => void;
   limpar: () => void;
 }
 
+const DESLOGADO = { usuario: null, admin: false, metodo: "usuario" as MetodoConta, email: null, boasVindas: false };
+
 export const useAuth = create<AuthState>((set) => ({
-  usuario: null,
-  admin: false,
+  ...DESLOGADO,
   carregando: true,
   carregar: async () => {
-    const estado = resolverAuth(await checarAuth(), carregarAuth());
+    const r = await checarAuth();
+    if (r.tipo === "ok" && (await garantirDono(r.conta.id))) {
+      // Outra pessoa entrou: recomeça, porque os dados da anterior já estavam em memória.
+      location.reload();
+      return;
+    }
+    const estado = resolverAuth(r, carregarAuth());
     if (estado) salvarAuth(estado);
     else limparAuth();
-    set({ usuario: estado?.usuario ?? null, admin: estado?.admin ?? false, carregando: false });
+    set({ ...(estado ?? DESLOGADO), carregando: false });
   },
-  setLogado: (usuario, admin) => { salvarAuth({ usuario, admin }); void limparCacheApi(); set({ usuario, admin }); },
-  limpar: () => { limparAuth(); set({ usuario: null, admin: false }); },
+  limpar: () => { limparAuth(); set(DESLOGADO); },
 }));

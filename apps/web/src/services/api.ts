@@ -56,14 +56,16 @@ export async function apiFetch<T>(caminho: string, opts: RequestOptions = {}): P
   const buscar = (): Promise<Response> => fetch(url, { method: metodo, headers, body: corpo });
   // No site quem guarda os GET é o service worker, que não existe no app nativo.
   // /auth/check fica de fora: offline ele tem de falhar, e o app usa a sessão local.
-  const guardavel = ehAndroid() && metodo === "GET" && caminho !== "/api/v1/auth/check";
+  // O nonce do Google também: só vale uma vez.
+  const guardavel = ehAndroid() && metodo === "GET" && caminho !== "/api/v1/auth/check" && caminho !== "/api/v1/login/google/nonce";
   const res = guardavel ? await buscarComCache(url, buscar, guardadorDoNavegador) : await buscar();
   if (res.status === 204) return undefined as T;
   const texto = await res.text();
   const data: unknown = texto ? JSON.parse(texto) : undefined;
   if (!res.ok) {
     const msg = data && typeof data === "object" && "error" in data ? String((data as { error: unknown }).error) : `Erro ${res.status}`;
-    throw new ApiError(res.status, msg);
+    const motivo = data && typeof data === "object" && "motivo" in data ? String((data as { motivo: unknown }).motivo) : undefined;
+    throw new ApiError(res.status, msg, motivo);
   }
   return data as T;
 }
