@@ -1,4 +1,7 @@
 import { toBlob } from "html-to-image";
+import { Directory, Filesystem } from "@capacitor/filesystem";
+import { Share } from "@capacitor/share";
+import { ehAndroid } from "./plataforma.ts";
 
 // Captura um nó (1080×1920) em PNG. Aguarda as fontes (Anton) e um frame de layout.
 // No iOS a primeira captura às vezes sai em branco (cache de imagens) — daí a 1ª
@@ -13,12 +16,40 @@ export async function gerarPng(node: HTMLElement, nome: string): Promise<File> {
   return new File([blob], nome, { type: "image/png" });
 }
 
+export function somenteBase64(dataUrl: string): string {
+  return dataUrl.slice(dataUrl.indexOf(",") + 1);
+}
+
+export function ehCancelamento(e: unknown): boolean {
+  return e instanceof Error && (e.name === "AbortError" || /cancell?ed/i.test(e.message));
+}
+
+function lerBase64(file: File): Promise<string> {
+  return new Promise((ok, falha) => {
+    const leitor = new FileReader();
+    leitor.onload = () => ok(somenteBase64(String(leitor.result)));
+    leitor.onerror = () => falha(leitor.error ?? new Error("Falha ao ler a imagem."));
+    leitor.readAsDataURL(file);
+  });
+}
+
+// Link blob: não baixa no WebView do Android; a folha do sistema já oferece salvar.
+export const podeBaixar = (): boolean => !ehAndroid();
+
 export function podeCompartilharArquivo(file: File): boolean {
+  if (ehAndroid()) return true;
   return typeof navigator !== "undefined" && !!navigator.canShare && navigator.canShare({ files: [file] });
 }
 
 export async function compartilharPng(file: File, title: string): Promise<void> {
-  await navigator.share({ files: [file], title });
+  if (!ehAndroid()) {
+    await navigator.share({ files: [file], title });
+    return;
+  }
+  const { uri } = await Filesystem.writeFile({
+    path: file.name, data: await lerBase64(file), directory: Directory.Cache,
+  });
+  await Share.share({ title, files: [uri] });
 }
 
 export function baixarPng(file: File): void {
