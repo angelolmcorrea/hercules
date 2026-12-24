@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ativarNotificacoes, desativarNotificacoes, estaInscrito, testarNotificacao } from "../features/push/push.ts";
 import { BottomNav } from "../components/BottomNav.tsx";
+import { ehNativo } from "../lib/plataforma.ts";
 import { useAuth } from "../features/auth/useAuth.ts";
 import { tela, card, cardClicavel, btnPrimario, tituloPagina } from "../lib/ui.ts";
 
@@ -55,40 +56,42 @@ export function MaisPage() {
         <h1 className={tituloPagina}>Mais</h1>
       </header>
 
-      <section className="px-5 pt-6">
-        <div className={`${card} p-5`}>
-          <h2 className="mb-1 font-bold">Notificações</h2>
-          <p className="mb-3 text-sm text-neutral-400">
-            Aviso de fim de descanso na tela bloqueada (precisa do app instalado na tela inicial).
-          </p>
-          <button
-            type="button"
-            onClick={() => void alternarNotif()}
-            className={
-              notif
-                ? "w-full rounded-full bg-neutral-800 py-3 font-semibold text-neutral-200"
-                : btnPrimario
-            }
-          >
-            {notif === null
-              ? "Verificando..."
-              : notif
-                ? "Desativar notificações"
-                : "Ativar notificações"}
-          </button>
-          {notif && (
+      {!ehNativo() && (
+        <section className="px-5 pt-6">
+          <div className={`${card} p-5`}>
+            <h2 className="mb-1 font-bold">Notificações</h2>
+            <p className="mb-3 text-sm text-neutral-400">
+              Aviso de fim de descanso na tela bloqueada (precisa do app instalado na tela inicial).
+            </p>
             <button
               type="button"
-              onClick={() => void testarNotif()}
-              disabled={testando}
-              className="mt-2 w-full rounded-full bg-neutral-800 py-3 font-semibold text-neutral-200 disabled:opacity-50"
+              onClick={() => void alternarNotif()}
+              className={
+                notif
+                  ? "w-full rounded-full bg-neutral-800 py-3 font-semibold text-neutral-200"
+                  : btnPrimario
+              }
             >
-              {testando ? "Enviando..." : "Testar notificação"}
+              {notif === null
+                ? "Verificando..."
+                : notif
+                  ? "Desativar notificações"
+                  : "Ativar notificações"}
             </button>
-          )}
-          {notifMsg && <p className="mt-2 text-sm text-amber-300">{notifMsg}</p>}
-        </div>
-      </section>
+            {notif && (
+              <button
+                type="button"
+                onClick={() => void testarNotif()}
+                disabled={testando}
+                className="mt-2 w-full rounded-full bg-neutral-800 py-3 font-semibold text-neutral-200 disabled:opacity-50"
+              >
+                {testando ? "Enviando..." : "Testar notificação"}
+              </button>
+            )}
+            {notifMsg && <p className="mt-2 text-sm text-amber-300">{notifMsg}</p>}
+          </div>
+        </section>
+      )}
 
       <section className="px-5 pt-4">
         <Link to="/medidas" className={`${cardClicavel} flex items-center justify-between p-5`}>
@@ -124,7 +127,7 @@ export function MaisPage() {
 
       <section className="px-5 pt-4 pb-24">
         <p className="text-sm text-neutral-500">Hércules — app pessoal de treino.</p>
-        <a href="/licencas.txt" target="_blank" rel="noreferrer" className="text-sm text-neutral-500 underline">Licenças</a>
+        <Link to="/licencas" className="text-sm text-neutral-500 underline">Licenças</Link>
       </section>
 
       <BottomNav />

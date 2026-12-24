@@ -11,6 +11,7 @@ import { SessaoDetalhePage } from "./routes/SessaoDetalhePage.tsx";
 import { MedidasPage } from "./routes/MedidasPage.tsx";
 import { MaisPage } from "./routes/MaisPage.tsx";
 import { ContaPage } from "./routes/ContaPage.tsx";
+import { LicencasPage } from "./routes/LicencasPage.tsx";
 import { UsuariosPage } from "./routes/UsuariosPage.tsx";
 import { CorridaPage } from "./routes/CorridaPage.tsx";
 import { CorridaAtivaPage } from "./routes/CorridaAtivaPage.tsx";
@@ -46,6 +47,7 @@ export default function App() {
       <Route path="/corrida/:id" element={<CorridaDetalhePage />} />
       <Route path="/mais" element={<MaisPage />} />
       <Route path="/conta" element={<ContaPage />} />
+      <Route path="/licencas" element={<LicencasPage />} />
       <Route path="/usuarios" element={<UsuariosPage />} />
     </Routes>
     </Suspense>
