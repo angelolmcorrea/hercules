@@ -12,6 +12,7 @@ import { checarLimite, registrarFalha } from "../lib/rate-limit.js";
 import { erroDaSenhaNova, hashSenha, verificarSenha } from "../lib/senha.js";
 import * as codigos from "../db/codigos.js";
 import * as contas from "../db/contas.js";
+import { emTransacao } from "../db/pool.js";
 import * as usuariosDb from "../db/usuarios.js";
 
 const ORIGEM_APP = "https://localhost";
@@ -120,7 +121,7 @@ export async function contaRoutes(app: FastifyInstance): Promise<void> {
     const invalido = { error: "essa entrada já foi usada; tente de novo" };
     const conta = await usuariosDb.buscarPorGoogle(g.googleId);
     if (conta) {
-      const ok = await contas.emTransacao((c) => contas.gastarNonce(c, g.nonce));
+      const ok = await emTransacao((c) => contas.gastarNonce(c, g.nonce));
       return ok ? abrirSessao(reply, conta.id) : reply.code(401).send(invalido);
     }
     if (await usuariosDb.buscarPorEmail(g.email)) return reply.code(409).send({ error: "essa conta entra com e-mail e senha", motivo: "outro-metodo" });
@@ -128,7 +129,7 @@ export async function contaRoutes(app: FastifyInstance): Promise<void> {
     if (req.headers.origin !== ORIGEM_APP) return reply.code(409).send({ error: "crie sua conta no app Android", motivo: "so-no-app" });
     if (!aceitou(b.aceite)) return reply.code(409).send({ error: "falta aceitar os termos", motivo: "aceite" });
     try {
-      const id = await contas.emTransacao(async (c) =>
+      const id = await emTransacao(async (c) =>
         (await contas.gastarNonce(c, g.nonce)) ? contas.criarConta(c, { metodo: "google", nome: g.nome, email: g.email, googleId: g.googleId, termosVersao: TERMOS_VERSAO }) : null);
       return id ? abrirSessao(reply, id) : reply.code(401).send(invalido);
     } catch (e) {
@@ -195,7 +196,7 @@ export async function contaRoutes(app: FastifyInstance): Promise<void> {
     if (u.senha_hash) certo = typeof b.senha === "string" && (await verificarSenha(b.senha.slice(0, 128), u.senha_hash));
     else {
       const g = await lerTokenGoogle(b.idToken);
-      certo = g?.googleId === u.google_id && (await contas.emTransacao((c) => contas.gastarNonce(c, g!.nonce)));
+      certo = g?.googleId === u.google_id && (await emTransacao((c) => contas.gastarNonce(c, g!.nonce)));
     }
     if (!certo) {
       registrarFalha(chave, Date.now(), 5);

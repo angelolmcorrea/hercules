@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Rotina, RotinaDetalhe, RotinaExercicio, RotinaExercicioInput, RotinaInput, SerieAlvo } from "@hercules/shared";
-import { pool } from "./pool.js";
+import { emTransacao, pool } from "./pool.js";
+import { travarConta, treinoAtivoOuNovo } from "./treinos.js";
 import { buscarPorId as buscarExercicio } from "./exercicios.js";
 import { normalizarReps } from "../lib/reps.js";
 
@@ -9,8 +10,9 @@ function db() {
   return pool;
 }
 
-interface RotinaRow {
+export interface RotinaRow {
   id: string;
+  treino_id: string;
   nome: string;
   posicao: number;
   dias_semana: number[];
@@ -18,9 +20,10 @@ interface RotinaRow {
   atualizado_em: Date;
 }
 
-function toRotina(r: RotinaRow): Rotina {
+export function toRotina(r: RotinaRow): Rotina {
   return {
     id: r.id,
+    treinoId: r.treino_id,
     nome: r.nome,
     posicao: r.posicao,
     diasSemana: r.dias_semana,
@@ -29,22 +32,34 @@ function toRotina(r: RotinaRow): Rotina {
   };
 }
 
-const COLS = "id, nome, posicao, dias_semana, criado_em, atualizado_em";
+export const COLS = "id, treino_id, nome, posicao, dias_semana, criado_em, atualizado_em";
 
+// Só as fichas do treino ativo. Todas, por treino: db/treinos.ts.
 export async function listar(usuarioId: string): Promise<Rotina[]> {
   const { rows } = await db().query<RotinaRow>(
-    `SELECT ${COLS} FROM rotinas WHERE usuario_id = $1 AND deleted_at IS NULL ORDER BY posicao, criado_em`,
+    `SELECT ${COLS} FROM rotinas
+      WHERE usuario_id = $1 AND deleted_at IS NULL
+        AND treino_id = (SELECT id FROM treinos WHERE usuario_id = $1 AND ativo)
+      ORDER BY posicao, criado_em`,
     [usuarioId],
   );
   return rows.map(toRotina);
 }
 
-export async function criar(usuarioId: string, input: RotinaInput): Promise<Rotina> {
-  const { rows } = await db().query<RotinaRow>(
-    `INSERT INTO rotinas (id, usuario_id, nome, posicao, dias_semana) VALUES ($1, $2, $3, $4, $5) RETURNING ${COLS}`,
-    [input.id, usuarioId, input.nome, input.posicao ?? 0, input.diasSemana ?? []],
-  );
-  return toRotina(rows[0]!);
+// Sem `treinoId` (inclusive versões antigas do app), a ficha vai para o treino ativo.
+// Null se o treino pedido não existe ou é de outra conta.
+export async function criar(usuarioId: string, input: RotinaInput): Promise<Rotina | null> {
+  return emTransacao(async (c) => {
+    await travarConta(c, usuarioId);
+    let treinoId = input.treinoId;
+    if (treinoId === undefined) treinoId = await treinoAtivoOuNovo(c, usuarioId);
+    else if ((await c.query(`SELECT 1 FROM treinos WHERE id = $1 AND usuario_id = $2 AND deleted_at IS NULL`, [treinoId, usuarioId])).rowCount === 0) return null;
+    const { rows } = await c.query<RotinaRow>(
+      `INSERT INTO rotinas (id, usuario_id, treino_id, nome, posicao, dias_semana) VALUES ($1, $2, $3, $4, $5, $6) RETURNING ${COLS}`,
+      [input.id, usuarioId, treinoId, input.nome, input.posicao ?? 0, input.diasSemana ?? []],
+    );
+    return toRotina(rows[0]!);
+  });
 }
 
 export async function atualizar(usuarioId: string, id: string, patch: { nome?: string; posicao?: number; diasSemana?: number[] }): Promise<Rotina | null> {

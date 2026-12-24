@@ -1,25 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { ulid } from "ulid";
 import type { PoolClient } from "pg";
-import { FICHAS_INICIAIS, prescricao, type DiasIniciais } from "../lib/fichas-iniciais.js";
+import { FICHAS_INICIAIS, prescricao, type DiasIniciais, type FichaInicial } from "../lib/fichas-iniciais.js";
 import { NONCE_MS } from "../lib/nonce.js";
-import { pool } from "./pool.js";
-
-export async function emTransacao<T>(fn: (c: PoolClient) => Promise<T>): Promise<T> {
-  if (!pool) throw new Error("DATABASE_URL não configurada — não há pool de Postgres");
-  const c = await pool.connect();
-  try {
-    await c.query("BEGIN");
-    const r = await fn(c);
-    await c.query("COMMIT");
-    return r;
-  } catch (e) {
-    await c.query("ROLLBACK");
-    throw e;
-  } finally {
-    c.release();
-  }
-}
+import { emTransacao, pool } from "./pool.js";
+import { inserirTreino } from "./treinos.js";
 
 export function ehDuplicado(e: unknown): boolean {
   return (e as { code?: string } | null)?.code === "23505";
@@ -56,26 +41,36 @@ export async function excluirConta(id: string): Promise<"ok" | "ultimo-admin" | 
   });
 }
 
-// `dias` nulo = pulou. Só a primeira chamada grava; repetir não duplica as fichas.
+const DIAS: DiasIniciais[] = [2, 3, 4];
+
+// Cria os três treinos prontos; `dias` é o que começa ativo (nulo = escolher depois).
+// Só a primeira chamada grava; repetir não duplica.
 export async function concluirBoasVindas(usuarioId: string, dias: DiasIniciais | null): Promise<void> {
   await emTransacao(async (c) => {
     const primeira = await c.query(`UPDATE usuarios SET boas_vindas_em = now() WHERE id = $1 AND boas_vindas_em IS NULL`, [usuarioId]);
-    if (primeira.rowCount !== 1 || dias === null) return;
-    for (const [i, ficha] of FICHAS_INICIAIS[dias].entries()) {
-      const rotinaId = ulid();
-      await c.query(`INSERT INTO rotinas (id, usuario_id, nome, posicao, dias_semana) VALUES ($1, $2, $3, $4, $5)`, [rotinaId, usuarioId, ficha.nome, i, ficha.dias]);
-      for (const [j, exercicioId] of ficha.exercicios.entries()) {
-        const { reps, descansoSeg } = prescricao(exercicioId);
-        const vinculo = ulid();
-        await c.query(
-          `INSERT INTO rotina_exercicios (id, rotina_id, exercicio_id, posicao, series_alvo, reps_alvo, descanso_seg) VALUES ($1, $2, $3, $4, 3, $5, $6)`,
-          [vinculo, rotinaId, exercicioId, j, reps, descansoSeg]);
-        for (let n = 1; n <= 3; n++) {
-          await c.query(`INSERT INTO rotina_exercicio_series (id, rotina_exercicio_id, num_serie, reps_alvo) VALUES ($1, $2, $3, $4)`, [randomUUID(), vinculo, n, reps]);
-        }
-      }
+    if (primeira.rowCount !== 1) return;
+    for (const [p, d] of DIAS.entries()) {
+      const treinoId = ulid();
+      await inserirTreino(c, usuarioId, { id: treinoId, nome: `Treino ${d} dias`, posicao: p, ativo: d === dias });
+      for (const [i, ficha] of FICHAS_INICIAIS[d].entries()) await inserirFichaPronta(c, usuarioId, treinoId, i, ficha);
     }
   });
+}
+
+async function inserirFichaPronta(c: PoolClient, usuarioId: string, treinoId: string, posicao: number, ficha: FichaInicial): Promise<void> {
+  const rotinaId = ulid();
+  await c.query(`INSERT INTO rotinas (id, usuario_id, treino_id, nome, posicao, dias_semana) VALUES ($1, $2, $3, $4, $5, $6)`,
+    [rotinaId, usuarioId, treinoId, ficha.nome, posicao, ficha.dias]);
+  for (const [j, exercicioId] of ficha.exercicios.entries()) {
+    const { reps, descansoSeg } = prescricao(exercicioId);
+    const vinculo = ulid();
+    await c.query(
+      `INSERT INTO rotina_exercicios (id, rotina_id, exercicio_id, posicao, series_alvo, reps_alvo, descanso_seg) VALUES ($1, $2, $3, $4, 3, $5, $6)`,
+      [vinculo, rotinaId, exercicioId, j, reps, descansoSeg]);
+    for (let n = 1; n <= 3; n++) {
+      await c.query(`INSERT INTO rotina_exercicio_series (id, rotina_exercicio_id, num_serie, reps_alvo) VALUES ($1, $2, $3, $4)`, [randomUUID(), vinculo, n, reps]);
+    }
+  }
 }
 
 // true só na primeira vez: o mesmo token do Google não abre duas sessões.

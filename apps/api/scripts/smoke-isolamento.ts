@@ -15,6 +15,8 @@ const listaB = (await app.inject({ method: "GET", url: "/api/v1/rotinas", header
 check("B não vê rotina de A na lista", !listaB.some((r) => r.id === rid));
 const getB = await app.inject({ method: "GET", url: `/api/v1/rotinas/${rid}`, headers: { cookie: b } });
 check("B não acessa rotina de A por id => 404", getB.statusCode === 404, getB.statusCode);
+const treinosB = (await app.inject({ method: "GET", url: "/api/v1/treinos", headers: { cookie: b } })).json() as unknown[];
+check("B não vê treinos de A", treinosB.length === 0, treinosB.length);
 const exA = (await app.inject({ method: "GET", url: "/api/v1/exercicios", headers: { cookie: admin } })).json() as unknown[];
 const exB = (await app.inject({ method: "GET", url: "/api/v1/exercicios", headers: { cookie: b } })).json() as unknown[];
 check("catálogo visível aos dois", exA.length > 0 && exB.length > 0 && exA.length === exB.length, `${exA.length}/${exB.length}`);

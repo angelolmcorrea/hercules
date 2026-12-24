@@ -10,6 +10,9 @@ export * from "./sessao-montagem.js";
 // Evolução (fatia 6): cálculos puros de progressão de carga + contrato da rota.
 export * from "./evolucao.js";
 
+// Treinos: agrupam as fichas de uma semana.
+export * from "./treinos.js";
+
 // --- Healthcheck (fatia 0) ---
 export interface HealthResponse {
   status: "ok";
@@ -44,6 +47,7 @@ export interface Exercicio {
 // --- Rotinas de treino (fatia 2) ---
 export interface Rotina {
   id: string;
+  treinoId: string;
   nome: string;
   posicao: number;
   diasSemana: number[]; // índices 0–6 (0=domingo)
@@ -78,6 +82,7 @@ export interface RotinaDetalhe extends Rotina {
 export interface RotinaInput {
   id: string; // ULID gerado no cliente
   nome: string;
+  treinoId?: string; // sem ele, vai para o treino ativo
   posicao?: number;
   diasSemana?: number[];
 }

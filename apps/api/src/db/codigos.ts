@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import type { PoolClient } from "pg";
 import { config } from "../config.js";
 import { codigoConfere, gerarCodigo, hashCodigo } from "../lib/conta-regras.js";
-import { emTransacao } from "./contas.js";
+import { emTransacao } from "./pool.js";
 import { pool } from "./pool.js";
 
 export type Finalidade = "cadastro" | "senha" | "exclusao";

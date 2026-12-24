@@ -44,7 +44,9 @@ export async function rotinasRoutes(app: FastifyInstance): Promise<void> {
       if (!d) return reply.code(400).send({ error: "diasSemana inválido (inteiros 0–6)" });
       dias = d;
     }
-    const r = await rotinasDb.criar(req.usuario!.id, { id: body.id, nome: body.nome.trim(), posicao: body.posicao, diasSemana: dias });
+    if (body.treinoId !== undefined && typeof body.treinoId !== "string") return reply.code(400).send({ error: "treinoId inválido" });
+    const r = await rotinasDb.criar(req.usuario!.id, { id: body.id, nome: body.nome.trim(), treinoId: body.treinoId, posicao: body.posicao, diasSemana: dias });
+    if (!r) return reply.code(404).send({ error: "treino não encontrado" });
     return reply.code(201).send(r);
   });
 

@@ -7,6 +7,7 @@ import { healthRoutes } from "./routes/health.js";
 import { pushRoutes } from "./routes/push.js";
 import { exerciciosRoutes } from "./routes/exercicios.js";
 import { rotinasRoutes } from "./routes/rotinas.js";
+import { treinosRoutes } from "./routes/treinos.js";
 import { sessoesRoutes } from "./routes/sessoes.js";
 import { corridasRoutes } from "./routes/corridas.js";
 import { descansoRoutes } from "./routes/rest.js";
@@ -50,6 +51,7 @@ export function buildApp(): FastifyInstance {
   app.register(pushRoutes);
   app.register(exerciciosRoutes);
   app.register(rotinasRoutes);
+  app.register(treinosRoutes);
   app.register(sessoesRoutes);
   app.register(corridasRoutes);
   app.register(descansoRoutes);

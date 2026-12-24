@@ -59,6 +59,13 @@ check("3 fichas, sem duplicar", rotinas.length === 3 && rotinas.map((r) => r.dia
 const det = (await chamar("GET", `/rotinas/${rotinas[0]!.id}`, undefined, tokenA)).corpo;
 check("ficha com 5 exercícios de 3 séries", det.exercicios.length === 5 && det.exercicios.every((e: any) => e.series.length === 3), det.exercicios?.length);
 
+type Tr = { nome: string; ativo: boolean; fichas: unknown[] };
+const prontos = (r: { corpo: unknown }) => (r.corpo as Tr[]).map((x) => `${x.nome}${x.ativo ? "*" : ""}:${x.fichas.length}`).join();
+const trA = await chamar("GET", "/treinos", undefined, tokenA);
+check("três treinos prontos, o escolhido ativo, sem duplicar", prontos(trA) === "Treino 2 dias:2,Treino 3 dias*:3,Treino 4 dias:4", prontos(trA));
+await chamar("POST", "/conta/boas-vindas", { dias: 2 }, tokenA);
+check("repetir com outra escolha não muda nada", prontos(await chamar("GET", "/treinos", undefined, tokenA)) === prontos(trA));
+
 // senha
 check("login por e-mail", (await chamar("POST", "/login", { usuario: a, senha: "senha-boa-1" })).status === 200);
 const semConta = await chamar("POST", "/senha/codigo", { email: em("ninguem") });
@@ -81,6 +88,10 @@ check("google novo pede aceite", falta.status === 409 && falta.corpo.motivo === 
 check("google novo no site manda para o app", (await chamar("POST", "/login/google", { idToken: "x", aceite }, undefined, "https://hercules.correainfo.com.br")).corpo.motivo === "so-no-app");
 const criouG = await chamar("POST", "/login/google", { idToken: "x", aceite });
 check("google com aceite cria a conta", criouG.status === 200, criouG);
+await chamar("POST", "/conta/boas-vindas", { dias: null }, criouG.corpo.token);
+const trG = await chamar("GET", "/treinos", undefined, criouG.corpo.token);
+check("quem pula recebe os três, nenhum ativo", prontos(trG) === "Treino 2 dias:2,Treino 3 dias:3,Treino 4 dias:4", prontos(trG));
+check("e a lista de fichas fica vazia", ((await chamar("GET", "/rotinas", undefined, criouG.corpo.token)).corpo as unknown as unknown[]).length === 0);
 check("mesmo token de novo => 401", (await chamar("POST", "/login/google", { idToken: "x" })).status === 401);
 await nonce();
 check("google existente entra pelo site", (await chamar("POST", "/login/google", { idToken: "x" }, undefined, "https://hercules.correainfo.com.br")).status === 200);
