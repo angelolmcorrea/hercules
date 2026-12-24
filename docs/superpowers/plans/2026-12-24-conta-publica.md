@@ -2114,7 +2114,7 @@ Expected: caixa de entrada nos dois, em até 1 minuto. Spam conta como falha.
 
 **PARAR e pedir o "sim" do Angelo.** Cria arquivos e um agendamento na VPS. Antes, ele escolhe o destino da cópia externa.
 
-- [ ] **Step 1: Script no repo, `ops/backup-hercules.sh`**
+- [x] **Step 1: Script no repo, `ops/backup-hercules.sh`**
 
 ```bash
 #!/usr/bin/env bash
@@ -2132,13 +2132,15 @@ find "$DESTINO" -name 'hercules-*.dump' -mtime +13 -delete
 
 `ops/hercules-backup.service`: `Type=oneshot`, `ExecStart=/opt/hercules/app/ops/backup-hercules.sh`. `ops/hercules-backup.timer`: `OnCalendar=*-*-* 04:20:00`, `Persistent=true`, `WantedBy=timers.target`.
 
-- [ ] **Step 2: Instalar e provar a restauração**
+- [x] **Step 2: Instalar e provar a restauração**
 
 Copiar as duas unidades para `/etc/systemd/system`, `systemctl enable --now hercules-backup.timer`, rodar uma vez, restaurar em `hercules_teste_restauracao` e comparar a contagem de linhas de `usuarios`, `sessoes`, `series_registradas` e `corridas` com a produção. Apagar só esse banco de teste.
 
-- [ ] **Step 3: Cópia externa**
+- [x] **Step 3: Cópia externa**
 
 Implementar no destino escolhido, com o mesmo prazo de 14 dias. Perguntar ao Angelo se apaga as cópias manuais antigas, mostrando a lista.
+
+Feito em 24/12: destino Google Drive do `herculesapp.fit@gmail.com`, criptografado. O script final é o de `ops/`, instalado em `/usr/local/sbin`. Falta decidir as cópias manuais antigas.
 
 ---
 
