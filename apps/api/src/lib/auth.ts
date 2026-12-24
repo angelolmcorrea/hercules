@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import type { FastifyRequest } from "fastify";
+import type { FastifyReply, FastifyRequest } from "fastify";
 import type { UsuarioAtual } from "@hercules/shared";
 import { isProd } from "../config.js";
 import * as usuariosDb from "../db/usuarios.js";
@@ -46,7 +46,17 @@ export async function resolverUsuario(req: FastifyRequest): Promise<UsuarioAtual
   if (!sessao) return null;
   const u = await usuariosDb.buscarPorId(sessao.usuarioId);
   if (!u) return null;
-  return { id: u.id, usuario: u.usuario, admin: u.admin };
+  return {
+    id: u.id, usuario: usuariosDb.nomeExibido(u), email: u.email, metodo: u.metodo, admin: u.admin,
+    boasVindas: u.boas_vindas_em === null,
+  };
+}
+export async function abrirSessao(reply: FastifyReply, usuarioId: string): Promise<{ token: string }> {
+  const token = gerarToken();
+  await usuariosDb.criarSessao(token, usuarioId, expiraEm());
+  reply.header("set-cookie", cookieSessao(token));
+  // Cookie serve o PWA (mesma origem); o token no corpo serve o app nativo, em Authorization: Bearer.
+  return { token };
 }
 export function clientIp(req: FastifyRequest): string {
   const xff = req.headers["x-forwarded-for"];

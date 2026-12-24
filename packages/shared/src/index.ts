@@ -184,17 +184,33 @@ export interface PerfilInput {
 }
 
 // --- Usuários / auth (multiusuário) ---
+export type MetodoConta = "usuario" | "email" | "google";
 export interface Usuario {
   id: string;
-  usuario: string;
+  usuario: string; // o que aparece na tela: nome, ou o usuário das contas antigas
+  email: string | null;
+  metodo: MetodoConta;
   admin: boolean;
   criadoEm: string;
 }
 export interface UsuarioAtual {
   id: string;
   usuario: string;
+  email: string | null;
+  metodo: MetodoConta;
   admin: boolean;
+  boasVindas: boolean; // ainda precisa escolher as fichas iniciais
 }
+
+export const TERMOS_VERSAO = "2026-12-24";
+export interface AceiteInput { maiorDe18ETermos: boolean; dadosSaudeELocal: boolean }
+export interface CadastroInput extends AceiteInput { nome: string; email: string; senha: string }
+export interface PedidoCodigo { pedido: string }
+export interface ConfirmarCodigoInput { pedido: string; codigo: string }
+export interface RedefinirSenhaInput extends ConfirmarCodigoInput { senhaNova: string }
+export interface LoginGoogleInput { idToken: string; aceite?: AceiteInput }
+export interface ExcluirContaInput { senha?: string; idToken?: string }
+export interface BoasVindasInput { dias: 2 | 3 | 4 | null }
 export interface LoginInput {
   usuario: string;
   senha: string;

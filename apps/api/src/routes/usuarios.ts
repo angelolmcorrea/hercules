@@ -2,6 +2,7 @@ import { ulid } from "ulid";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { CriarUsuarioInput } from "@hercules/shared";
 import { erroDaSenhaNova, hashSenha } from "../lib/senha.js";
+import { excluirConta } from "../db/contas.js";
 import * as usuariosDb from "../db/usuarios.js";
 
 const RE_USUARIO = /^[a-z0-9._-]{2,32}$/;
@@ -35,8 +36,7 @@ export async function usuariosRoutes(app: FastifyInstance): Promise<void> {
     if (id === req.usuario!.id) return reply.code(422).send({ error: "não dá pra excluir a si mesmo" });
     const alvo = await usuariosDb.buscarPorId(id);
     if (!alvo) return reply.code(404).send({ error: "usuário não encontrado" });
-    if (alvo.admin && (await usuariosDb.contarAdmins()) <= 1) return reply.code(422).send({ error: "não dá pra excluir o último admin" });
-    await usuariosDb.excluir(id);
+    if ((await excluirConta(id)) === "ultimo-admin") return reply.code(422).send({ error: "não dá pra excluir o último admin" });
     return reply.code(204).send();
   });
 
@@ -46,6 +46,8 @@ export async function usuariosRoutes(app: FastifyInstance): Promise<void> {
     const body = (req.body ?? {}) as { senhaNova?: string };
     const erroSenha = erroDaSenhaNova(body.senhaNova);
     if (erroSenha) return reply.code(422).send({ error: erroSenha });
+    const alvo = await usuariosDb.buscarPorId(id);
+    if (alvo?.metodo === "google") return reply.code(422).send({ error: "essa conta entra com o Google e não tem senha" });
     if (!(await usuariosDb.definirSenha(id, await hashSenha(body.senhaNova!)))) return reply.code(404).send({ error: "usuário não encontrado" });
     await usuariosDb.apagarSessoesDoUsuario(id);
     return reply.code(204).send();

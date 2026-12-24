@@ -1,32 +1,40 @@
 import type { FastifyInstance } from "fastify";
 import type { LoginInput, TrocarSenhaInput } from "@hercules/shared";
-import { clientIp, cookieLimpo, cookieSessao, COOKIE_NOME, expiraEm, gerarToken, lerBearer, lerCookie } from "../lib/auth.js";
-import { erroDaSenhaNova, hashSenha, verificarSenha } from "../lib/senha.js";
+import { abrirSessao, clientIp, cookieLimpo, COOKIE_NOME, lerBearer, lerCookie } from "../lib/auth.js";
+import { normalizarEmail } from "../lib/conta-regras.js";
+import { erroDaSenhaNova, gastarTempoDeSenha, hashSenha, verificarSenha } from "../lib/senha.js";
 import { checarLimite, registrarFalha, registrarSucesso } from "../lib/rate-limit.js";
 import * as usuariosDb from "../db/usuarios.js";
 
 export async function authRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/v1/login", async (req, reply) => {
     const body = (req.body ?? {}) as Partial<LoginInput>;
-    const ip = clientIp(req);
+    const login = typeof body.usuario === "string" ? body.usuario.trim() : "";
+    const senha = typeof body.senha === "string" ? body.senha.slice(0, 128) : "";
     const agora = Date.now();
-    const lim = checarLimite(ip, agora);
-    if (!lim.permitido) {
-      reply.header("retry-after", String(lim.esperaSeg ?? 60));
-      return reply.code(429).send({ error: "muitas tentativas; tente novamente em alguns minutos" });
+    const ip = clientIp(req);
+    // Por conta E conexão: no 4G muita gente divide o mesmo IP, e um erro alheio não pode bloquear.
+    const chaveConta = `login:${ip}|${login.toLowerCase().slice(0, 254)}`;
+    const chaveIp = `login-ip:${ip}`;
+    for (const chave of [chaveConta, chaveIp]) {
+      const lim = checarLimite(chave, agora);
+      if (!lim.permitido) {
+        reply.header("retry-after", String(lim.esperaSeg ?? 60));
+        return reply.code(429).send({ error: "muitas tentativas; tente novamente em alguns minutos" });
+      }
     }
-    const u = body.usuario ? await usuariosDb.buscarPorUsuario(body.usuario) : null;
-    if (!u || !body.senha || !(await verificarSenha(body.senha, u.senha_hash))) {
-      registrarFalha(ip, agora, 5);
+    const email = normalizarEmail(login);
+    const u = email ? await usuariosDb.buscarPorEmail(email) : login ? await usuariosDb.buscarPorUsuario(login) : null;
+    let certo = false;
+    if (u?.senha_hash) certo = await verificarSenha(senha, u.senha_hash);
+    else await gastarTempoDeSenha(senha);
+    if (!u || !certo) {
+      registrarFalha(chaveConta, agora, 5);
+      registrarFalha(chaveIp, agora, 50);
       return reply.code(401).send({ error: "usuário ou senha incorretos" });
     }
-    registrarSucesso(ip);
-    const token = gerarToken();
-    await usuariosDb.criarSessao(token, u.id, expiraEm());
-    reply.header("set-cookie", cookieSessao(token));
-    // Cookie serve o PWA (mesma origem); o corpo devolve o token também pro app
-    // nativo (origem cruzada), que ignora o cookie e usa Authorization: Bearer.
-    return reply.code(200).send({ token });
+    registrarSucesso(chaveConta);
+    return abrirSessao(reply, u.id);
   });
 
   app.post("/api/v1/logout", async (req, reply) => {
@@ -38,14 +46,15 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
 
   app.get("/api/v1/auth/check", async (req, reply) => {
     if (!req.usuario) return reply.code(401).send();
-    return { usuario: req.usuario.usuario, admin: req.usuario.admin };
+    return req.usuario;
   });
 
   app.post("/api/v1/conta/senha", async (req, reply) => {
     if (!req.usuario) return reply.code(401).send();
     const body = (req.body ?? {}) as Partial<TrocarSenhaInput>;
     const u = await usuariosDb.buscarPorId(req.usuario.id);
-    if (!u || !body.senhaAtual || !(await verificarSenha(body.senhaAtual, u.senha_hash))) {
+    if (u && !u.senha_hash) return reply.code(422).send({ error: "sua conta entra com o Google e não tem senha" });
+    if (!u?.senha_hash || !body.senhaAtual || !(await verificarSenha(body.senhaAtual, u.senha_hash))) {
       return reply.code(401).send({ error: "senha atual incorreta" });
     }
     const erroSenha = erroDaSenhaNova(body.senhaNova);

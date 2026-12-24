@@ -1,4 +1,4 @@
-import type { Usuario } from "@hercules/shared";
+import type { MetodoConta, Usuario } from "@hercules/shared";
 import { pool } from "./pool.js";
 
 function db() {
@@ -6,33 +6,45 @@ function db() {
   return pool;
 }
 
-interface UsuarioRow { id: string; usuario: string; senha_hash: string; admin: boolean; criado_em: Date; }
+export interface UsuarioRow {
+  id: string; usuario: string | null; nome: string | null; email: string | null; metodo: MetodoConta;
+  google_id: string | null; senha_hash: string | null; admin: boolean; criado_em: Date; boas_vindas_em: Date | null;
+}
+const COLS = "id, usuario, nome, email, metodo, google_id, senha_hash, admin, criado_em, boas_vindas_em";
+
+export function nomeExibido(r: UsuarioRow): string {
+  return r.nome ?? r.usuario ?? "";
+}
 function toUsuario(r: UsuarioRow): Usuario {
-  return { id: r.id, usuario: r.usuario, admin: r.admin, criadoEm: r.criado_em.toISOString() };
+  return { id: r.id, usuario: nomeExibido(r), email: r.email, metodo: r.metodo, admin: r.admin, criadoEm: r.criado_em.toISOString() };
 }
 
 export async function buscarPorUsuario(usuario: string): Promise<UsuarioRow | null> {
-  const { rows } = await db().query<UsuarioRow>(`SELECT id, usuario, senha_hash, admin, criado_em FROM usuarios WHERE usuario = $1`, [usuario]);
+  const { rows } = await db().query<UsuarioRow>(`SELECT ${COLS} FROM usuarios WHERE usuario = $1`, [usuario]);
   return rows[0] ?? null;
 }
 export async function buscarPorId(id: string): Promise<UsuarioRow | null> {
-  const { rows } = await db().query<UsuarioRow>(`SELECT id, usuario, senha_hash, admin, criado_em FROM usuarios WHERE id = $1`, [id]);
+  const { rows } = await db().query<UsuarioRow>(`SELECT ${COLS} FROM usuarios WHERE id = $1`, [id]);
+  return rows[0] ?? null;
+}
+export async function buscarPorEmail(email: string): Promise<UsuarioRow | null> {
+  const { rows } = await db().query<UsuarioRow>(`SELECT ${COLS} FROM usuarios WHERE email = $1`, [email]);
+  return rows[0] ?? null;
+}
+export async function buscarPorGoogle(googleId: string): Promise<UsuarioRow | null> {
+  const { rows } = await db().query<UsuarioRow>(`SELECT ${COLS} FROM usuarios WHERE google_id = $1`, [googleId]);
   return rows[0] ?? null;
 }
 export async function listar(): Promise<Usuario[]> {
-  const { rows } = await db().query<UsuarioRow>(`SELECT id, usuario, senha_hash, admin, criado_em FROM usuarios ORDER BY usuario`);
+  const { rows } = await db().query<UsuarioRow>(`SELECT ${COLS} FROM usuarios ORDER BY COALESCE(nome, usuario)`);
   return rows.map(toUsuario);
 }
 export async function criar(id: string, usuario: string, senhaHash: string, admin: boolean): Promise<Usuario> {
   const { rows } = await db().query<UsuarioRow>(
-    `INSERT INTO usuarios (id, usuario, senha_hash, admin) VALUES ($1,$2,$3,$4) RETURNING id, usuario, senha_hash, admin, criado_em`,
+    `INSERT INTO usuarios (id, usuario, senha_hash, admin, boas_vindas_em) VALUES ($1,$2,$3,$4,now()) RETURNING ${COLS}`,
     [id, usuario, senhaHash, admin],
   );
   return toUsuario(rows[0]!);
-}
-export async function excluir(id: string): Promise<boolean> {
-  const { rowCount } = await db().query(`DELETE FROM usuarios WHERE id = $1`, [id]);
-  return (rowCount ?? 0) > 0;
 }
 export async function definirAdmin(id: string, admin: boolean): Promise<boolean> {
   const { rowCount } = await db().query(`UPDATE usuarios SET admin = $2 WHERE id = $1`, [id, admin]);
