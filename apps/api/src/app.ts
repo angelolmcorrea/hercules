@@ -12,6 +12,7 @@ import { corridasRoutes } from "./routes/corridas.js";
 import { descansoRoutes } from "./routes/rest.js";
 import { perfilRoutes } from "./routes/perfil.js";
 import { usuariosRoutes } from "./routes/usuarios.js";
+import { contaRoutes, ROTAS_ABERTAS_CONTA } from "./routes/conta.js";
 import { authRoutes } from "./routes/auth.js";
 import { resolverUsuario } from "./lib/auth.js";
 import "./types.js";
@@ -36,7 +37,7 @@ export function buildApp(): FastifyInstance {
   app.addHook("onRequest", async (req, reply) => {
     if (req.method === "OPTIONS") return;
     const rota = req.routeOptions.url;
-    const aberto = !rota?.startsWith("/api/") || rota === "/api/v1/login" || rota === "/api/v1/auth/check";
+    const aberto = !rota?.startsWith("/api/") || rota === "/api/v1/login" || rota === "/api/v1/auth/check" || ROTAS_ABERTAS_CONTA.has(rota);
     const usuario = await resolverUsuario(req);
     if (usuario) req.usuario = usuario;
     if (aberto) return;
@@ -44,6 +45,7 @@ export function buildApp(): FastifyInstance {
   });
 
   app.register(authRoutes);
+  app.register(contaRoutes);
   app.register(healthRoutes);
   app.register(pushRoutes);
   app.register(exerciciosRoutes);
