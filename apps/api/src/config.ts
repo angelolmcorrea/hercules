@@ -13,5 +13,14 @@ export const config = {
   vapidPublicKey: process.env.VAPID_PUBLIC_KEY ?? "",
   vapidPrivateKey: process.env.VAPID_PRIVATE_KEY ?? "",
   vapidSubject: process.env.VAPID_SUBJECT ?? "mailto:exemplo@exemplo.com",
-  appSenha: process.env.APP_SENHA ?? "",
+  cadastroAberto: process.env.CADASTRO_ABERTO === "true",
+  // Assina códigos e nonces. Obrigatório em produção; as rotas novas recusam sem ele.
+  contaSegredo: process.env.CONTA_SEGREDO ?? (isProd ? "" : "segredo-de-desenvolvimento"),
+  googleClientId: process.env.GOOGLE_CLIENT_ID ?? "",
+  smtpHost: process.env.SMTP_HOST ?? "",
+  smtpPort: Number(process.env.SMTP_PORT ?? 465),
+  smtpUser: process.env.SMTP_USER ?? "",
+  smtpPass: process.env.SMTP_PASS ?? "",
+  smtpFrom: process.env.SMTP_FROM ?? "Hércules <contato@correainfo.com.br>",
+  emailsPorDia: Number(process.env.EMAILS_POR_DIA ?? 200),
 };

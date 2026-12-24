@@ -1,7 +1,5 @@
-// Rate limit simples em memória pro login (instância única na VM). Janela por
-// chave (IP do cliente): após MAX falhas, bloqueia por LOCK_MS. Reinício zera —
-// aceitável pra app pessoal.
-const MAX = 5;
+// Rate limit em memória (instância única). Cada chave tem o próprio máximo de falhas
+// em 15 min; ao atingir, bloqueia por LOCK_MS. Reinício zera.
 const JANELA_MS = 15 * 60 * 1000;
 const LOCK_MS = 15 * 60 * 1000;
 
@@ -16,13 +14,13 @@ export function checarLimite(chave: string, agora: number): ResultadoLimite {
   return { permitido: true };
 }
 
-export function registrarFalha(chave: string, agora: number): void {
+export function registrarFalha(chave: string, agora: number, max: number): void {
   let r = mapa.get(chave);
   if (!r || (agora - r.primeiro > JANELA_MS && r.travadoAte <= agora)) {
     r = { fails: 0, primeiro: agora, travadoAte: 0 };
   }
   r.fails++;
-  if (r.fails >= MAX) r.travadoAte = agora + LOCK_MS;
+  if (r.fails >= max) r.travadoAte = agora + LOCK_MS;
   mapa.set(chave, r);
   if (mapa.size > 1000) limpar(agora);
 }

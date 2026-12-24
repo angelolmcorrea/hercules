@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import type { LoginInput, TrocarSenhaInput } from "@hercules/shared";
 import { clientIp, cookieLimpo, cookieSessao, COOKIE_NOME, expiraEm, gerarToken, lerBearer, lerCookie } from "../lib/auth.js";
-import { hashSenha, verificarSenha } from "../lib/senha.js";
+import { erroDaSenhaNova, hashSenha, verificarSenha } from "../lib/senha.js";
 import { checarLimite, registrarFalha, registrarSucesso } from "../lib/rate-limit.js";
 import * as usuariosDb from "../db/usuarios.js";
 
@@ -16,8 +16,8 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
       return reply.code(429).send({ error: "muitas tentativas; tente novamente em alguns minutos" });
     }
     const u = body.usuario ? await usuariosDb.buscarPorUsuario(body.usuario) : null;
-    if (!u || !body.senha || !verificarSenha(body.senha, u.senha_hash)) {
-      registrarFalha(ip, agora);
+    if (!u || !body.senha || !(await verificarSenha(body.senha, u.senha_hash))) {
+      registrarFalha(ip, agora, 5);
       return reply.code(401).send({ error: "usuário ou senha incorretos" });
     }
     registrarSucesso(ip);
@@ -45,13 +45,12 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     if (!req.usuario) return reply.code(401).send();
     const body = (req.body ?? {}) as Partial<TrocarSenhaInput>;
     const u = await usuariosDb.buscarPorId(req.usuario.id);
-    if (!u || !body.senhaAtual || !verificarSenha(body.senhaAtual, u.senha_hash)) {
+    if (!u || !body.senhaAtual || !(await verificarSenha(body.senhaAtual, u.senha_hash))) {
       return reply.code(401).send({ error: "senha atual incorreta" });
     }
-    if (!body.senhaNova || body.senhaNova.length < 4) {
-      return reply.code(422).send({ error: "senha nova muito curta (mín. 4)" });
-    }
-    await usuariosDb.definirSenha(u.id, hashSenha(body.senhaNova));
+    const erroSenha = erroDaSenhaNova(body.senhaNova);
+    if (erroSenha) return reply.code(422).send({ error: erroSenha });
+    await usuariosDb.definirSenha(u.id, await hashSenha(body.senhaNova!));
     await usuariosDb.apagarSessoesDoUsuario(u.id);
     reply.header("set-cookie", cookieLimpo());
     return reply.code(204).send();

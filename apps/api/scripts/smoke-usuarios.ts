@@ -14,12 +14,12 @@ const adm = await login("angelo", "142536");
 const semAuth = await app.inject({ method: "GET", url: "/api/v1/usuarios" });
 check("listar sem auth => 401", semAuth.statusCode === 401, semAuth.statusCode);
 
-const criar = await app.inject({ method: "POST", url: "/api/v1/usuarios", headers: { cookie: adm }, payload: { usuario: nome, senha: "1234" } });
+const criar = await app.inject({ method: "POST", url: "/api/v1/usuarios", headers: { cookie: adm }, payload: { usuario: nome, senha: "12345678" } });
 check("admin cria usuário => 201", criar.statusCode === 201, criar.statusCode);
 const novoId = (criar.json() as { id: string }).id;
 
-const logaNovo = await app.inject({ method: "POST", url: "/api/v1/login", payload: { usuario: nome, senha: "1234" } });
-check("novo usuário loga", logaNovo.statusCode === 204, logaNovo.statusCode);
+const logaNovo = await app.inject({ method: "POST", url: "/api/v1/login", payload: { usuario: nome, senha: "12345678" } });
+check("novo usuário loga", logaNovo.statusCode === 200, logaNovo.statusCode);
 const cookieNovo = String(logaNovo.headers["set-cookie"]).split(";")[0]!;
 
 const naoAdmin = await app.inject({ method: "GET", url: "/api/v1/usuarios", headers: { cookie: cookieNovo } });
