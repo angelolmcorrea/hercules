@@ -3,6 +3,7 @@ import { Capacitor } from "@capacitor/core";
 import type { CorridaPonto } from "@hercules/shared";
 import { distanciaTotalM, haversineM, paceSegPorKm } from "@hercules/shared";
 import { iniciarWatch, type Rastreador } from "./gps-nativo.ts";
+import { esconderInterrompeGps } from "./segmento.ts";
 
 // Dois beeps ascendentes (A5 → C6) ao cruzar cada marco de 1 km.
 function tocarBeepKm(): void {
@@ -171,7 +172,8 @@ export function useRastreamento(corridaId: string, iniciadaEm: string): EstadoRa
 
     function onVisibilidade(): void {
       if (document.hidden) {
-        voltouDeBackground.current = true; // próximo fix abre novo segmento
+        // próximo fix abre novo segmento, só onde o GPS de fato parou
+        if (esconderInterrompeGps(Capacitor.isNativePlatform())) voltouDeBackground.current = true;
       } else {
         void pedirWakeLock(); // iOS solta o wake lock ao sair; re-adquire
       }
