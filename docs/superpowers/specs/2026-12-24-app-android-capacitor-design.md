@@ -1,6 +1,6 @@
 # App Android via Capacitor (etapa 1 de 4 rumo à Play Store): Design
 
-> Desenho aprovado pelo Angelo em 2026-12-24. Spec aguardando revisão dele.
+> Desenho e spec aprovados pelo Angelo em 2026-12-24, com os vídeos dentro do app (item 8).
 
 ## Objetivo
 
@@ -16,7 +16,7 @@ Ter o Hércules instalado num Android físico, com login, treino, corrida com a 
 ## Fora de escopo
 
 - Tudo das etapas 2 a 4, inclusive envio de qualquer pacote ao Play Console.
-- Vídeo offline: os MP4 continuam vindo do servidor.
+- Vídeo offline no iPhone e no site: só o app Android leva os vídeos dentro.
 - Validações pendentes no iPhone. O merge leva o código iOS para a mesma base, mas elas seguem abertas e não bloqueiam esta etapa.
 - Mudança de comportamento no PWA além do que já está na branch do iOS (item 1).
 
@@ -85,6 +85,16 @@ Capacitor, não TWA. O TWA do BerinFit empacota o site e herdaria a limitação 
 - `build.gradle` lê caminho e senha de arquivo fora do repo. Sem o arquivo, o build de release falha com mensagem clara.
 - Saída: `.apk` assinado para teste direto e `.aab` para a etapa 4. O app baixado pela Play terá outra assinatura, então será preciso desinstalar o de teste antes.
 
+## 8. Vídeos dentro do app
+
+- Os 680 MP4 (58,0 MB) e as 680 miniaturas WebP (2,4 MB) de `exercicios-media/kit/`, medidos na VPS em 24/12, vão dentro do pacote. O download cresce cerca de 60 MB.
+- **Só no Android.** Os arquivos são copiados para os assets do projeto Android depois do `cap sync`, não para o `dist`. Assim o site e o `.ipa` não crescem.
+- **Fora do Git.** Um script de build copia a mídia de uma pasta local e gera a lista do que foi embarcado. A pasta de destino entra no `.gitignore`.
+- O build falha se faltar algum arquivo de mídia citado no seed, para o app não sair incompleto sem aviso.
+- **Escolha da origem, em `urlMidia`:** no Android, arquivo que está na lista abre do pacote; qualquer outro vem do servidor. Site e iOS não consultam a lista.
+- **Troca de vídeo:** arquivo embarcado é identificado pelo caminho. Vídeo trocado no servidor com o mesmo nome continuaria antigo no app até a próxima atualização; por isso, mídia trocada ganha nome novo.
+- `licencas.txt` já acompanha o app pelo `dist`. Conferir que o link em Mais abre no Android.
+
 ## Erros
 
 | Situação | Comportamento |
@@ -94,13 +104,13 @@ Capacitor, não TWA. O TWA do BerinFit empacota o site e herdaria a limitação 
 | Alarme exato negado | Aviso único com atalho para a configuração; segue com alarme aproximado |
 | Compartilhamento cancelado | Nada acontece |
 | Compartilhamento falhou | Mensagem no modal |
-| Sem rede | Comportamento offline atual; vídeo não carrega |
+| Sem rede | Comportamento offline atual; vídeo e miniatura do pacote tocam, os mais novos que o pacote não |
 
 ## Testes
 
-**Automatizados:** suítes existentes e typecheck após o merge, mais testes novos para a URL do vídeo, a escolha web/nativo do compartilhamento e a decisão de alarme exato.
+**Automatizados:** suítes existentes e typecheck após o merge, mais testes novos para a origem da mídia (pacote, servidor, site), a escolha web/nativo do compartilhamento e a decisão de alarme exato.
 
-**Emulador:** abrir, entrar, listar exercícios com vídeo, treinar, descartar, compartilhar, botão voltar, permissões negadas.
+**Emulador:** abrir, entrar, listar exercícios, tocar vídeo em modo avião, treinar, descartar, compartilhar, botão voltar, permissões negadas.
 
 **Aparelho físico (critério de saída):**
 
@@ -112,7 +122,7 @@ Capacitor, não TWA. O TWA do BerinFit empacota o site e herdaria a limitação 
 
 ## Riscos
 
-- **Fabricante encerra o app em segundo plano**, comum em Samsung e Xiaomi. O teste vale para o aparelho usado, não para todos. O modelo ainda não foi informado.
+- **Fabricante encerra o app em segundo plano**, comum em Samsung e Xiaomi. O teste vale para o aparelho usado, não para todos. O Angelo ainda vai arrumar o aparelho; até lá o trabalho segue no emulador.
 - **Emulador não prova** GPS real nem economia de bateria. Sem aparelho físico, a etapa não fecha.
 - **`useLegacyBridge` também vale para os outros plugins.** Notificação e compartilhamento são testados com ela ligada.
 
@@ -124,5 +134,6 @@ Capacitor, não TWA. O TWA do BerinFit empacota o site e herdaria a limitação 
 4. Aviso de descanso.
 5. Corrida.
 6. Compartilhamento.
-7. Ícone, splash, keystore e `.apk` assinado.
-8. Validação no aparelho e merge no `master`.
+7. Vídeos dentro do app.
+8. Ícone, splash, keystore e `.apk` assinado.
+9. Validação no aparelho e merge no `master`.
